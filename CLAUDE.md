@@ -19,8 +19,9 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
   - mode pesawat setelah situs dibuka dua kali.
 - Keputusan user 2026-11-30:
   - Layar utama hanya tiga menu (Setem Gitar, Belajar Chord, Belajar Genjreng) tanpa rincian isi. Daftar latihan genjreng ada di `#/genjreng`. Tautan Tentang ada di Pengaturan.
-  - Layar setem mengikuti referensi kedua dari user (gaya sendiri, tema putih-oranye): kepala halaman (ikon kembali, judul rata kiri dengan pilihan jenis setem tipis tepat di bawahnya, sakelar Auto di kanan), panggung setem (grid, ♭/♯, gelembung selisih yang jadi ✓ biru saat pas, jejak nada mengalir turun, lingkaran nada target), lalu kepala gitar 3D sampai tepi bawah dengan tombol nada bulat (cincin biru = sudah pas). Auto = senar dikenali dari nadanya; ketuk huruf = mode manual + bunyikan nada (mic dijeda).
-  - Tema seluruh app: putih bersih dengan aksen oranye (#e8590c); tanda "pas" biru (#2563eb).
+  - Layar setem mengikuti referensi kedua dari user (gaya sendiri, tema putih-oranye): kepala halaman (ikon kembali, judul rata kiri dengan pilihan jenis setem tipis tepat di bawahnya, sakelar Auto di kanan), panggung setem (grid, ♭/♯, gelembung selisih yang jadi ✓ tosca saat pas, jejak nada mengalir turun, lingkaran nada target), lalu kepala gitar 3D sampai tepi bawah dengan tombol nada bulat (cincin tosca = sudah pas). Auto = senar dikenali dari nadanya; ketuk huruf = mode manual + bunyikan nada (mic dijeda).
+  - Tema seluruh app: putih bersih dengan aksen oranye (#e8590c); tanda "pas" tosca (#0d9488, "sementara" kata user 2026-11-30).
+  - Semua nilai desain lewat token: `src/design/tokens.ts` → `npm run tokens` → `src/app/tokens.css`. Aturan dan peran warna: [docs/design/aturan-desain.md](docs/design/aturan-desain.md). Tes melarang warna/ukuran mentah di luar token.
 - Definisi berhasil, pengantar, dan rangkaian G–D–Em–C masih usulan. User menilainya setelah mencoba.
 - Rute uji (tidak ditautkan): `#/uji-suara` dan `#/uji-gitar`.
 - Lisensi kode belum dipilih.

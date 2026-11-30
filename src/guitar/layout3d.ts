@@ -1,3 +1,4 @@
+import { guitar } from '../design/tokens';
 import type { StrIdx } from '../music/theory';
 import type { GuitarCalibration, Vec3 } from './calibration';
 import { fretDistance, pointOnString, stringLine, stringSpacingAtNut } from './geometry';
@@ -203,7 +204,7 @@ export function codeStrings(c: GuitarCalibration): CodeString[] {
       radius,
       across: norm(cross(b.up, along)),
       up: b.up,
-      color: i <= 2 ? '#b08d57' : '#d9d9d9',
+      color: i <= 2 ? guitar.stringWound : guitar.stringPlain,
     };
   });
 }

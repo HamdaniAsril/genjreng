@@ -1,3 +1,4 @@
+import './app/tokens.css';
 import './app/styles.css';
 import type { AppContext } from './app/context';
 import { startRouter, type Route } from './app/router';

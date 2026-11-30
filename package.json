@@ -9,7 +9,8 @@
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
-    "test:build": "vite build && vitest run --config vitest.build.config.ts"
+    "test:build": "vite build && vitest run --config vitest.build.config.ts",
+    "tokens": "UPDATE_TOKENS=1 vitest run tests/design/tokens.test.ts"
   },
   "keywords": [],
   "author": "",

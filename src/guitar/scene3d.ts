@@ -23,6 +23,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
+import { color, guitar } from '../design/tokens';
 import type { ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
 import { CALIBRATION as C, type Vec3 } from './calibration';
@@ -53,8 +54,8 @@ const FOV = 30;
 const TWEEN_MS = 300;
 const ARROW_MOVE_S = 0.18;
 const ARROW_FADE_S = 0.3;
-const DOT_COLOR = '#e8590c'; // --accent
-const TONE_COLOR = { aktif: '#e8590c', masalah: '#e0533d' } as const;
+const DOT_COLOR = color.accent;
+const TONE_COLOR = { aktif: color.accent, masalah: color.problem } as const;
 const HIGHLIGHT_RADIUS = 1.8;
 /** ✕/○ selebar satu jarak antarsenar, supaya tanda di senar bersebelahan tidak bertumpuk. */
 const MARKER_SPACINGS = 1;
@@ -298,7 +299,7 @@ class Scene3DView implements GuitarView {
     this.strings.forEach((s, idx) => {
       const on = this.highlight?.i === idx;
       s.mat.color.set(on ? TONE_COLOR[this.highlight!.tone] : s.info.color);
-      s.mat.emissive.set(on ? TONE_COLOR[this.highlight!.tone] : '#000000');
+      s.mat.emissive.set(on ? TONE_COLOR[this.highlight!.tone] : guitar.emissiveOff);
       s.mat.emissiveIntensity = on ? 0.6 : 0;
       const r = on ? HIGHLIGHT_RADIUS : 1;
       s.mesh.matrix.copy(this.stringMatrix(s.info, r));
@@ -705,10 +706,10 @@ function drawDot(g: CanvasRenderingContext2D, w: number, h: number, finger: numb
   g.fillStyle = DOT_COLOR;
   g.fill();
   g.lineWidth = 5;
-  g.strokeStyle = '#ffffff';
+  g.strokeStyle = color.onAccent;
   g.stroke();
   if (finger === null) return;
-  g.fillStyle = '#ffffff';
+  g.fillStyle = color.onAccent;
   g.font = `800 ${Math.round(w * 0.6)}px system-ui, -apple-system, sans-serif`;
   g.textAlign = 'center';
   g.textBaseline = 'middle';
@@ -720,12 +721,12 @@ function strokeTwice(g: CanvasRenderingContext2D, path: () => void, w: number): 
   g.beginPath();
   path();
   g.lineWidth = w * 0.2;
-  g.strokeStyle = 'rgba(43, 33, 24, 0.85)';
+  g.strokeStyle = guitar.markInk;
   g.stroke();
   g.beginPath();
   path();
   g.lineWidth = w * 0.1;
-  g.strokeStyle = '#fffaf0';
+  g.strokeStyle = guitar.markFill;
   g.stroke();
 }
 
@@ -763,7 +764,7 @@ function drawArrow(g: CanvasRenderingContext2D, w: number, h: number): void {
   shape();
   g.lineJoin = 'round';
   g.lineWidth = 6;
-  g.strokeStyle = '#ffffff';
+  g.strokeStyle = color.onAccent;
   g.stroke();
   g.fillStyle = DOT_COLOR;
   g.fill();

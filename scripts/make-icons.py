@@ -6,7 +6,7 @@ import os
 import struct
 import zlib
 
-ACCENT = (0xE8, 0x59, 0x0C)  # --accent di src/app/styles.css
+ACCENT = (0xE8, 0x59, 0x0C)  # = color.accent di src/design/tokens.ts (dijaga tes)
 WHITE = (255, 255, 255)
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'icons')
 

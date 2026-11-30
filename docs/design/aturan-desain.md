@@ -1,0 +1,93 @@
+# Aturan Desain Genjreng
+
+Nuansa: **bersih, putih, dengan aksen oranye**. Satu warna kedua, **tosca**, khusus untuk tanda "pas/berhasil".
+Aplikasi dipakai pemula total di HP sambil memegang gitar: semua harus terbaca sekilas dan mudah disentuh.
+
+## 1. Token adalah satu-satunya sumber nilai desain
+
+- Semua nilai desain ditulis **sekali** di [`src/design/tokens.ts`](../../src/design/tokens.ts):
+  warna, huruf, ukuran huruf, jarak, sudut, bayangan, durasi, ukuran sentuh, lapisan (z-index).
+- CSS memakai variabel dari [`src/app/tokens.css`](../../src/app/tokens.css). File itu **dibuat otomatis**:
+  ubah `tokens.ts`, lalu jalankan `npm run tokens`. Jangan menyunting `tokens.css` dengan tangan.
+- Nama variabel CSS: `--{kelompok}-{nama}`, misalnya `--color-accent-ink`, `--font-size-lg`, `--space-3`,
+  `--radius-md`, `--shadow-lg`, `--duration-base`, `--size-tap`, `--z-toast`.
+- Kode kanvas, Three.js, dan SVG **mengimpor** dari `tokens.ts` (`color`, `guitar`, `duration` + `ms()`), tidak menulis warna sendiri.
+- Ikon aplikasi (`scripts/make-icons.py`) memakai `color.accent`; ganti aksen = jalankan ulang skrip itu.
+
+Dijaga tes (gagal kalau dilanggar):
+
+| Aturan | Tes |
+| --- | --- |
+| `tokens.css` sama persis dengan hasil `tokens.ts` | `tests/design/tokens.test.ts` |
+| Tidak ada hex/`rgb()`/`hsl()`/`white` di `styles.css` | `tests/app/styles.test.ts` |
+| `font-size`, `font`, `border-radius`, `box-shadow`, durasi transisi/animasi hanya dari token | `tests/app/styles.test.ts` |
+| Setiap `var()` menunjuk token yang ada (kecuali variabel komponen `--bubble-shift`, `--lbl-size`) | `tests/app/styles.test.ts` |
+| Tidak ada warna di file `.ts` selain `tokens.ts` | `tests/app/styles.test.ts` |
+| Teks berwarna di atas putih ≥ 4,5:1; teks putih di atas isi oranye/tosca ≥ 3:1 | `tests/design/tokens.test.ts` |
+| Warna manifest/bilah status = `--color-bg` | `tests/build/precache.test.ts` |
+
+## 2. Warna menurut peran
+
+Pilih warna dari **artinya**, bukan dari rupanya.
+
+| Token | Nilai | Dipakai untuk | Jangan untuk |
+| --- | --- | --- | --- |
+| `bg` | putih | latar halaman, isi lingkaran di atas gambar | — |
+| `surface` | abu sangat muda | tombol biasa, sel, tombol nada yang belum disetem | latar halaman |
+| `ink` / `inkMuted` | hitam arang / abu | teks utama / teks pendukung, ikon | — |
+| `line`, `lineStrong`, `grid` | hitam transparan | garis pemisah, grid panggung | teks |
+| `accent` | oranye `#e8590c` | **aksi dan "sedang aktif"**: tombol utama, senar yang sedang disetem, garis target, ♭/♯ yang menyala, sakelar nyala, jejak nada yang belum pas | tanda berhasil |
+| `accentInk` | oranye tua `#c2410c` | teks/tautan oranye, gelembung selisih (teks putih kecil di atasnya) | isi besar dekoratif |
+| `accentSoft` | oranye pucat | latar item "sudah dipelajari" | teks |
+| `ok` | **tosca `#0d9488`** | **pas/berhasil**: gelembung ✓, garis dan jejak saat pas, cincin senar yang sudah pas, lingkaran nada saat pas | aksi, peringatan |
+| `okInk` | tosca tua `#0f766e` | teks tosca di atas putih ("Senar 6 sudah pas") | isi |
+| `problem` | ungu | senar bermasalah di cek chord (garis putus-putus) | pesan biasa |
+| `scrim`, `onDark` | hitam transparan / putih | hitung mundur, popup gelap | — |
+| `guitar.*` | kayu, senar, pasak | **hanya ilustrasi gitar** (3D dan 2D) | tombol, teks |
+
+Aturan kontras (dicek tes):
+- Teks putih di atas `accent` atau `ok`: **hanya teks tebal ≥ 19 px** (tombol utama, huruf nada, ✓). Teks lebih kecil di atas oranye pakai isi `accentInk`.
+- Teks oranye atau tosca di atas putih: pakai `accentInk` / `okInk`, bukan `accent` / `ok`.
+- Satu layar boleh punya banyak oranye, tapi **tosca hanya muncul untuk "pas"**. Jangan dipakai sebagai hiasan.
+- Masukan mikrofon adalah informasi, bukan nilai: tidak ada merah untuk "salah". Oranye = "atur lagi", tosca = "pas".
+
+## 3. Huruf
+
+- Satu keluarga huruf: `font.sans` (huruf sistem HP). `font.music` hanya untuk ♭ dan ♯.
+- Skala ukuran (1rem = 16 px): `xs` 12 · `sm` 14 · `base` 16 · `md` 18 · `lg` 20 · `xl` 22 · `2xl` 24 · `3xl` 32 · `4xl` 48 · `display` (angka hitung mundur).
+- Ketebalan: `light` (pilihan setem), `regular`, `semibold` (petunjuk, huruf nada), `bold` (tombol utama, angka penting).
+- Teks isian (`<select>`, `<input>`) minimal `base` (16 px) supaya iPhone tidak memperbesar halaman.
+- Judul halaman bertombol kembali: `md`, rata kiri di samping tombol, pilihan/subjudul tepat di bawahnya dengan `sm light`.
+
+## 4. Jarak, sudut, ukuran
+
+- Jarak memakai skala 4 px: `space-1` 4 · `2` 8 · `3` 12 · `4` 16 · `5` 24 · `6` 32. Tepi halaman = `space-4`; atas/bawah ikut area aman iPhone (`--pad-top`, `--pad-bottom`).
+- Ukuran khusus komponen (misalnya lingkaran 52 px, gelembung 52 px) boleh ditulis langsung, tapi dicatat di komentar dekat aturannya.
+- Sudut: `radius-sm` 8 (elemen kecil, fokus), `radius-md` 12 (tombol, kartu, popup), `radius-pill` (sakelar, gelembung), `radius-round` (lingkaran).
+- **Bidang sentuh minimal `size-tap` (48 px)**. Pengecualian hanya kalau ruang memaksa (tombol nada di HP 320 px), dan harus tetap ≥ 36 px.
+
+## 5. Bayangan dan lapisan
+
+- Desain datar. Bayangan hanya untuk benda yang **mengambang**: `shadow-lg` (popup, banner), `shadow-md` (benda kecil di atas gambar), `shadow-sm` (kenop sakelar), `shadow-accent` / `shadow-bubble` / `shadow-ok` (benda berwarna yang sedang aktif).
+- Lapisan: `z-labels` < `z-note` < `z-banner` < `z-toast` < `z-overlay`. Jangan menulis angka z-index sendiri.
+
+## 6. Gerak
+
+- `duration-press` (tekan), `duration-follow` (gelembung mengikuti nada), `duration-base`, `duration-slow` (sakelar, popup), `duration-vibrate` dan `duration-stroke` (animasi diagram; pewaktu di kode memakai `ms(duration.…)`).
+- Setiap animasi punya versi `prefers-reduced-motion: reduce` (berhenti atau diganti kedip).
+
+## 7. Pola komponen
+
+- **Kepala halaman**: tombol kembali berupa ikon (48 px) · judul + pilihan di bawahnya, rata kiri · kontrol (mis. sakelar Auto) di kanan. Ketiganya sejajar tengah.
+- **Tombol nada** (setem): lingkaran. `surface` = belum · isi `accent` = sedang disetem · cincin `ok` = sudah pas.
+- **Popup** (`.toast`): gelap (`ink`) dengan teks `onDark`, muncul **di atas layar**, hilang sendiri ±8 detik, bisa ditutup ×. Untuk pemberitahuan, bukan untuk pilihan.
+- **Panggung setem**: grid `grid`, garis target `accent` (jadi `ok` saat pas), gelembung selisih `accentInk` (jadi `ok` + ✓ saat pas), ♭/♯ redup `inkMuted` dan menyala `accent` di sisi nada.
+- **Bunyi "pas"**: lonceng pendek (`src/audio/chime.ts`) bersamaan dengan warna tosca. Tidak ada bunyi untuk "belum pas".
+
+## 8. Mengubah atau menambah token
+
+1. Ubah/tambah di `src/design/tokens.ts`, beri komentar **peran**nya.
+2. `npm run tokens` (menulis ulang `src/app/tokens.css`).
+3. Pakai di CSS sebagai `var(--…)` atau di kode lewat impor.
+4. Ganti aksen? Jalankan juga `python3 scripts/make-icons.py`.
+5. `npm test` harus lulus.

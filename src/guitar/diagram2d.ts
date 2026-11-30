@@ -1,6 +1,7 @@
 import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
+import { color, duration, guitar, ms } from '../design/tokens';
 import type { ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
 import { StringLabelButtons } from './stringLabels';
@@ -19,8 +20,8 @@ export const STRING_GAP = 30;
 export const DOT_RATIO = 0.9;
 const MARK_X = 32;
 const MARK_R = 9;
-const ORANGE = '#e8590c'; // --accent
-const INK = '#2b2118';
+const ORANGE = color.accent;
+const INK = guitar.woodInk;
 
 type Tone = 'aktif' | 'masalah';
 interface Highlight {
@@ -67,17 +68,17 @@ function renderHeadSvg(leftHanded: boolean, highlight: Highlight | undefined): s
   ]
     .map(([px, py], k) => `${k ? 'L' : 'M'}${f(x(px))} ${py}`)
     .join(' ');
-  const parts = [`<path class="head" d="${outline} Z" fill="#5a3a22" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`];
-  parts.push(`<rect class="fretboard" x="${f(Math.min(x(124), x(176)))}" y="${HEAD_NUT_Y}" width="52" height="${HEAD_NECK_END - HEAD_NUT_Y}" fill="#2b2118"/>`);
+  const parts = [`<path class="head" d="${outline} Z" fill="${guitar.wood}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`];
+  parts.push(`<rect class="fretboard" x="${f(Math.min(x(124), x(176)))}" y="${HEAD_NUT_Y}" width="52" height="${HEAD_NECK_END - HEAD_NUT_Y}" fill="${guitar.woodInk}"/>`);
   for (let i = 0; i < 6; i++) {
     const p = headPost(i as StrIdx);
     const outward = (i <= 2 ? -1 : 1) * 34;
     parts.push(
-      `<rect class="key" x="${f(Math.min(x(p.x), x(p.x + outward)))}" y="${p.y - 6}" width="34" height="12" rx="3" fill="#c9b48a" stroke="${INK}" stroke-width="1.5"/>`,
-      `<circle class="post" cx="${f(x(p.x))}" cy="${p.y}" r="9" fill="#d9d9d9" stroke="${INK}" stroke-width="2"/>`,
+      `<rect class="key" x="${f(Math.min(x(p.x), x(p.x + outward)))}" y="${p.y - 6}" width="34" height="12" rx="3" fill="${guitar.key}" stroke="${INK}" stroke-width="1.5"/>`,
+      `<circle class="post" cx="${f(x(p.x))}" cy="${p.y}" r="9" fill="${guitar.post}" stroke="${INK}" stroke-width="2"/>`,
     );
   }
-  parts.push(`<rect class="nut" x="${f(Math.min(x(122), x(178)))}" y="${HEAD_NUT_Y - 4}" width="56" height="8" fill="#fffaf0" stroke="${INK}" stroke-width="1.5"/>`);
+  parts.push(`<rect class="nut" x="${f(Math.min(x(122), x(178)))}" y="${HEAD_NUT_Y - 4}" width="56" height="8" fill="${guitar.nut}" stroke="${INK}" stroke-width="1.5"/>`);
   for (let i = 0; i < 6; i++) {
     const hl = highlight?.i === i ? ` hl-${highlight.tone}` : '';
     const nx = f(x(HEAD_NUT_X0 + i * HEAD_NUT_GAP));
@@ -85,8 +86,8 @@ function renderHeadSvg(leftHanded: boolean, highlight: Highlight | undefined): s
     const w = f(3.2 - i * 0.4);
     // Bagian leher dulu: itu yang bergetar (vibrate memilih .str pertama).
     parts.push(
-      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${nx}" y2="${HEAD_NECK_END}" stroke="#c9b48a" stroke-width="${w}"/>`,
-      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${f(x(p.x))}" y2="${p.y}" stroke="#c9b48a" stroke-width="${w}"/>`,
+      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${nx}" y2="${HEAD_NECK_END}" stroke="${guitar.stringDiagram}" stroke-width="${w}"/>`,
+      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${f(x(p.x))}" y2="${p.y}" stroke="${guitar.stringDiagram}" stroke-width="${w}"/>`,
     );
   }
   return `<svg class="d2 d2-head" xmlns="http://www.w3.org/2000/svg" viewBox="0 ${HEAD_TOP} ${HEAD_VB} ${HEAD_H}" overflow="visible" role="img" aria-label="${GUITAR_VIEW.aria(null)}">${parts.join('')}</svg>`;
@@ -102,7 +103,7 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
 
   for (let k = 1; k <= FRETS_SHOWN; k++) {
     const fx = f(x(NUT_X + k * FRET_W));
-    parts.push(`<line class="fret" x1="${fx}" y1="${TOP - 8}" x2="${fx}" y2="${bottom + 8}" stroke="#b8a98f" stroke-width="3"/>`);
+    parts.push(`<line class="fret" x1="${fx}" y1="${TOP - 8}" x2="${fx}" y2="${bottom + 8}" stroke="${guitar.fret}" stroke-width="3"/>`);
   }
   parts.push(`<line class="nut" x1="${f(x(NUT_X))}" y1="${TOP - 10}" x2="${f(x(NUT_X))}" y2="${bottom + 10}" stroke="${INK}" stroke-width="7"/>`);
 
@@ -110,7 +111,7 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
     const hl = o.highlight?.i === i ? ` hl-${o.highlight.tone}` : '';
     const y = stringY(i);
     parts.push(
-      `<line class="str${hl}" data-i="${i}" x1="${f(x(NUT_X))}" y1="${y}" x2="${f(x(lastX + 10))}" y2="${y}" stroke="#6b5d4f" stroke-width="${f(3 - i * 0.4)}"/>`,
+      `<line class="str${hl}" data-i="${i}" x1="${f(x(NUT_X))}" y1="${y}" x2="${f(x(lastX + 10))}" y2="${y}" stroke="${guitar.stringNeck}" stroke-width="${f(3 - i * 0.4)}"/>`,
     );
   }
 
@@ -129,8 +130,8 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
         const cx = f(x(NUT_X + (fret - 0.5) * FRET_W));
         const finger = c.fingers[i];
         parts.push(
-          `<g class="dot"><circle cx="${cx}" cy="${y}" r="${f((DOT_RATIO * STRING_GAP) / 2)}" fill="${ORANGE}" stroke="#9a3412" stroke-width="1.5"/>` +
-            (finger ? `<text x="${cx}" y="${y}" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central">${finger}</text>` : '') +
+          `<g class="dot"><circle cx="${cx}" cy="${y}" r="${f((DOT_RATIO * STRING_GAP) / 2)}" fill="${ORANGE}" stroke="${guitar.dotStroke}" stroke-width="1.5"/>` +
+            (finger ? `<text x="${cx}" y="${y}" fill="${color.onAccent}" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central">${finger}</text>` : '') +
             `</g>`,
         );
       }
@@ -141,11 +142,11 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
 }
 
 const ARROW_SVG: Record<'D' | 'U', string> = {
-  D: '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 4V90M2 78L10 94L18 78" fill="none" stroke="#e8590c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  U: '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 96V10M2 22L10 6L18 22" fill="none" stroke="#e8590c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  D: `<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 4V90M2 78L10 94L18 78" fill="none" stroke="${color.accent}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  U: `<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 96V10M2 22L10 6L18 22" fill="none" stroke="${color.accent}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
 };
-const VIB_MS = 800;
-const ARROW_MS = 500;
+const VIB_MS = ms(duration.vibrate);
+const ARROW_MS = ms(duration.stroke);
 
 /** Mengulang animasi CSS dari awal pada elemen yang sama. */
 function restart(el: Element, cls: string): void {

@@ -1,4 +1,5 @@
 import { TUNER } from '../copy';
+import { color } from '../design/tokens';
 import type { TunerReading } from '../mic/tuner';
 
 // Panggung setem: latar grid, ♭ di kiri dan ♯ di kanan, garis tengah (target), gelembung selisih yang bergeser
@@ -10,11 +11,9 @@ export const STAGE_RANGE = 50;
 const TRACE_MAX = 140;
 /** Jarak vertikal antarsampel jejak (piksel CSS). */
 const TRACE_STEP = 3;
-/** Jejak biru (pas) sampai selisih ini (sen); sama dengan ambang keluar "pas" di TunerModel supaya tidak berkedip. */
+/** Jejak tosca (pas) sampai selisih ini (sen); sama dengan ambang keluar "pas" di TunerModel supaya tidak berkedip. */
 const TRACE_OK_CENTS = 8;
 
-const ORANGE = '#e8590c';
-const OK_BLUE = '#2563eb'; // --ok
 
 /** Posisi x (0..1) untuk nilai jarum −50..+50. */
 export function needleX(needle: number): number {
@@ -139,7 +138,7 @@ export class TunerStage {
       if (a === null || b === null) continue;
       const fade = 1 - (y0 - top) / (bottom - top);
       g.globalAlpha = 0.15 + 0.75 * fade;
-      g.strokeStyle = Math.abs(a) <= TRACE_OK_CENTS ? OK_BLUE : ORANGE;
+      g.strokeStyle = Math.abs(a) <= TRACE_OK_CENTS ? color.ok : color.accent;
       g.beginPath();
       g.moveTo(needleX(a) * w, y0);
       g.lineTo(needleX(b) * w, y1);

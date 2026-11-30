@@ -36,8 +36,8 @@ test('version is a hash over sorted paths and contents', () => {
 
 test('manifest matches the app colors and scope', () => {
   const m = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'));
-  const css = readFileSync('src/app/styles.css', 'utf8');
-  const v = (n: string) => css.match(new RegExp(`--${n}:\\s*(#[0-9a-fA-F]{6})`))![1].toLowerCase();
+  const css = readFileSync('src/app/tokens.css', 'utf8');
+  const v = (n: string) => css.match(new RegExp(`--color-${n}:\\s*(#[0-9a-fA-F]{6})`))![1].toLowerCase();
   expect(m.background_color.toLowerCase()).toBe(v('bg'));
   // Tema putih-oranye: bilah status HP ikut putih seperti latar aplikasi.
   expect(m.theme_color.toLowerCase()).toBe(v('bg'));
