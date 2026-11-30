@@ -1,14 +1,15 @@
 import type { ScreenMount } from '../app/router';
+import { COMMON, SEGERA } from '../copy';
+import { bigButton } from '../ui/components';
 
 export const mount: ScreenMount = (root, ctx) => {
-  root.innerHTML = `
-    <main class="screen">
-      <h1>Segera hadir</h1>
-      <p>Bagian ini sedang disiapkan.</p>
-      <button class="btn">Kembali</button>
-    </main>`;
-  const btn = root.querySelector('button')!;
-  const onClick = () => ctx.navigate('#/');
-  btn.addEventListener('click', onClick);
-  return () => btn.removeEventListener('click', onClick);
+  const main = document.createElement('main');
+  main.className = 'screen';
+  const h1 = document.createElement('h1');
+  h1.textContent = SEGERA.title;
+  const p = document.createElement('p');
+  p.textContent = SEGERA.body;
+  main.append(h1, p, bigButton(COMMON.back, () => ctx.navigate('#/')));
+  root.replaceChildren(main);
+  return () => {};
 };

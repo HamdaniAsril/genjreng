@@ -1,0 +1,24 @@
+import { ProgressStore, SettingsStore, DEFAULT_SETTINGS } from '../../src/app/storage';
+
+const memKV = () => { const m = new Map<string, string>(); return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) }; };
+const throwingKV = { getItem: () => { throw new Error('blocked'); }, setItem: () => { throw new Error('blocked'); } };
+
+test('progress round-trips', () => { const kv = memKV(); new ProgressStore(kv).markDone('chord:Em'); expect(new ProgressStore(kv).isDone('chord:Em')).toBe(true); });
+test('unmarkDone removes and persists', () => {
+  const kv = memKV(); const p = new ProgressStore(kv);
+  p.markDone('setem'); p.unmarkDone('setem');
+  expect(p.isDone('setem')).toBe(false);
+  expect(new ProgressStore(kv).isDone('setem')).toBe(false);
+});
+test('progress works with blocked storage', () => { const p = new ProgressStore(throwingKV); p.markDone('setem'); expect(p.isDone('setem')).toBe(true); });
+test('progress works with null kv', () => { const p = new ProgressStore(null); p.markDone('pengantar'); expect(p.isDone('pengantar')).toBe(true); });
+test('corrupt JSON falls back to defaults', () => { const kv = memKV(); kv.setItem('genjreng.v1.settings', '{oops'); expect(new SettingsStore(kv).get()).toEqual(DEFAULT_SETTINGS); });
+test('blocked storage works in memory', () => { const s = new SettingsStore(throwingKV); expect(s.set({ leftHanded: true }).leftHanded).toBe(true); });
+test('tempo clamped', () => { const s = new SettingsStore(memKV()); expect(s.set({ tempo: 200 }).tempo).toBe(120); expect(s.set({ tempo: 10 }).tempo).toBe(50); });
+test('subscribe notifies and unsubscribes', () => {
+  const s = new SettingsStore(memKV()); const seen: boolean[] = [];
+  const off = s.subscribe(v => seen.push(v.leftHanded));
+  s.set({ leftHanded: true }); off(); s.set({ leftHanded: false });
+  expect(seen).toEqual([true]);
+});
+test('settings persist across instances', () => { const kv = memKV(); new SettingsStore(kv).set({ view: '2d' }); expect(new SettingsStore(kv).get().view).toBe('2d'); });

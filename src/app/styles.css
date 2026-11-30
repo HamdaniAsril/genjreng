@@ -53,3 +53,26 @@ h1 { font-size: 2rem; margin: 0 0 8px; }
   color: var(--accent-fg);
   font-weight: 600;
 }
+
+h2 { font-size: 1.125rem; margin: 0 0 8px; }
+.screen { display: flex; flex-direction: column; gap: 16px; }
+.screen h1 { margin: 0; }
+.home-header { display: flex; justify-content: space-between; align-items: flex-start; }
+.home-header .tagline { margin: 0; }
+.icon-btn { width: 48px; padding: 0; font-size: 1.5rem; }
+.section { display: flex; flex-direction: column; gap: 8px; }
+.section-btn { text-align: left; }
+.section-title { margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-width: 56px; padding: 8px 12px; }
+.chip-done, .item-done { background: #dfe9d3; }
+.item-list { display: flex; flex-direction: column; gap: 8px; }
+.list-item { text-align: left; }
+.link-btn { align-self: flex-start; min-height: 48px; padding: 0 4px; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.toggle.on, .seg.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.segmented { display: flex; gap: 8px; }
+.seg { flex: 1; padding: 8px; }
+.credit a { color: var(--accent); display: inline-block; min-height: 48px; line-height: 48px; }
+.banner { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 12px; background: var(--surface); }
+.banner span { flex: 1; }
+.banner-close { min-width: 48px; min-height: 48px; border: 0; background: none; font-size: 1.5rem; color: var(--fg); cursor: pointer; }

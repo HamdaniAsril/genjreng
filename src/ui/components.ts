@@ -1,0 +1,28 @@
+export function bigButton(
+  label: string,
+  onTap: () => void,
+  kind: 'utama' | 'biasa' = 'biasa',
+): HTMLButtonElement {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = kind === 'utama' ? 'btn btn-primary' : 'btn';
+  b.textContent = label;
+  b.addEventListener('click', onTap);
+  return b;
+}
+
+export function banner(text: string, onClose: () => void): HTMLElement {
+  const el = document.createElement('div');
+  el.className = 'banner';
+  el.setAttribute('role', 'status');
+  const p = document.createElement('span');
+  p.textContent = text;
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'banner-close';
+  close.setAttribute('aria-label', 'Tutup');
+  close.textContent = '×';
+  close.addEventListener('click', onClose);
+  el.append(p, close);
+  return el;
+}
