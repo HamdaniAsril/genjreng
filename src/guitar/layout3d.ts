@@ -23,9 +23,9 @@ const NECK_LAST_FRET = 3;
 const NECK_PAST_LAST = 0.5;
 const NECK_MARGIN = 1.15;
 const BODY_WIDTH_RADII = 4.4;
-/** Bingkai 'head': dari 0.6 × fret 1 di bawah nut sampai 0.75 jarak baris pasak di atas baris terjauh. */
+/** Bingkai 'head': dari 0.6 × fret 1 di bawah nut sampai 1.05 jarak baris pasak di atas baris terjauh (ujung kepala ikut terlihat). */
 const HEAD_BELOW_NUT = 0.6;
-const HEAD_ABOVE_LAST_ROW = 0.75;
+const HEAD_ABOVE_LAST_ROW = 1.05;
 /** Setengah lebar bingkai 'head' = 3.4 × setengah rentang tiang pasak: ruang untuk tombol nama nada di kiri dan kanan. */
 const HEAD_WIDTH_SPANS = 3.4;
 /** Senar melilit tiang pasak sedikit di atas pusat tiang (pusat tiang ada di dalam kayu kepala). */

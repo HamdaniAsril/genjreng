@@ -480,7 +480,17 @@ class Scene3DView implements GuitarView {
 
   private presetParams(p: CameraPreset): { target: Vector3; dist: number } {
     const f = presetFrame(C, p, this.leftHanded);
-    return { target: new Vector3(f.target.x, f.target.y, f.target.z), dist: frameDistance(f, FOV, this.camera.aspect) };
+    const dist = frameDistance(f, FOV, this.camera.aspect);
+    const target = new Vector3(f.target.x, f.target.y, f.target.z);
+    if (p === 'head') {
+      // Tampilan lebih tinggi dari bingkai: kepala gitar ditaruh di atas, sisa tinggi diisi leher sampai tepi bawah.
+      const spare = dist * Math.tan((FOV * Math.PI) / 360) - f.halfHeight;
+      if (spare > 0) {
+        const up = presetView(C, 'head', this.leftHanded).up;
+        target.addScaledVector(new Vector3(up.x, up.y, up.z), -spare);
+      }
+    }
+    return { target, dist };
   }
 
   private placeCamera(): void {

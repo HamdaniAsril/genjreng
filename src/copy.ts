@@ -76,15 +76,10 @@ export const TUNER = {
   title: 'Setem Gitar',
   backAria: 'Kembali',
   tuningAria: 'Jenis setem',
-  tuningOption: (name: string, letters: readonly string[]) => `${name} (${letters.join(' ')})`,
-  starting: 'Membuka mikrofon…',
-  tapHelp: 'Ketuk huruf untuk mendengar nadanya.',
   tapToStart: 'Ketuk layar untuk mulai mendengarkan.',
-  playing: 'Dengarkan nadanya, lalu petik senarmu.',
   denied: 'Izin mikrofon ditolak. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
   allDone: 'Gitarmu sudah pas!',
-  againHelp: 'Ketuk huruf untuk menyetem lagi.',
   needleAria: 'Jarum setem',
   /** Selisih dalam sen untuk gelembung bar setem: +12, −3, 0. */
   cents: (c: number) => {
@@ -100,21 +95,23 @@ export function stringWithNote(i: StrIdx, letter: string): string {
   return `Senar ${stringNo(i)} (${letter}${extra})`;
 }
 
-export function tunerHint(r: TunerReading, i: StrIdx, letter: string): string {
-  if (r.tuned) return `Senar ${stringNo(i)} sudah pas.`;
+/**
+ * Petunjuk satu baris di bawah bar setem. Kosong selama menunggu bunyi: huruf senar yang disorot
+ * dan gelembung bar sudah menunjukkan senar mana yang dipetik.
+ */
+export function tunerHint(r: TunerReading, i: StrIdx): string {
+  if (r.tuned) return `Senar ${stringNo(i)} sudah pas`;
   switch (r.state) {
     case 'menunggu':
-      return `Petik ${stringWithNote(i, letter)}.`;
+      return '';
     case 'pas':
       return 'Pas!';
     case 'rendah':
-      return r.cents !== null && r.cents < -100
-        ? 'Masih jauh di bawah. Kencangkan pelan-pelan.'
-        : 'Sedikit lagi. Kencangkan sedikit.';
+      return r.cents !== null && r.cents < -100 ? 'Masih jauh di bawah, kencangkan' : 'Kencangkan sedikit';
     case 'tinggi':
-      return 'Kelewatan sedikit. Kendurkan sedikit.';
+      return 'Kendurkan sedikit';
     case 'terlaluTinggi':
-      return 'Nadanya sudah terlalu tinggi. Kendurkan dulu supaya senar tidak putus.';
+      return 'Terlalu tinggi, kendurkan dulu';
   }
 }
 

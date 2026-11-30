@@ -73,7 +73,7 @@ export const mount: ScreenMount = (root, ctx) => {
   const select = el('select', 'tuning-select');
   select.setAttribute('aria-label', TUNER.tuningAria);
   for (const t of TUNINGS) {
-    const o = el('option', '', TUNER.tuningOption(t.name, tuningLetters(t)));
+    const o = el('option', '', t.name);
     o.value = t.id;
     select.append(o);
   }
@@ -97,8 +97,6 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const hint = el('p', 'tuner-hint');
   hint.setAttribute('role', 'status');
-  const note = el('p', 'tuner-note');
-  note.setAttribute('role', 'status');
 
   const holder = el('div', 'tuner-guitar');
   const loading = el('div', 'tuner-guitar-loading', TUNER.loadingGuitar);
@@ -118,14 +116,15 @@ export const mount: ScreenMount = (root, ctx) => {
   };
   toastClose.addEventListener('click', hideToast);
   toast.append(toastText, toastClose);
-  const showToast = (text: string) => {
+  /** `sticky`: tetap tampil sampai ditutup atau keadaannya selesai (dipakai untuk "Ketuk layar…"). */
+  const showToast = (text: string, sticky = false) => {
     toastText.textContent = text;
     toast.hidden = false;
     window.clearTimeout(toastTimer);
-    toastTimer = window.setTimeout(hideToast, TOAST_MS);
+    if (!sticky) toastTimer = window.setTimeout(hideToast, TOAST_MS);
   };
 
-  main.append(head, pick, meter, hint, note, holder, toast);
+  main.append(head, pick, meter, hint, holder, toast);
   root.replaceChildren(main);
 
   document.documentElement.classList.add('no-scroll');
@@ -135,11 +134,13 @@ export const mount: ScreenMount = (root, ctx) => {
   const onTap = () => void engine.unlock();
   main.addEventListener('click', onTap);
 
-  /** "Ketuk layar…" tampil tepat selama mikrofon menyala tapi audio belum berjalan. */
+  /** Popup "Ketuk layar…" tampil tepat selama mikrofon menyala tapi audio belum berjalan. */
   const syncAudioNote = () => {
     if (disposed) return;
-    if (listening && !engine.running) setNote(TUNER.tapToStart);
-    else if (note.textContent === TUNER.tapToStart) setNote(TUNER.tapHelp);
+    const showing = !toast.hidden && toastText.textContent === TUNER.tapToStart;
+    if (listening && !engine.running) {
+      if (!showing) showToast(TUNER.tapToStart, true);
+    } else if (showing) hideToast();
   };
   const watchAudio = () => {
     const c = engine.ctx;
@@ -151,9 +152,6 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const setHint = (text: string) => {
     if (hint.textContent !== text) hint.textContent = text;
-  };
-  const setNote = (text: string) => {
-    if (note.textContent !== text) note.textContent = text;
   };
 
   const renderStrings = () => {
@@ -172,7 +170,7 @@ export const mount: ScreenMount = (root, ctx) => {
     // Di ujung bar, gelembung digeser ke dalam supaya tidak keluar layar.
     const edge = r.needle === null ? 0 : r.needle >= METER_RANGE * 0.8 ? 1 : r.needle <= -METER_RANGE * 0.8 ? -1 : 0;
     bubble.style.setProperty('--bubble-shift', edge === 1 ? 'calc(-100% + 12px)' : edge === -1 ? '-12px' : '-50%');
-    if (!finished) setHint(tunerHint(r, target, letters[target]));
+    if (!finished) setHint(tunerHint(r, target));
   };
 
   const idleReading = () => showReading({ state: 'menunggu', cents: null, needle: null, tuned: false });
@@ -194,7 +192,6 @@ export const mount: ScreenMount = (root, ctx) => {
     done.clear();
     finished = false;
     setTarget(target);
-    if (note.textContent === TUNER.againHelp) setNote(TUNER.tapHelp);
     startListening(); // tidak berbuat apa-apa kalau mikrofon sudah menyala
   }
 
@@ -226,7 +223,6 @@ export const mount: ScreenMount = (root, ctx) => {
     const opening = mic.start();
     const mine = session;
     starting = true;
-    setNote(TUNER.starting);
     void (async () => {
       const result = await opening;
       starting = false;
@@ -240,7 +236,6 @@ export const mount: ScreenMount = (root, ctx) => {
         // aplikasi lain) dicoba lagi saat halaman kembali terlihat atau setelah huruf diketuk.
         if (result.error !== 'lainnya') canListen = false;
         const problem = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
-        setNote(TUNER.tapHelp);
         if (problem !== micProblem) showToast(problem); // sekali saja, tidak tiap kali dicoba lagi
         micProblem = problem;
         return;
@@ -251,7 +246,6 @@ export const mount: ScreenMount = (root, ctx) => {
       model.setTarget(tuningHz(tuning, target));
       raf = requestAnimationFrame(frame);
       watchAudio();
-      setNote(TUNER.tapHelp);
       syncAudioNote();
     })();
   }
@@ -272,7 +266,6 @@ export const mount: ScreenMount = (root, ctx) => {
     ctx.progress.markDone('setem');
     idleReading();
     setHint(TUNER.allDone);
-    setNote(TUNER.againHelp);
   };
 
   const advance = () => {
@@ -295,7 +288,6 @@ export const mount: ScreenMount = (root, ctx) => {
     if (act.pauseMic) stopListening();
     window.clearTimeout(resumeTimer);
     resumeTimer = 0;
-    setNote(TUNER.playing);
     void (async () => {
       try {
         await unlocking;
@@ -303,16 +295,12 @@ export const mount: ScreenMount = (root, ctx) => {
         return;
       }
       if (disposed || mine !== tapSeq) return;
-      if (engine.micActive) {
-        setNote(TUNER.tapHelp);
-        return;
-      }
+      if (engine.micActive) return;
       const when = engine.ctx.currentTime + 0.05;
       ctx.getVoice().pluck(i, tuningFretOffset(tuning, i), when, 0.8);
       view?.vibrate(i, 0, when);
       voiceUsed = true;
       if (act.resumeMic) resumeTimer = window.setTimeout(startListening, RESUME_MS);
-      else setNote(TUNER.tapHelp);
     })();
   }
 
@@ -332,7 +320,6 @@ export const mount: ScreenMount = (root, ctx) => {
   document.addEventListener('visibilitychange', onVisible);
 
   idleReading();
-  setNote(TUNER.tapHelp);
   startListening();
 
   void ctx.getView().then((v) => {

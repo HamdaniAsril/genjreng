@@ -41,7 +41,7 @@ body {
 }
 /* Selama layar setem terbuka: halaman tidak bisa digulir sama sekali. */
 html.no-scroll, html.no-scroll body { height: 100%; overflow: hidden; overscroll-behavior: none; }
-html.no-scroll #app { min-height: 0; }
+html.no-scroll #app { min-height: 0; padding-bottom: 0; }
 /* Petunjuk mode senyap pindah ke atas supaya tidak menutupi tombol nada. */
 html.no-scroll .shell-banner { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }
 
@@ -95,7 +95,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 
 /* Kepala halaman: tombol kembali (ikon) di kiri, judul di tengah. */
 .page-head { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; }
-.page-head h1 { margin: 0; text-align: center; font-size: 1.25rem; line-height: 1.2; }
+.page-head h1 { margin: 0; text-align: center; font-size: 1.5rem; line-height: 1.2; }
 .page-back {
   display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
   border: 0; border-radius: 12px; background: none; color: var(--fg); cursor: pointer;
@@ -104,18 +104,19 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .page-back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Layar setem: tepat satu layar, tanpa gulir. Gambar gitar mengisi sisa tinggi. */
-.screen.tuner { height: calc(100vh - var(--pad-top) - var(--pad-bottom)); height: calc(100dvh - var(--pad-top) - var(--pad-bottom)); gap: 8px; overflow: hidden; }
+/* Tanpa jarak bawah: gambar gitar sampai ke tepi bawah layar. */
+.screen.tuner { height: calc(100vh - var(--pad-top)); height: calc(100dvh - var(--pad-top)); gap: 8px; overflow: hidden; }
 .tuning-pick { display: flex; justify-content: center; }
 .tuning-select {
-  -webkit-appearance: none; appearance: none; max-width: 100%; min-height: 40px; padding: 6px 40px 6px 18px;
-  border: 0; border-radius: 999px; background-color: var(--accent-soft); color: var(--accent-ink);
-  font: 600 1rem/1.2 system-ui, -apple-system, sans-serif; text-overflow: ellipsis; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23c2410c' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 14px center; background-size: 18px;
+  /* Tanpa kartu: teks tipis rata tengah dengan panah kecil. Padding kiri = kanan supaya teks tepat di tengah. */
+  -webkit-appearance: none; appearance: none; max-width: 100%; min-height: 40px; padding: 4px 26px;
+  border: 0; border-radius: 8px; background-color: transparent; color: var(--fg);
+  font: 300 1.0625rem/1.2 system-ui, -apple-system, sans-serif; text-align: center; text-align-last: center; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%236b6b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 4px center; background-size: 16px;
 }
 .tuning-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.tuner .tuner-hint { min-height: 2.6em; text-align: center; font-size: 1.125rem; line-height: 1.3; }
-.tuner .tuner-note { min-height: 1.4em; text-align: center; font-size: 0.9375rem; line-height: 1.4; }
+.tuner .tuner-hint { min-height: 1.4em; text-align: center; font-size: 1.125rem; line-height: 1.4; white-space: nowrap; }
 .toast {
   position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%);
   width: min(calc(100% - 32px), 448px); display: flex; align-items: center; gap: 4px; padding: 8px 4px 8px 14px;
@@ -128,10 +129,11 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .toast-close:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
-.tuner-guitar { position: relative; flex: 1 1 0; min-height: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+.tuner-guitar { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; container-type: size; display: flex; align-items: center; justify-content: center; }
 .tuner-guitar-loading { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--surface); color: var(--muted); }
 .tuner-guitar .guitar-view { width: 100%; height: 100%; aspect-ratio: auto; }
-.tuner-guitar .diagram2d.head { width: min(100cqw, 120cqh); height: auto; aspect-ratio: 6 / 5; }
+.tuner-guitar .diagram2d.head { align-self: flex-start; width: min(100cqw, 120cqh); height: auto; aspect-ratio: 6 / 5; }
+.tuner-guitar .d2-head { overflow: visible; }
 /* Layar pendek (iPhone SE dan sejenisnya): rapatkan bagian atas supaya gambar gitar tetap cukup besar. */
 @media (max-height: 700px) {
   .screen.tuner { gap: 4px; }
@@ -141,8 +143,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
   .tuner .meter-mid { top: 28px; }
   .tuner .meter-bubble { height: 36px; min-width: 44px; font-size: 1.0625rem; border-radius: 12px; }
   .tuner .meter-stem { top: 36px; }
-  .tuner .tuner-hint { min-height: 2.6em; font-size: 1.0625rem; }
-  .tuner .tuner-note { font-size: 0.875rem; line-height: 1.3; }
+  .tuner .tuner-hint { font-size: 1.0625rem; }
 }
 /* Bar setem: garis tegak tiap 5 sen, garis tengah = pas; gelembung + tangkai bergeser mengikuti selisih. */
 .meter { position: relative; flex: none; height: 96px; margin: 0 12px; }
@@ -161,7 +162,6 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .meter-off .meter-bubble { background: var(--surface); color: var(--fg); border: 2px solid rgba(28, 28, 30, 0.25); }
 .meter-off .meter-stem { background: rgba(28, 28, 30, 0.25); }
 .tuner-hint { min-height: 3em; margin: 0; font-size: 1.25rem; font-weight: 600; }
-.tuner-note { margin: 0; color: var(--muted); }
 .screen [hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .meter-pointer { transition: none; } }
 

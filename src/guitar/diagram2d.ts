@@ -40,6 +40,8 @@ const stringY = (i: number): number => TOP + i * STRING_GAP;
 export const HEAD_VB = 300;
 export const HEAD_TOP = 50;
 const HEAD_H = HEAD_VB - HEAD_TOP;
+/** Leher digambar jauh melewati bawah viewBox (svg overflow terlihat): di layar setem leher sampai ke tepi bawah. */
+const HEAD_NECK_END = HEAD_VB + 900;
 const HEAD_NUT_Y = 262;
 const HEAD_NUT_X0 = 126;
 const HEAD_NUT_GAP = 9.6;
@@ -61,12 +63,12 @@ export function headLabelPct(i: StrIdx, leftHanded: boolean): { x: number; y: nu
 function renderHeadSvg(leftHanded: boolean, highlight: Highlight | undefined): string {
   const x = (px: number): number => (leftHanded ? HEAD_VB - px : px);
   const outline = [
-    [128, 300], [128, 268], [100, 244], [96, 84], [104, 64], [150, 56], [196, 64], [204, 84], [200, 244], [172, 268], [172, 300],
+    [128, HEAD_NECK_END], [128, 268], [100, 244], [96, 84], [104, 64], [150, 56], [196, 64], [204, 84], [200, 244], [172, 268], [172, HEAD_NECK_END],
   ]
     .map(([px, py], k) => `${k ? 'L' : 'M'}${f(x(px))} ${py}`)
     .join(' ');
   const parts = [`<path class="head" d="${outline} Z" fill="#5a3a22" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`];
-  parts.push(`<rect class="fretboard" x="${f(Math.min(x(124), x(176)))}" y="${HEAD_NUT_Y}" width="52" height="${HEAD_VB - HEAD_NUT_Y}" fill="#2b2118"/>`);
+  parts.push(`<rect class="fretboard" x="${f(Math.min(x(124), x(176)))}" y="${HEAD_NUT_Y}" width="52" height="${HEAD_NECK_END - HEAD_NUT_Y}" fill="#2b2118"/>`);
   for (let i = 0; i < 6; i++) {
     const p = headPost(i as StrIdx);
     const outward = (i <= 2 ? -1 : 1) * 34;
@@ -83,11 +85,11 @@ function renderHeadSvg(leftHanded: boolean, highlight: Highlight | undefined): s
     const w = f(3.2 - i * 0.4);
     // Bagian leher dulu: itu yang bergetar (vibrate memilih .str pertama).
     parts.push(
-      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${nx}" y2="${HEAD_VB}" stroke="#c9b48a" stroke-width="${w}"/>`,
+      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${nx}" y2="${HEAD_NECK_END}" stroke="#c9b48a" stroke-width="${w}"/>`,
       `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${f(x(p.x))}" y2="${p.y}" stroke="#c9b48a" stroke-width="${w}"/>`,
     );
   }
-  return `<svg class="d2 d2-head" xmlns="http://www.w3.org/2000/svg" viewBox="0 ${HEAD_TOP} ${HEAD_VB} ${HEAD_H}" role="img" aria-label="${GUITAR_VIEW.aria(null)}">${parts.join('')}</svg>`;
+  return `<svg class="d2 d2-head" xmlns="http://www.w3.org/2000/svg" viewBox="0 ${HEAD_TOP} ${HEAD_VB} ${HEAD_H}" overflow="visible" role="img" aria-label="${GUITAR_VIEW.aria(null)}">${parts.join('')}</svg>`;
 }
 
 /** `labels: true` menggambar kepala gitar (tombol nama nada ditaruh di sampingnya oleh tampilan); selain itu leher dan kunci. */
