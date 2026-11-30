@@ -7,6 +7,7 @@ import { detectPitch } from '../mic/yin';
 import { TunerModel, isClearPitch, type TunerReading } from '../mic/tuner';
 import { AutoStringPicker } from '../lesson/autoString';
 import { TunerStage } from '../ui/tunerStage';
+import { playTunedChime } from '../audio/chime';
 import type { StrIdx } from '../music/theory';
 import { TUNINGS, tuningById, tuningFretOffset, tuningHz, tuningLetters, type Tuning, type TuningId } from '../music/tunings';
 
@@ -237,6 +238,7 @@ export const mount: ScreenMount = (root, ctx) => {
     showReading(r);
     if (r.tuned && !done.has(target)) {
       done.add(target);
+      playTunedChime(engine); // penanda "pas"; selama jeda setelahnya bacaan mic diabaikan
       renderStrings();
       advanceTimer = window.setTimeout(advance, ADVANCE_MS);
     }
