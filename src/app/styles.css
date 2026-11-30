@@ -132,3 +132,18 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .checker h2, .checker p { margin: 0; }
 .checker-buttons { display: flex; gap: 8px; }
 .checker-buttons .btn { flex: 1; min-width: 0; }
+
+.strum-chord { margin: 0; text-align: center; font-size: 3rem; font-weight: 700; line-height: 1; }
+.strum-next { margin: 0; min-height: 1.5em; text-align: center; color: var(--muted); font-size: 1.25rem; }
+.strum-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.strum-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; border-radius: 8px; background: var(--surface); font-size: 1.5rem; }
+.strum-cell small { font-size: 0.8125rem; color: var(--muted); }
+.strum-cell.on { background: var(--accent); color: var(--accent-fg); }
+.strum-cell.on small { color: var(--accent-fg); }
+.tempo-row { display: flex; align-items: center; gap: 8px; }
+.tempo-row .tempo-text { flex: 1; text-align: center; font-size: 1.25rem; font-weight: 600; }
+.btn-start { min-height: 72px; font-size: 1.5rem; }
+.beat-flash { position: fixed; inset: 0; z-index: 20; background: #fff; opacity: 0; pointer-events: none; }
+.beat-flash.dot { inset: auto; top: 12px; right: 12px; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); transition: transform 0.09s; }
+.count-in { position: fixed; inset: 0; z-index: 21; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); color: #fff; font-size: 12rem; font-weight: 700; pointer-events: none; }
+.count-in[hidden] { display: none; }

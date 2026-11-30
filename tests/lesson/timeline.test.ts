@@ -1,0 +1,25 @@
+import { cellInfo, COUNT_IN_BEATS } from '../../src/lesson/timeline';
+import { PATTERNS } from '../../src/music/patterns';
+
+const single = { chords: ['Em'] as const, pattern: PATTERNS.turun };
+
+test('turun cells', () => {
+  expect(cellInfo(single, 0)).toMatchObject({ stroke: 'D', tick: true, accent: true, beat: 0 });
+  expect(cellInfo(single, 1)).toMatchObject({ stroke: '', tick: false });
+  expect(cellInfo(single, 2)).toMatchObject({ stroke: 'D', tick: true, accent: false, beat: 1 });
+  expect(cellInfo(single, 6).showNext).toBe(false);
+});
+
+test('pola cells', () =>
+  expect([0, 1, 2, 3, 4, 5, 6, 7].map((c) => cellInfo({ chords: ['G'], pattern: PATTERNS.pola }, c).stroke)).toEqual([
+    'D', '', 'D', 'U', '', 'U', 'D', 'U',
+  ]));
+
+test('multi-chord: one bar per chord, showNext on beat 4, wraps around', () => {
+  const spec = { chords: ['G', 'D'] as const, pattern: PATTERNS.pola };
+  expect(cellInfo(spec, 0)).toMatchObject({ chord: 'G', nextChord: 'D', bar: 0, showNext: false });
+  expect(cellInfo(spec, 6)).toMatchObject({ beat: 3, showNext: true });
+  expect(cellInfo(spec, 8)).toMatchObject({ chord: 'D', nextChord: 'G', bar: 1 });
+  expect(cellInfo(spec, 16).chord).toBe('G');
+  expect(COUNT_IN_BEATS).toBe(3);
+});

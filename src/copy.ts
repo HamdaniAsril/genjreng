@@ -190,3 +190,18 @@ export const CHORD_CHECK = {
   denied: 'Izin mikrofon ditolak. Kamu tetap bisa berlatih dan mencentang "Saya sudah bisa" sendiri.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa berlatih dan mencentang "Saya sudah bisa" sendiri.',
 } as const;
+
+export const STRUM_LESSON = {
+  title: { turun: 'Ketukan turun', pola: 'Pola turun-naik' },
+  chordLabel: 'Kunci',
+  beatLabels: ['1', 'dan', '2', 'dan', '3', 'dan', '4', 'dan'],
+  gridAria: '1 dan 2 dan 3 dan 4 dan',
+  tempo: (bpm: number) => `${bpm} ketukan per menit`,
+  slower: 'Lebih pelan',
+  faster: 'Lebih cepat',
+  exampleOn: 'Bunyi contoh: nyala',
+  exampleOff: 'Bunyi contoh: mati',
+  start: 'Mulai',
+  stop: 'Berhenti',
+  next: (name: ChordName) => `Berikutnya: ${name}`,
+} as const;

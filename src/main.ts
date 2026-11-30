@@ -92,7 +92,7 @@ const routes: Route[] = [
   { pattern: '#/chord', load: () => import('./screens/chordList') },
   { pattern: '#/chord/pengantar', load: () => import('./screens/chordIntro') },
   { pattern: '#/chord/:name', load: () => import('./screens/chordLesson') },
-  { pattern: '#/genjreng/pola/:pattern', load: segera },
+  { pattern: '#/genjreng/pola/:pattern', load: () => import('./screens/strumLesson') },
   { pattern: '#/genjreng/pindah', load: segera },
   { pattern: '#/genjreng/rangkaian', load: segera },
 ];
