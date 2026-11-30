@@ -1,0 +1,32 @@
+// Dibuat oleh scripts/trim-samples.mjs. Jangan diubah tangan.
+export interface SampleInfo { file: string; hz: number; midi: number }
+
+export const SAMPLE_TABLE: readonly SampleInfo[] = [
+  { file: 'E2.mp3', hz: 82.36, midi: 40 },
+  { file: 'Fs2.mp3', hz: 92.55, midi: 42 },
+  { file: 'Gs2.mp3', hz: 103.81, midi: 44 },
+  { file: 'A2.mp3', hz: 110.05, midi: 45 },
+  { file: 'B2.mp3', hz: 123.49, midi: 47 },
+  { file: 'Cs3.mp3', hz: 138.63, midi: 49 },
+  { file: 'D3.mp3', hz: 146.64, midi: 50 },
+  { file: 'E3.mp3', hz: 164.89, midi: 52 },
+  { file: 'Fs3.mp3', hz: 184.95, midi: 54 },
+  { file: 'G3.mp3', hz: 196.03, midi: 55 },
+  { file: 'A3.mp3', hz: 219.77, midi: 57 },
+  { file: 'B3.mp3', hz: 247.01, midi: 59 },
+  { file: 'Cs4.mp3', hz: 276.52, midi: 61 },
+  { file: 'Ds4.mp3', hz: 311.17, midi: 63 },
+  { file: 'E4.mp3', hz: 329.52, midi: 64 },
+  { file: 'Fs4.mp3', hz: 370.31, midi: 66 },
+  { file: 'Gs4.mp3', hz: 415.42, midi: 68 },
+  { file: 'A4.mp3', hz: 440, midi: 69 },
+  { file: 'B4.mp3', hz: 493.94, midi: 71 },
+  { file: 'Cs5.mp3', hz: 558.08, midi: 73 },
+  { file: 'Ds5.mp3', hz: 622.17, midi: 75 },
+  { file: 'E5.mp3', hz: 658.23, midi: 76 },
+  { file: 'Fs5.mp3', hz: 742.88, midi: 78 },
+  { file: 'G5.mp3', hz: 781.91, midi: 79 },
+  { file: 'Gs5.mp3', hz: 831.04, midi: 80 },
+  { file: 'A5.mp3', hz: 874.64, midi: 81 },
+  { file: 'As5.mp3', hz: 927.37, midi: 82 },
+];
