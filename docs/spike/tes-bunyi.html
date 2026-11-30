@@ -1,0 +1,822 @@
+<title>Tes Bunyi Genjreng</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: satu kolom sempit seperti HP yang ditaruh di depan pemain; kunci besar di tengah, pola di bawah. */
+:root {
+  --bg: #F2F3EF;
+  --surface: #FFFFFF;
+  --fg: #1B1E1C;
+  --muted: #5A615C;
+  --line: #D7DAD3;
+  --accent: #8C5218;
+  --accent-soft: #F2E4D3;
+  --key: #2B221E;
+  --key-fg: #F8F1E8;
+  --string: #9CA39D;
+  --string-hot: #C27A2C;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121412; --surface: #1B1E1C; --fg: #ECEEE9; --muted: #9AA19B; --line: #2F3430;
+    --accent: #E2A458; --accent-soft: #3A2B1B; --key: #3A2E28; --key-fg: #F8F1E8;
+    --string: #5B625C; --string-hot: #E2A458; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121412; --surface: #1B1E1C; --fg: #ECEEE9; --muted: #9AA19B; --line: #2F3430;
+  --accent: #E2A458; --accent-soft: #3A2B1B; --key: #3A2E28; --key-fg: #F8F1E8;
+  --string: #5B625C; --string-hot: #E2A458; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font: 16px/1.5 var(--font-body); }
+button, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+.wrap {
+  max-width: 560px; margin: 0 auto;
+  padding-block: 24px 56px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 32px;
+}
+
+.eyebrow { margin: 0; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+h1 { margin: 4px 0 8px; font: 700 2rem/1.1 var(--font-display); text-wrap: balance; }
+h2 { margin: 0; font: 700 1.2rem/1.25 var(--font-display); text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 60ch; }
+section { display: flex; flex-direction: column; gap: 14px; }
+.hint { margin: 0; color: var(--muted); font-size: .9rem; }
+
+/* Pilihan bunyi dan pola */
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.seg.two { grid-template-columns: repeat(2, 1fr); }
+.seg.four { grid-template-columns: repeat(4, 1fr); }
+.seg.four .opt { padding: 10px 8px; }
+.seg.six { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.seg.six .opt { padding: 10px 4px; align-items: center; min-height: 56px; }
+.seg label { position: relative; display: flex; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg .opt {
+  flex: 1; display: flex; flex-direction: column; gap: 2px;
+  padding: 12px; min-height: 64px; cursor: pointer;
+  background: var(--surface); border: 1.5px solid var(--line); border-radius: 12px;
+}
+.seg .opt b { font: 700 1.15rem/1.1 var(--font-display); }
+.seg .opt small { color: var(--muted); font-size: .8rem; line-height: 1.3; }
+.seg .opt .arrows { font: 700 1.2rem/1.1 var(--font-mono); letter-spacing: .02em; }
+.seg input:checked + .opt { border-color: var(--accent); background: var(--accent-soft); }
+.seg input:focus-visible + .opt { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { margin: 0; font-size: .9rem; color: var(--muted); min-height: 2.7em; }
+
+/* Kunci */
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.key {
+  appearance: none; border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--key); color: var(--key-fg); min-height: 88px; padding: 8px 2px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  font: inherit; transition: transform .08s ease, background-color .15s ease;
+}
+.key .kn { font: 700 1.65rem/1 var(--font-display); }
+.key .kf { font: 500 .7rem/1 var(--font-mono); opacity: .72; letter-spacing: .04em; }
+.key[aria-pressed="true"] { background: var(--accent); color: var(--key-fg); }
+.key:active { transform: scale(.95); }
+.key:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+@media (max-width: 340px) { .keys { grid-template-columns: repeat(3, 1fr); } }
+
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.btn {
+  appearance: none; cursor: pointer; min-height: 48px; padding: 8px 10px;
+  border: 1.5px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--fg);
+  font: 600 .95rem/1.2 var(--font-body);
+}
+.btn:active { transform: scale(.97); }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Senar */
+.strings {
+  display: flex; flex-direction: column; gap: 12px; padding: 16px;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+}
+.str { display: grid; grid-template-columns: 16px 24px 1fr; align-items: center; gap: 10px; }
+.str .nm { font: 500 .8rem/1 var(--font-mono); color: var(--muted); text-align: center; }
+.str .mk {
+  width: 24px; height: 24px; display: grid; place-items: center;
+  font: 500 .8rem/1 var(--font-mono); color: var(--muted);
+}
+.str .mk.fret { background: var(--fg); color: var(--bg); border-radius: 50%; }
+.str .ln {
+  height: var(--h); border-radius: 2px; background: var(--string);
+  transform-origin: center; transition: background-color .7s ease;
+}
+.str.off .ln { opacity: .35; }
+.str.hot .ln { background: var(--string-hot); animation: wob .65s ease-out; transition: none; }
+@keyframes wob {
+  0% { transform: scaleY(3.4); } 14% { transform: scaleY(1.3); } 28% { transform: scaleY(2.4); }
+  45% { transform: scaleY(1.2); } 65% { transform: scaleY(1.6); } 100% { transform: scaleY(1); }
+}
+.legend { margin: 0; font-size: .8rem; color: var(--muted); }
+
+/* Pola */
+.beats { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+.beat {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0;
+  border-radius: 10px; background: var(--surface); border: 1px solid var(--line);
+  transition: background-color .08s ease;
+}
+.beat .cnt { font: 500 .7rem/1 var(--font-mono); color: var(--muted); }
+.beat.main .cnt { color: var(--fg); font-weight: 600; font-size: .85rem; }
+.beat .arr { font: 700 1.35rem/1 var(--font-body); height: 1.35rem; }
+.beat.now { background: var(--accent); border-color: var(--accent); color: var(--key-fg); }
+.beat.now .cnt { color: var(--key-fg); }
+
+.tempo { display: flex; flex-direction: column; gap: 6px; }
+.tempo-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tempo-row output { font-variant-numeric: tabular-nums; font-weight: 600; }
+input[type="range"] { width: 100%; accent-color: var(--accent); height: 32px; }
+.checks { display: flex; flex-direction: column; gap: 10px; }
+.check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: .95rem; }
+.check input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); flex: none; }
+
+.play {
+  appearance: none; border: 0; cursor: pointer; width: 100%; min-height: 58px; border-radius: 14px;
+  background: var(--fg); color: var(--bg); font: 600 1.1rem/1 var(--font-body);
+}
+.play[aria-pressed="true"] { background: var(--accent); color: var(--key-fg); }
+.play:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.panel { padding: 16px; border-radius: 14px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 8px; }
+.panel h2 { font-size: 1.05rem; }
+.panel ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 4px; }
+.panel p { margin: 0; }
+.status { margin: 0; font-size: .9rem; color: var(--accent); min-height: 1.4em; }
+.scale-out { margin: 0; font: 700 1.35rem/1.3 var(--font-display); font-variant-numeric: tabular-nums; min-height: 1.4em; }
+.scale-out .ex { font: 500 .95rem/1.3 var(--font-body); color: var(--muted); }
+a { color: var(--accent); text-underline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .str.hot .ln { animation: none; }
+  .key, .btn { transition: none; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">Genjreng · tes bunyi</p>
+    <h1>Tes bunyi gitar</h1>
+    <p class="lede">Bunyi A, B, dan C dibuat oleh kode. D adalah rekaman gitar nilon asli. Coba semuanya, lalu bandingkan dengan gitarmu sendiri. Halaman ini hanya untuk tes dan tidak akan masuk ke aplikasi.</p>
+  </header>
+
+  <section aria-labelledby="h-bunyi">
+    <h2 id="h-bunyi">1. Pilih jenis bunyi</h2>
+    <div class="seg four" role="radiogroup" aria-labelledby="h-bunyi">
+      <label><input type="radio" name="flavor" id="fl0" value="0"><span class="opt"><b>A</b><small>Polos</small></span></label>
+      <label><input type="radio" name="flavor" id="fl1" value="1" checked><span class="opt"><b>B</b><small>Akustik</small></span></label>
+      <label><input type="radio" name="flavor" id="fl2" value="2"><span class="opt"><b>C</b><small>Hangat</small></span></label>
+      <label><input type="radio" name="flavor" id="fl3" value="3"><span class="opt"><b>D</b><small>Rekaman</small></span></label>
+    </div>
+    <p class="note" id="flavorNote"></p>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <section aria-labelledby="h-kunci">
+    <h2 id="h-kunci">2. Ketuk kunci</h2>
+    <p class="hint">Ketuk kunci untuk mendengar genjrengan turun. Tiga tombol di bawahnya memainkan kunci yang sama dengan cara lain.</p>
+    <div class="keys" id="keys">
+      <button class="key" id="k-Em" data-chord="Em" aria-pressed="true"><span class="kn">Em</span><span class="kf">022000</span></button>
+      <button class="key" id="k-Am" data-chord="Am" aria-pressed="false"><span class="kn">Am</span><span class="kf">x02210</span></button>
+      <button class="key" id="k-C" data-chord="C" aria-pressed="false"><span class="kn">C</span><span class="kf">x32010</span></button>
+      <button class="key" id="k-G" data-chord="G" aria-pressed="false"><span class="kn">G</span><span class="kf">320003</span></button>
+      <button class="key" id="k-D" data-chord="D" aria-pressed="false"><span class="kn">D</span><span class="kf">xx0232</span></button>
+    </div>
+    <div class="actions">
+      <button class="btn" id="btnDown">↓ Turun</button>
+      <button class="btn" id="btnUp">↑ Naik</button>
+      <button class="btn" id="btnArp">Petik satu-satu</button>
+    </div>
+    <div class="strings" id="strings" aria-hidden="true"></div>
+    <p class="legend">Senar yang berbunyi akan menyala. ✕ tidak dipetik, ○ senar terbuka, angka adalah nomor fret.</p>
+  </section>
+
+  <section aria-labelledby="h-pola">
+    <h2 id="h-pola">3. Pola genjrengan dengan metronom</h2>
+    <div class="seg two" role="radiogroup" aria-labelledby="h-pola">
+      <label><input type="radio" name="pattern" id="pt0" value="turun" checked><span class="opt"><span class="arrows">↓ ↓ ↓ ↓</span><small>Turun semua</small></span></label>
+      <label><input type="radio" name="pattern" id="pt1" value="pola"><span class="opt"><span class="arrows">↓ ↓↑ ↑↓↑</span><small>Turun, turun-naik, naik-turun-naik</small></span></label>
+    </div>
+    <div class="beats" id="beats" aria-hidden="true"></div>
+    <div class="tempo">
+      <div class="tempo-row">
+        <label for="bpm">Tempo</label>
+        <span><output id="bpmOut" for="bpm">70</output> ketukan per menit</span>
+      </div>
+      <input type="range" id="bpm" min="50" max="120" step="5" value="70">
+    </div>
+    <div class="checks">
+      <label class="check"><input type="checkbox" id="tickOn" checked><span>Bunyi tik metronom</span></label>
+      <label class="check"><input type="checkbox" id="autoOn"><span>Ganti kunci tiap birama: Em, Am, C, G, D</span></label>
+    </div>
+    <button class="play" id="play" aria-pressed="false">Mulai</button>
+  </section>
+
+  <section aria-labelledby="h-fret">
+    <h2 id="h-fret">4. Nada di seluruh fret</h2>
+    <p class="hint">Pilih senar, lalu dengarkan fret 0 sampai 19 satu per satu. Di bunyi D, nada yang tidak punya rekaman sendiri dibuat dengan menggeser rekaman terdekat.</p>
+    <div class="seg six" role="radiogroup" aria-label="Pilih senar">
+      <label><input type="radio" name="scaleStr" id="ss5" value="5" checked><span class="opt"><b>1</b><small>e</small></span></label>
+      <label><input type="radio" name="scaleStr" id="ss4" value="4"><span class="opt"><b>2</b><small>B</small></span></label>
+      <label><input type="radio" name="scaleStr" id="ss3" value="3"><span class="opt"><b>3</b><small>G</small></span></label>
+      <label><input type="radio" name="scaleStr" id="ss2" value="2"><span class="opt"><b>4</b><small>D</small></span></label>
+      <label><input type="radio" name="scaleStr" id="ss1" value="1"><span class="opt"><b>5</b><small>A</small></span></label>
+      <label><input type="radio" name="scaleStr" id="ss0" value="0"><span class="opt"><b>6</b><small>E</small></span></label>
+    </div>
+    <p class="scale-out" id="scaleOut" aria-live="polite">Senar 1, fret 0–19</p>
+    <button class="play" id="scaleBtn" aria-pressed="false">Mainkan fret 0–19</button>
+  </section>
+
+  <aside class="panel" aria-labelledby="h-dengar">
+    <h2 id="h-dengar">Yang perlu kamu dengar</h2>
+    <ul>
+      <li>Bandingkan C dan D. Apakah rekaman asli jauh lebih enak?</li>
+      <li>Di bagian 4, apakah fret tinggi masih terdengar wajar?</li>
+      <li>Apakah genjrengan dan bunyi tik terdengar rapi, tidak tersendat?</li>
+      <li>Coba dengan speaker HP, lalu dengan earphone.</li>
+    </ul>
+  </aside>
+
+  <aside class="panel" aria-labelledby="h-sunyi">
+    <h2 id="h-sunyi">Tidak ada suara?</h2>
+    <p>Di iPhone, matikan mode senyap lewat tombol di samping HP, naikkan volume, lalu ketuk salah satu kunci lagi. Halaman ini tidak memakai mikrofon dan tidak menyimpan apa pun.</p>
+  </aside>
+
+  <aside class="panel" aria-labelledby="h-sumber">
+    <h2 id="h-sumber">Sumber rekaman D</h2>
+    <p>Gitar klasik nilon direkam oleh <a href="https://freesound.org/people/quartertone/packs/11573/">quartertone</a> di Freesound, dengan lisensi Creative Commons Attribution. Nada-nadanya sudah dipotong per file oleh proyek <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>.</p>
+  </aside>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const OPEN = [82.407, 110.0, 146.832, 195.998, 246.942, 329.628]; // E2 A2 D3 G3 B3 E4
+  const NAMES = ['E', 'A', 'D', 'G', 'B', 'e'];
+  const THICK = ['3px', '2.5px', '2px', '1.5px', '1.25px', '1px'];
+  const STR_GAIN = [1.0, 0.95, 0.9, 0.85, 0.8, 0.78];
+  const CHORDS = {
+    Em: [0, 2, 2, 0, 0, 0],
+    Am: [null, 0, 2, 2, 1, 0],
+    C:  [null, 3, 2, 0, 1, 0],
+    G:  [3, 2, 0, 0, 0, 3],
+    D:  [null, null, 0, 2, 3, 2],
+  };
+  const ORDER = ['Em', 'Am', 'C', 'G', 'D'];
+  const PATTERNS = {
+    turun: ['D', '', 'D', '', 'D', '', 'D', ''],
+    pola:  ['D', '', 'D', 'U', '', 'U', 'D', 'U'],
+  };
+  const COUNTS = ['1', 'dan', '2', 'dan', '3', 'dan', '4', 'dan'];
+  const FLAVORS = [
+    { S: 0.5, noiseLP: 0, pick: 0, t60: 3.0, dur: 3.0, gap: 0.012,
+      eq: [0, 0, 0], lp: 14000, wet: 0,
+      note: 'Rumus paling dasar, tanpa tambahan apa pun. Dipakai sebagai patokan.' },
+    { S: 0.42, noiseLP: 0.12, pick: 0.12, t60: 4.2, dur: 3.2, gap: 0.015,
+      eq: [6, 3, 2], lp: 9000, wet: 0.18,
+      note: 'Ditambah efek petikan pick, gema badan gitar, dan sedikit gema ruangan. Dibuat mirip gitar akustik senar besi.' },
+    { S: 0.5, noiseLP: 0.6, pick: 0.22, t60: 2.6, dur: 2.8, gap: 0.018,
+      eq: [5, 3, -2], lp: 4200, wet: 0.14,
+      note: 'Lebih lembut dan redup. Dibuat mirip gitar klasik senar nilon.' },
+    { sample: true, gap: 0.016, eq: [0, 0, 0], lp: 16000, wet: 0.06,
+      note: 'Rekaman gitar klasik nilon asli, 29 nada. Dimuat sekali, sekitar 2,3 MB.' },
+  ];
+  const EQ_FREQ = [105, 210, 2800];
+  const EQ_Q = [1.4, 1.8, 0.9];
+  const BUF_SR = 32000;
+  // Nama file dan nada hasil ukur (Hz). File "D5" sebenarnya berisi D#5.
+  const SAMPLES = [
+    ['B1', 61.71], ['D2', 73.27], ['E2', 82.36], ['Fs2', 92.55], ['Gs2', 103.81], ['A2', 110.05],
+    ['B2', 123.49], ['Cs3', 138.63], ['D3', 146.64], ['E3', 164.89], ['Fs3', 184.95], ['G3', 196.03],
+    ['A3', 219.77], ['B3', 247.01], ['Cs4', 276.52], ['Ds4', 311.17], ['E4', 329.52], ['Fs4', 370.31],
+    ['Gs4', 415.42], ['A4', 440.0], ['B4', 493.94], ['Cs5', 558.08], ['D5', 622.17], ['E5', 658.23],
+    ['Fs5', 742.88], ['G5', 781.91], ['Gs5', 831.04], ['A5', 874.64], ['As5', 927.37],
+  ];
+
+  /*SYNTH-START*/
+  // Senar dipetik ala Karplus-Strong: derau awal berputar di jalur tunda sepanjang satu periode,
+  // diredam sedikit tiap putaran. Allpass pecahan menjaga nada tetap pas.
+  function synth(freq, fl, sr) {
+    const len = Math.floor(sr * fl.dur);
+    const out = new Float32Array(len);
+    const S = fl.S;
+    const P = sr / freq;
+    let N = Math.floor(P - S);
+    let d = P - S - N;
+    if (d < 0.1) { N -= 1; d += 1; }
+    const C = (1 - d) / (1 + d);
+    const t60 = fl.t60 * Math.pow(82.4 / freq, 0.4);
+    const g = Math.pow(10, -3 / (t60 * freq));
+    const w = 2 * Math.PI * freq / sr;
+    const Ha = Math.sqrt((1 - S) * (1 - S) + S * S + 2 * S * (1 - S) * Math.cos(w));
+    const rho = Math.min(0.9999, g / Ha);
+
+    const exc = new Float32Array(N);
+    let lp = 0;
+    for (let i = 0; i < N; i++) {
+      lp += ((Math.random() * 2 - 1) - lp) * (1 - fl.noiseLP);
+      exc[i] = lp;
+    }
+    const buf = new Float32Array(N);
+    if (fl.pick > 0) {
+      const k = Math.max(1, Math.round(fl.pick * N));
+      for (let i = 0; i < N; i++) buf[i] = exc[i] - exc[(i - k + N) % N];
+    } else {
+      buf.set(exc);
+    }
+    let mean = 0;
+    for (let i = 0; i < N; i++) mean += buf[i];
+    mean /= N;
+    let peak = 0;
+    for (let i = 0; i < N; i++) { buf[i] -= mean; peak = Math.max(peak, Math.abs(buf[i])); }
+    const norm = peak > 0 ? 1 / peak : 1;
+    for (let i = 0; i < N; i++) buf[i] *= norm;
+
+    let idx = 0, prev = 0, apX = 0, apY = 0;
+    for (let n = 0; n < len; n++) {
+      const x = buf[idx];
+      out[n] = x;
+      const l = (1 - S) * x + S * prev;
+      prev = x;
+      const y = C * l + apX - C * apY;
+      apX = l; apY = y;
+      buf[idx] = y * rho;
+      if (++idx === N) idx = 0;
+    }
+    const fade = Math.floor(sr * 0.08);
+    for (let i = 0; i < fade; i++) out[len - 1 - i] *= i / fade;
+    return out;
+  }
+  /*SYNTH-END*/
+
+  // ---------- Audio ----------
+  let ctx = null, voiceBus, eqs, lpf, dry, wet, master, tickBus;
+  const panners = [];
+  const voices = [null, null, null, null, null, null];
+  let cache = new Map();
+  let flavor = 1;
+
+  function makeIR() {
+    const sr = ctx.sampleRate, len = Math.floor(sr * 1.5);
+    const ir = ctx.createBuffer(2, len, sr);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = ir.getChannelData(ch);
+      let lp = 0;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        lp += ((Math.random() * 2 - 1) - lp) * 0.4;
+        data[i] = lp * Math.exp(-t * 4.5) * Math.min(1, t / 0.006);
+      }
+    }
+    return ir;
+  }
+
+  function buildGraph() {
+    voiceBus = ctx.createGain(); voiceBus.gain.value = 0.3;
+    eqs = EQ_FREQ.map((f, i) => {
+      const b = ctx.createBiquadFilter();
+      b.type = 'peaking'; b.frequency.value = f; b.Q.value = EQ_Q[i]; b.gain.value = 0;
+      return b;
+    });
+    lpf = ctx.createBiquadFilter(); lpf.type = 'lowpass'; lpf.Q.value = 0;
+    dry = ctx.createGain(); wet = ctx.createGain(); wet.gain.value = 0;
+    const conv = ctx.createConvolver(); conv.buffer = makeIR();
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.knee.value = 12; comp.ratio.value = 4;
+    comp.attack.value = 0.003; comp.release.value = 0.25;
+    master = ctx.createGain(); master.gain.value = 0.95;
+    tickBus = ctx.createGain(); tickBus.gain.value = 0.5;
+
+    voiceBus.connect(eqs[0]); eqs[0].connect(eqs[1]); eqs[1].connect(eqs[2]); eqs[2].connect(lpf);
+    lpf.connect(dry); dry.connect(comp);
+    lpf.connect(conv); conv.connect(wet); wet.connect(comp);
+    comp.connect(master); tickBus.connect(master); master.connect(ctx.destination);
+
+    for (let s = 0; s < 6; s++) {
+      let p;
+      if (ctx.createStereoPanner) { p = ctx.createStereoPanner(); p.pan.value = -0.25 + s * 0.1; }
+      else { p = ctx.createGain(); }
+      p.connect(voiceBus);
+      panners.push(p);
+    }
+  }
+
+  function applyFlavor() {
+    if (!ctx) return;
+    const fl = FLAVORS[flavor], t = ctx.currentTime;
+    eqs.forEach((b, i) => b.gain.setTargetAtTime(fl.eq[i], t, 0.02));
+    lpf.frequency.setTargetAtTime(fl.lp, t, 0.02);
+    wet.gain.setTargetAtTime(fl.wet, t, 0.02);
+    dry.gain.setTargetAtTime(1 - fl.wet * 0.5, t, 0.02);
+  }
+
+  function ensureAudio() {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { setStatus('Browser ini tidak bisa memutar bunyi buatan. Coba Chrome atau Safari versi terbaru.'); return false; }
+      try { ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { ctx = new AC(); }
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* tidak didukung */ }
+      buildGraph();
+      applyFlavor();
+      setTimeout(warm, 60);
+    }
+    if (ctx.state !== 'running') ctx.resume();
+    return true;
+  }
+
+  function getBuf(s, fret) {
+    const key = s + ':' + fret;
+    let b = cache.get(key);
+    if (!b) {
+      const data = synth(OPEN[s] * Math.pow(2, fret / 12), FLAVORS[flavor], BUF_SR);
+      b = ctx.createBuffer(1, data.length, BUF_SR);
+      b.getChannelData(0).set(data);
+      cache.set(key, b);
+    }
+    return b;
+  }
+
+  function warm() {
+    if (FLAVORS[flavor].sample) return;
+    ORDER.forEach(ch => CHORDS[ch].forEach((f, s) => { if (f !== null) getBuf(s, f); }));
+  }
+
+  // ---------- Rekaman ----------
+  let sampleBufs = null, sampleLoading = null;
+  function decode(ab) { return new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)); }
+  function prep(buf) {
+    const x = buf.getChannelData(0);
+    let peak = 0;
+    for (let i = 0; i < x.length; i++) { const a = Math.abs(x[i]); if (a > peak) peak = a; }
+    let i = 0;
+    while (i < x.length && Math.abs(x[i]) < 0.1 * peak) i++;
+    return { onset: Math.max(0, i / buf.sampleRate - 0.004), norm: peak > 0 ? 0.8 / peak : 1 };
+  }
+  function loadSamples() {
+    if (sampleBufs) return Promise.resolve(sampleBufs);
+    if (sampleLoading) return sampleLoading;
+    let done = 0;
+    setStatus('Memuat rekaman 0 dari ' + SAMPLES.length + '…');
+    sampleLoading = Promise.all(SAMPLES.map(([f, hz]) =>
+      fetch('nilon/' + f + '.mp3')
+        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
+        .then(decode)
+        .then(buf => {
+          done++;
+          setStatus('Memuat rekaman ' + done + ' dari ' + SAMPLES.length + '…');
+          return Object.assign({ hz, buf }, prep(buf));
+        })))
+      .then(list => { sampleBufs = list; setStatus(''); return list; })
+      .catch(err => {
+        sampleLoading = null;
+        setStatus('Rekaman gagal dimuat. Periksa internet, lalu pilih D lagi.');
+        throw err;
+      });
+    return sampleLoading;
+  }
+  function nearestSample(target) {
+    let best = sampleBufs[0], bd = Infinity;
+    for (const smp of sampleBufs) {
+      const dd = Math.abs(Math.log2(target / smp.hz));
+      if (dd < bd) { bd = dd; best = smp; }
+    }
+    return best;
+  }
+
+  function damp(s, t) {
+    const v = voices[s];
+    if (!v) return;
+    try {
+      v.g.gain.cancelScheduledValues(t);
+      v.g.gain.setValueAtTime(v.vel, t);
+      v.g.gain.linearRampToValueAtTime(0, t + 0.04);
+      v.src.stop(t + 0.06);
+    } catch (e) { /* sudah berhenti */ }
+    voices[s] = null;
+  }
+
+  function pluck(s, fret, t, vel) {
+    const fl = FLAVORS[flavor];
+    if (fl.sample && !sampleBufs) return null;
+    damp(s, t);
+    const src = ctx.createBufferSource();
+    let offset = 0;
+    if (fl.sample) {
+      const target = OPEN[s] * Math.pow(2, fret / 12);
+      const smp = nearestSample(target);
+      src.buffer = smp.buf;
+      src.playbackRate.value = target / smp.hz;
+      offset = smp.onset;
+      vel *= smp.norm;
+    } else {
+      src.buffer = getBuf(s, fret);
+      src.playbackRate.value = 1 + (Math.random() - 0.5) * 0.002;
+    }
+    const g = ctx.createGain();
+    g.gain.value = vel;
+    src.connect(g); g.connect(panners[s]);
+    src.start(t, offset);
+    const v = { src, g, vel };
+    voices[s] = v;
+    src.onended = () => { if (voices[s] === v) voices[s] = null; g.disconnect(); };
+    queueVis({ t, s });
+    return v;
+  }
+
+  function strum(name, dir, t) {
+    const frets = CHORDS[name], fl = FLAVORS[flavor];
+    frets.forEach((f, s) => { if (f === null) damp(s, t); });
+    let order = [0, 1, 2, 3, 4, 5].filter(s => frets[s] !== null);
+    if (dir === 'U') order = order.filter(s => s >= 2).reverse();
+    const gap = fl.gap * (dir === 'U' ? 0.8 : 1);
+    const base = dir === 'U' ? 0.55 : 0.9;
+    order.forEach((s, i) => {
+      const jitter = (Math.random() - 0.5) * 0.004;
+      pluck(s, frets[s], t + Math.max(0, i * gap + jitter), base * (1 - i * 0.03) * STR_GAIN[s]);
+    });
+  }
+
+  function arpeggio(name, t) {
+    const frets = CHORDS[name];
+    let i = 0;
+    frets.forEach((f, s) => {
+      if (f === null) { damp(s, t); return; }
+      pluck(s, f, t + i * 0.38, 0.8 * STR_GAIN[s]);
+      i++;
+    });
+  }
+
+  function tick(t, accent) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'triangle';
+    o.frequency.value = accent ? 1760 : 1320;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(accent ? 0.9 : 0.55, t + 0.002);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+    o.connect(g); g.connect(tickBus);
+    o.start(t); o.stop(t + 0.06);
+  }
+
+  // ---------- Tampilan yang mengikuti bunyi ----------
+  const visQueue = [];
+  function queueVis(ev) {
+    let i = visQueue.length;
+    while (i > 0 && visQueue[i - 1].t > ev.t) i--;
+    visQueue.splice(i, 0, ev);
+  }
+
+  const $ = id => document.getElementById(id);
+  const keyEls = Array.from(document.querySelectorAll('.key'));
+  const stringsBox = $('strings');
+  const strEls = [], markEls = [], flashTimers = [];
+  for (let s = 5; s >= 0; s--) {
+    const row = document.createElement('div');
+    row.className = 'str';
+    row.innerHTML = '<span class="nm">' + NAMES[s] + '</span><span class="mk"></span><span class="ln"></span>';
+    row.querySelector('.ln').style.setProperty('--h', THICK[s]);
+    stringsBox.appendChild(row);
+    strEls[s] = row;
+    markEls[s] = row.querySelector('.mk');
+  }
+
+  function flashString(s) {
+    const el = strEls[s];
+    el.classList.remove('hot');
+    void el.offsetWidth;
+    el.classList.add('hot');
+    clearTimeout(flashTimers[s]);
+    flashTimers[s] = setTimeout(() => el.classList.remove('hot'), 700);
+  }
+
+  let chord = 'Em', schedChord = 'Em';
+  function selectChord(name) {
+    chord = name;
+    keyEls.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chord === name)));
+    const frets = CHORDS[name];
+    for (let s = 0; s < 6; s++) {
+      const f = frets[s];
+      markEls[s].className = 'mk' + (f > 0 ? ' fret' : '');
+      markEls[s].textContent = f === null ? '✕' : f === 0 ? '○' : String(f);
+      strEls[s].classList.toggle('off', f === null);
+    }
+  }
+
+  let pattern = 'turun';
+  const beatsBox = $('beats');
+  function renderBeats() {
+    beatsBox.innerHTML = '';
+    PATTERNS[pattern].forEach((a, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'beat' + (i % 2 === 0 ? ' main' : '');
+      cell.innerHTML = '<span class="cnt">' + COUNTS[i] + '</span><span class="arr">' + (a === 'D' ? '↓' : a === 'U' ? '↑' : '·') + '</span>';
+      beatsBox.appendChild(cell);
+    });
+  }
+  function showStep(st) {
+    Array.from(beatsBox.children).forEach((el, i) => el.classList.toggle('now', i === st));
+  }
+
+  function frame() {
+    if (ctx) {
+      const now = ctx.currentTime - ((ctx.baseLatency || 0) + (ctx.outputLatency || 0));
+      while (visQueue.length && visQueue[0].t <= now) {
+        const ev = visQueue.shift();
+        if (ev.s !== undefined) flashString(ev.s);
+        if (ev.step !== undefined) showStep(ev.step);
+        if (ev.chord !== undefined) selectChord(ev.chord);
+        if (ev.label !== undefined) showScale(ev.label);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function setStatus(msg) { $('status').textContent = msg; }
+
+  // ---------- Pola dengan metronom ----------
+  let playing = false, timer = null, nextTime = 0, step = 0, bars = 0, bpm = 70;
+  const tickEl = $('tickOn'), autoEl = $('autoOn'), playBtn = $('play');
+
+  function scheduleStep(st, t) {
+    if (st === 0) {
+      if (autoEl.checked && bars > 0) {
+        schedChord = ORDER[(ORDER.indexOf(schedChord) + 1) % ORDER.length];
+        queueVis({ t, chord: schedChord });
+      }
+      bars++;
+    }
+    if (tickEl.checked && st % 2 === 0) tick(t, st === 0);
+    const a = PATTERNS[pattern][st];
+    if (a) strum(schedChord, a, t);
+    queueVis({ t, step: st });
+  }
+
+  function schedule() {
+    if (nextTime < ctx.currentTime - 0.05) nextTime = ctx.currentTime + 0.05;
+    const stepDur = 60 / bpm / 2;
+    while (nextTime < ctx.currentTime + 0.12) {
+      scheduleStep(step, nextTime);
+      nextTime += stepDur;
+      step = (step + 1) % 8;
+    }
+  }
+
+  let wakeLock = null;
+  async function setWake(on) {
+    try {
+      if (on && 'wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen');
+      else if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
+    } catch (e) { wakeLock = null; }
+  }
+
+  function startPattern() {
+    if (!ensureAudio()) return;
+    playing = true; step = 0; bars = 0; schedChord = chord;
+    nextTime = ctx.currentTime + 0.15;
+    timer = setInterval(schedule, 25);
+    schedule();
+    playBtn.setAttribute('aria-pressed', 'true');
+    playBtn.textContent = 'Berhenti';
+    setWake(true);
+  }
+
+  function stopPattern() {
+    playing = false;
+    clearInterval(timer); timer = null;
+    for (let i = visQueue.length - 1; i >= 0; i--) {
+      if (visQueue[i].step !== undefined || visQueue[i].chord !== undefined) visQueue.splice(i, 1);
+    }
+    showStep(-1);
+    playBtn.setAttribute('aria-pressed', 'false');
+    playBtn.textContent = 'Mulai';
+    setWake(false);
+  }
+
+  // ---------- Kontrol ----------
+  keyEls.forEach(b => b.addEventListener('click', () => {
+    if (!ensureAudio()) return;
+    selectChord(b.dataset.chord);
+    schedChord = b.dataset.chord;
+    if (!playing) strum(chord, 'D', ctx.currentTime + 0.02);
+  }));
+  $('btnDown').addEventListener('click', () => { if (ensureAudio()) strum(chord, 'D', ctx.currentTime + 0.02); });
+  $('btnUp').addEventListener('click', () => { if (ensureAudio()) strum(chord, 'U', ctx.currentTime + 0.02); });
+  $('btnArp').addEventListener('click', () => { if (ensureAudio()) arpeggio(chord, ctx.currentTime + 0.02); });
+
+  document.querySelectorAll('input[name="flavor"]').forEach(r => r.addEventListener('change', () => {
+    flavor = Number(r.value);
+    const fl = FLAVORS[flavor];
+    $('flavorNote').textContent = fl.note;
+    cache = new Map();
+    if (!ensureAudio()) return;
+    applyFlavor();
+    if (fl.sample) {
+      loadSamples()
+        .then(() => { if (!playing && FLAVORS[flavor].sample) strum(chord, 'D', ctx.currentTime + 0.03); })
+        .catch(() => {});
+    } else {
+      if (!playing) strum(chord, 'D', ctx.currentTime + 0.03);
+      setTimeout(warm, 80);
+    }
+  }));
+
+  document.querySelectorAll('input[name="pattern"]').forEach(r => r.addEventListener('change', () => {
+    pattern = r.value;
+    renderBeats();
+  }));
+
+  $('bpm').addEventListener('input', e => {
+    bpm = Number(e.target.value);
+    $('bpmOut').textContent = String(bpm);
+  });
+
+  playBtn.addEventListener('click', () => { playing ? stopPattern() : startPattern(); });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (playing) stopPattern(); stopScale(true); }
+    else if (ctx && ctx.state !== 'running') ctx.resume();
+  });
+
+  // ---------- Nada di seluruh fret ----------
+  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const OPEN_MIDI = [40, 45, 50, 55, 59, 64];
+  const STR_NUM = [6, 5, 4, 3, 2, 1];
+  const SCALE_STEP = 0.45, SCALE_TOP = 19;
+  const noteName = m => NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+  const scaleBtn = $('scaleBtn'), scaleOut = $('scaleOut');
+  let scaleStr = 5, scaleVoices = [], scaleTimer = null;
+
+  function showScale(l) {
+    scaleOut.textContent = 'Fret ' + l.fret + ' · ' + l.note + ' ';
+    if (l.extra) {
+      const ex = document.createElement('span');
+      ex.className = 'ex';
+      ex.textContent = l.extra;
+      scaleOut.appendChild(ex);
+    }
+  }
+
+  function stopScale(hard) {
+    if (hard && ctx) {
+      const now = ctx.currentTime;
+      scaleVoices.forEach(v => {
+        try { v.g.gain.cancelScheduledValues(now); v.g.gain.setTargetAtTime(0, now, 0.015); v.src.stop(now + 0.1); } catch (e) { /* sudah berhenti */ }
+      });
+      for (let i = visQueue.length - 1; i >= 0; i--) if (visQueue[i].label !== undefined) visQueue.splice(i, 1);
+    }
+    scaleVoices = [];
+    clearTimeout(scaleTimer);
+    scaleBtn.setAttribute('aria-pressed', 'false');
+    scaleBtn.textContent = 'Mainkan fret 0–' + SCALE_TOP;
+  }
+
+  function startScale() {
+    if (!ensureAudio()) return;
+    const fl = FLAVORS[flavor];
+    if (fl.sample && !sampleBufs) { loadSamples().then(startScale).catch(() => {}); return; }
+    stopScale(true);
+    const s = scaleStr, t0 = ctx.currentTime + 0.05;
+    for (let fret = 0; fret <= SCALE_TOP; fret++) {
+      const t = t0 + fret * SCALE_STEP;
+      const v = pluck(s, fret, t, 0.85 * STR_GAIN[s]);
+      if (v) scaleVoices.push(v);
+      let extra = '';
+      if (fl.sample) {
+        const target = OPEN[s] * Math.pow(2, fret / 12);
+        const shift = Math.round(12 * Math.log2(target / nearestSample(target).hz));
+        extra = shift === 0 ? 'rekaman asli' : 'digeser ' + Math.abs(shift) + ' fret';
+      }
+      queueVis({ t, label: { fret, note: noteName(OPEN_MIDI[s] + fret), extra } });
+    }
+    scaleBtn.setAttribute('aria-pressed', 'true');
+    scaleBtn.textContent = 'Berhenti';
+    scaleTimer = setTimeout(() => stopScale(false), ((SCALE_TOP + 1) * SCALE_STEP + 1) * 1000);
+  }
+
+  document.querySelectorAll('input[name="scaleStr"]').forEach(r => r.addEventListener('change', () => {
+    scaleStr = Number(r.value);
+    stopScale(true);
+    scaleOut.textContent = 'Senar ' + STR_NUM[scaleStr] + ', fret 0–' + SCALE_TOP;
+  }));
+  scaleBtn.addEventListener('click', () => {
+    scaleBtn.getAttribute('aria-pressed') === 'true' ? stopScale(true) : startScale();
+  });
+
+  $('flavorNote').textContent = FLAVORS[flavor].note;
+  selectChord('Em');
+  renderBeats();
+  requestAnimationFrame(frame);
+})();
+</script>
