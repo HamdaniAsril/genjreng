@@ -77,3 +77,18 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .banner span { flex: 1; }
 .banner-close { min-width: 48px; min-height: 48px; border: 0; background: none; font-size: 1.5rem; color: var(--fg); cursor: pointer; }
 .shell-banner { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); }
+
+.string-row { display: flex; gap: 8px; }
+.string-btn { flex: 1; min-width: 0; padding: 8px 0; font-size: 1.125rem; }
+.string-btn.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+.string-btn.chip-done:not(.on) { background: #dfe9d3; }
+.needle-track { position: relative; height: 48px; border-radius: 12px; background: var(--surface); }
+.needle-mid { position: absolute; left: 50%; top: 8px; bottom: 8px; width: 2px; background: var(--muted); }
+.needle { position: absolute; top: 4px; bottom: 4px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--accent); transition: left 0.12s linear; }
+.needle-ok { background: #2e7d32; }
+.needle-off { opacity: 0.3; }
+.tuner-hint { min-height: 3em; margin: 0; font-size: 1.25rem; font-weight: 600; }
+.tuner-note { margin: 0; color: var(--muted); }
+.ear-panel { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: var(--surface); }
+.ear-panel[hidden], .screen [hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .needle { transition: none; } }

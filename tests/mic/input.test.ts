@@ -1,0 +1,60 @@
+import { MicInput } from '../../src/mic/input';
+import { FakeAnalyser, FakeAudioContext, FakeNode, unlockedEngine } from '../helpers/fakeAudio';
+
+test.each([['NotAllowedError', 'ditolak'], ['SecurityError', 'ditolak'], ['NotFoundError', 'tidakAda'], ['OverconstrainedError', 'tidakAda'], ['TypeError', 'lainnya']])('maps %s', async (name, err) => {
+  const e = await unlockedEngine();
+  const mic = new MicInput(e, () => Promise.reject(Object.assign(new Error(), { name })));
+  expect(await mic.start()).toEqual({ ok: false, error: err });
+  expect(e.micActive).toBe(false);
+  expect(mic.active).toBe(false);
+});
+
+test('no getUserMedia is unsupported', async () =>
+  expect(await new MicInput(await unlockedEngine(), undefined).start()).toEqual({ ok: false, error: 'tidakDidukung' }));
+
+test('success gates audio and passes raw constraints; stop releases', async () => {
+  const c = new FakeAudioContext();
+  const e = await unlockedEngine(c);
+  let seen: MediaStreamConstraints | null = null;
+  let stopped = 0;
+  const stream = { getTracks: () => [{ stop: () => stopped++ }] } as unknown as MediaStream;
+  const mic = new MicInput(e, (k) => { seen = k; return Promise.resolve(stream); });
+  expect(await mic.start()).toEqual({ ok: true });
+  expect(seen).toEqual({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  expect(e.micActive).toBe(true);
+  expect(mic.active).toBe(true);
+  expect(mic.sampleRate).toBe(48000);
+  const analysers = c.nodes.filter((n): n is FakeAnalyser => n instanceof FakeAnalyser);
+  expect(analysers.map((a) => a.fftSize).sort()).toEqual([4096, 8192]);
+  const src = c.nodes.find((n) => n.kind === 'mediaStreamSource') as FakeNode;
+  expect(src.connections).toHaveLength(2);
+  mic.stop();
+  expect(stopped).toBe(1);
+  expect(e.micActive).toBe(false);
+  expect(mic.active).toBe(false);
+  mic.stop();
+  expect(stopped).toBe(1);
+});
+
+test('readTimeDomain and readSpectrumDb read from the analysers', async () => {
+  const c = new FakeAudioContext();
+  const mic = new MicInput(await unlockedEngine(c), () => Promise.resolve({ getTracks: () => [] } as unknown as MediaStream));
+  await mic.start();
+  const [time, freq] = c.nodes.filter((n): n is FakeAnalyser => n instanceof FakeAnalyser).sort((a, b) => a.fftSize - b.fftSize);
+  time.timeData = new Float32Array(4096).fill(0.25);
+  const buf = new Float32Array(4096);
+  mic.readTimeDomain(buf);
+  expect(buf[10]).toBe(0.25);
+  freq.freqData = new Float32Array(4096).fill(-42);
+  const sp = new Float32Array(4096);
+  mic.readSpectrumDb(sp);
+  expect(sp[5]).toBe(-42);
+});
+
+test('start while active does not request a second stream', async () => {
+  let calls = 0;
+  const mic = new MicInput(await unlockedEngine(), () => (calls++, Promise.resolve({ getTracks: () => [] } as unknown as MediaStream)));
+  await mic.start();
+  expect(await mic.start()).toEqual({ ok: true });
+  expect(calls).toBe(1);
+});

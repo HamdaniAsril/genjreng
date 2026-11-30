@@ -50,6 +50,16 @@ export class FakeBuffer {
   getChannelData(i: number) { return this.ch[i]; }
 }
 
+export class FakeAnalyser extends FakeNode {
+  fftSize = 2048;
+  smoothingTimeConstant = 0.8;
+  timeData: Float32Array | null = null;
+  freqData: Float32Array | null = null;
+  constructor() { super('analyser'); }
+  getFloatTimeDomainData(buf: Float32Array) { if (this.timeData) buf.set(this.timeData.subarray(0, buf.length)); }
+  getFloatFrequencyData(buf: Float32Array) { if (this.freqData) buf.set(this.freqData.subarray(0, buf.length)); else buf.fill(-100); }
+}
+
 // create* → nama AudioParam yang dimiliki node itu
 const NODE_PARAMS: Record<string, readonly string[]> = {
   gain: ['gain'],
@@ -79,6 +89,8 @@ export class FakeAudioContext {
   createStereoPanner() { return this.make('stereoPanner'); }
   createDynamicsCompressor() { return this.make('dynamicsCompressor'); }
   createConvolver() { return this.make('convolver'); }
+  createAnalyser() { const a = new FakeAnalyser(); this.nodes.push(a); return a; }
+  createMediaStreamSource(stream: unknown) { const n = this.make('mediaStreamSource'); n.stream = stream; return n; }
   createOscillator() { const o = new FakeOscillator(); this.nodes.push(o); return o; }
 
   private make(kind: string) {
@@ -86,4 +98,12 @@ export class FakeAudioContext {
     this.nodes.push(n);
     return n;
   }
+}
+
+/** Mesin audio sungguhan di atas FakeAudioContext yang sudah di-unlock. */
+export async function unlockedEngine(c: FakeAudioContext = new FakeAudioContext()) {
+  const { AudioEngine } = await import('../../src/audio/engine');
+  const e = new AudioEngine({ createContext: () => c as unknown as AudioContext });
+  await e.unlock();
+  return e;
 }

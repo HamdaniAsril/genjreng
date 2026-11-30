@@ -1,0 +1,255 @@
+import type { ScreenMount } from '../app/router';
+import { onPageHidden } from '../app/pageHidden';
+import { COMMON, TUNER, tunerHint } from '../copy';
+import { detectPitch } from '../mic/yin';
+import { TunerModel } from '../mic/tuner';
+import { OPEN_STRING_HZ, stringNo, type StrIdx } from '../music/theory';
+import { bigButton } from '../ui/components';
+
+const STRINGS: StrIdx[] = [0, 1, 2, 3, 4, 5];
+const ADVANCE_MS = 1200;
+const EAR_INTERVAL_MS = 2500;
+const FRAME_MS = 40;
+
+function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+export const mount: ScreenMount = (root, ctx) => {
+  const { engine, mic } = ctx;
+  const model = new TunerModel(OPEN_STRING_HZ[0]);
+  const done = new Set<StrIdx>();
+  let target: StrIdx = 0;
+  let disposed = false;
+  let listening = false;
+  let raf = 0;
+  let lastFrameMs = 0;
+  let advanceTimer = 0;
+  let earOn = false;
+  let earTimer = 0;
+  let voiceUsed = false;
+  let finished = false;
+  const buf = new Float32Array(4096);
+
+  const main = el('main', 'screen tuner');
+  const h1 = el('h1', '', TUNER.title);
+  const intro = el('p', '', TUNER.intro);
+
+  const row = el('div', 'string-row');
+  const stringBtns = STRINGS.map((i) => {
+    const b = bigButton('', () => selectString(i));
+    b.classList.add('string-btn');
+    return b;
+  });
+  row.append(...stringBtns);
+
+  const needleTrack = el('div', 'needle-track');
+  needleTrack.setAttribute('role', 'img');
+  needleTrack.setAttribute('aria-label', TUNER.needleAria);
+  const needle = el('div', 'needle');
+  needleTrack.append(el('div', 'needle-mid'), needle);
+
+  const hint = el('p', 'tuner-hint');
+  hint.setAttribute('role', 'status');
+  const note = el('p', 'tuner-note');
+  note.setAttribute('role', 'status');
+
+  const startBtn = bigButton(TUNER.start, () => onStart(), 'utama');
+  const chordBtn = bigButton(TUNER.toChord, () => ctx.navigate('#/chord'), 'utama');
+  chordBtn.hidden = true;
+
+  const earPanel = el('section', 'ear-panel');
+  earPanel.hidden = true;
+  const earHelp = el('p', '', TUNER.earHelp);
+  const earBtn = bigButton(TUNER.earPlay, () => void toggleEar());
+  earBtn.classList.add('toggle');
+  earPanel.append(el('h2', '', TUNER.earLink), earHelp, earBtn);
+  const earLink = el('button', 'link-btn', TUNER.earLink);
+  earLink.type = 'button';
+  earLink.addEventListener('click', () => {
+    earPanel.hidden = !earPanel.hidden;
+  });
+
+  const back = bigButton(COMMON.back, () => ctx.navigate('#/'));
+
+  main.append(h1, intro, row, needleTrack, hint, note, startBtn, chordBtn, earLink, earPanel, back);
+  root.replaceChildren(main);
+
+  const renderStrings = () => {
+    STRINGS.forEach((i, k) => {
+      const b = stringBtns[k];
+      b.textContent = `${stringNo(i)}${done.has(i) ? ' ✓' : ''}`;
+      b.setAttribute('aria-label', TUNER.stringAria(i, done.has(i)));
+      b.setAttribute('aria-pressed', String(i === target));
+      b.classList.toggle('on', i === target);
+      b.classList.toggle('chip-done', done.has(i));
+    });
+  };
+
+  const setHint = (text: string) => {
+    if (hint.textContent !== text) hint.textContent = text;
+  };
+
+  const showReading = (r: ReturnType<TunerModel['push']>) => {
+    needle.style.left = r.needle === null ? '50%' : `${r.needle + 50}%`;
+    needle.classList.toggle('needle-off', r.needle === null);
+    needle.classList.toggle('needle-ok', r.state === 'pas');
+    setHint(tunerHint(r, target));
+  };
+
+  const idleReading = () => showReading({ state: 'menunggu', cents: null, needle: null, tuned: false });
+
+  const setTarget = (i: StrIdx) => {
+    target = i;
+    model.setTarget(OPEN_STRING_HZ[i]);
+    window.clearTimeout(advanceTimer);
+    advanceTimer = 0;
+    renderStrings();
+    idleReading();
+  };
+
+  function selectString(i: StrIdx) {
+    if (finished) return;
+    setTarget(i);
+    if (earOn) restartEar();
+  }
+
+  const finish = () => {
+    finished = true;
+    stopListening();
+    ctx.progress.markDone('setem');
+    needleTrack.hidden = true;
+    startBtn.hidden = true;
+    note.textContent = '';
+    hint.textContent = TUNER.allDone;
+    chordBtn.hidden = false;
+  };
+
+  const advance = () => {
+    advanceTimer = 0;
+    if (done.size === STRINGS.length) return finish();
+    for (let k = 1; k <= STRINGS.length; k++) {
+      const next = STRINGS[(target + k) % STRINGS.length];
+      if (!done.has(next)) return setTarget(next);
+    }
+  };
+
+  const frame = (nowMs: number) => {
+    if (!listening) return;
+    raf = requestAnimationFrame(frame);
+    if (nowMs - lastFrameMs < FRAME_MS) return;
+    lastFrameMs = nowMs;
+    mic.readTimeDomain(buf);
+    const p = detectPitch(buf, mic.sampleRate);
+    const r = model.push({ t: nowMs / 1000, ...p });
+    if (advanceTimer) return;
+    showReading(r);
+    if (r.tuned) {
+      done.add(target);
+      renderStrings();
+      advanceTimer = window.setTimeout(advance, ADVANCE_MS);
+    }
+  };
+
+  function stopListening() {
+    listening = false;
+    cancelAnimationFrame(raf);
+    mic.stop();
+    window.clearTimeout(advanceTimer);
+    advanceTimer = 0;
+  }
+
+  const stopEar = () => {
+    earOn = false;
+    window.clearInterval(earTimer);
+    earTimer = 0;
+    earBtn.textContent = TUNER.earPlay;
+    earBtn.classList.remove('on');
+    earBtn.setAttribute('aria-pressed', 'false');
+    if (voiceUsed) ctx.getVoice().stopAll();
+  };
+
+  const playEarTone = () => {
+    if (disposed || !earOn) return;
+    ctx.getVoice().pluck(target, 0, engine.ctx.currentTime + 0.05, 0.8);
+    voiceUsed = true;
+  };
+
+  function restartEar() {
+    window.clearInterval(earTimer);
+    playEarTone();
+    earTimer = window.setInterval(playEarTone, EAR_INTERVAL_MS);
+  }
+
+  async function toggleEar() {
+    if (earOn) return stopEar();
+    const unlocking = engine.unlock();
+    earOn = true;
+    earBtn.textContent = TUNER.earStop;
+    earBtn.classList.add('on');
+    earBtn.setAttribute('aria-pressed', 'true');
+    await unlocking;
+    if (disposed || !earOn) return;
+    // Mikrofon harus mati supaya pluck bersuara.
+    stopListening();
+    startBtn.hidden = finished;
+    note.textContent = '';
+    restartEar();
+  }
+
+  function onStart() {
+    if (earOn) stopEar();
+    // unlock dan start dimulai tanpa await di antaranya, supaya iOS menganggap getUserMedia berasal dari ketukan.
+    const unlocking = engine.unlock();
+    const starting = mic.start();
+    startBtn.disabled = true;
+    note.textContent = TUNER.starting;
+    void (async () => {
+      try {
+        await unlocking;
+      } catch {
+        // mic.start melaporkan kegagalannya sendiri
+      }
+      const result = await starting;
+      if (disposed) {
+        mic.stop();
+        return;
+      }
+      startBtn.disabled = false;
+      if (!result.ok) {
+        note.textContent = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
+        earPanel.hidden = false;
+        return;
+      }
+      note.textContent = TUNER.listening;
+      startBtn.hidden = true;
+      listening = true;
+      lastFrameMs = 0;
+      model.setTarget(OPEN_STRING_HZ[target]);
+      raf = requestAnimationFrame(frame);
+    })();
+  }
+
+  const offHidden = onPageHidden(() => {
+    stopEar();
+    if (listening) {
+      stopListening();
+      startBtn.hidden = finished;
+      note.textContent = '';
+      idleReading();
+    }
+  });
+
+  renderStrings();
+  idleReading();
+
+  return () => {
+    disposed = true;
+    offHidden();
+    stopEar();
+    stopListening();
+  };
+};

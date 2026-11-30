@@ -1,4 +1,6 @@
 import type { ChordName } from './music/chords';
+import type { TunerReading } from './mic/tuner';
+import { stringLabel, stringNo, type StrIdx } from './music/theory';
 
 export const APP_NAME = 'Genjreng';
 export const TAGLINE = 'Your First Strum';
@@ -65,3 +67,39 @@ export const DEV_SOUND = {
   metronomeStop: 'Hentikan metronom',
   tempo: (bpm: number) => `Tempo ${bpm}`,
 } as const;
+
+export const TUNER = {
+  title: 'Setem Gitar',
+  intro: 'Pilih senar, lalu petik terbuka (tanpa menekan fret).',
+  start: 'Mulai dengarkan',
+  starting: 'Membuka mikrofon…',
+  listening: 'Mendengarkan…',
+  stringAria: (i: StrIdx, done: boolean) => `${stringLabel(i)}${done ? ', sudah pas' : ''}`,
+  denied: 'Izin mikrofon ditolak. Kamu tetap bisa menyetem dengan telinga.',
+  unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa menyetem dengan telinga.',
+  allDone: 'Gitarmu sudah pas. Siap belajar chord!',
+  toChord: 'Belajar chord',
+  earLink: 'Setem dengan telinga',
+  earHelp: 'Petik senar yang sama, lalu putar pasaknya pelan-pelan sampai bunyinya sama dengan nada contoh.',
+  earPlay: 'Putar nada contoh',
+  earStop: 'Hentikan nada contoh',
+  needleAria: 'Jarum setem',
+} as const;
+
+export function tunerHint(r: TunerReading, i: StrIdx): string {
+  if (r.tuned) return `Senar ${stringNo(i)} sudah pas.`;
+  switch (r.state) {
+    case 'menunggu':
+      return `Petik ${stringLabel(i)}.`;
+    case 'pas':
+      return 'Pas!';
+    case 'rendah':
+      return r.cents !== null && r.cents < -100
+        ? 'Masih jauh di bawah. Kencangkan pelan-pelan.'
+        : 'Sedikit lagi. Kencangkan sedikit.';
+    case 'tinggi':
+      return 'Kelewatan sedikit. Kendurkan sedikit.';
+    case 'terlaluTinggi':
+      return 'Nadanya sudah terlalu tinggi. Kendurkan dulu supaya senar tidak putus.';
+  }
+}
