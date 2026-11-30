@@ -2,7 +2,7 @@ import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
 import type { ChordShape } from '../music/chords';
-import type { StrIdx } from '../music/theory';
+import { OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
 import type { CameraPreset, GuitarView } from './view';
 
 // Diagram 2D: cadangan untuk HP tanpa WebGL atau dengan FPS rendah. Orientasi sama dengan 3D:
@@ -18,6 +18,7 @@ export const STRING_GAP = 30;
 export const DOT_RATIO = 0.9;
 const MARK_X = 32;
 const MARK_R = 9;
+const LABEL_R = 13;
 const ORANGE = '#ff7a1a';
 const INK = '#2b2118';
 
@@ -30,7 +31,7 @@ interface Highlight {
 const f = (n: number): string => String(Math.round(n * 10) / 10);
 const stringY = (i: number): number => TOP + i * STRING_GAP;
 
-export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean; highlight?: Highlight }): string {
+export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean; highlight?: Highlight; labels?: boolean }): string {
   const x = (px: number): number => (o.leftHanded ? VB_W - px : px);
   const lastX = NUT_X + FRETS_SHOWN * FRET_W;
   const bottom = stringY(5);
@@ -50,10 +51,23 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
     );
   }
 
+  if (o.labels) {
+    for (let i = 0; i < 6; i++) {
+      const on = o.highlight?.i === i && o.highlight.tone === 'aktif' ? ' lbl-aktif' : '';
+      const cx = f(x(MARK_X));
+      const y = stringY(i);
+      parts.push(
+        `<g class="lbl${on}" data-i="${i}"><circle cx="${cx}" cy="${y}" r="${LABEL_R}" fill="#fffaf0" stroke="${INK}" stroke-width="2"/>` +
+          `<text x="${cx}" y="${y}" fill="${INK}" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central">${OPEN_STRING_LETTER[i]}</text></g>`,
+      );
+    }
+  }
+
   if (c) {
     for (let i = 0; i < 6; i++) {
       const fret = c.frets[i];
       const y = stringY(i);
+      if (o.labels && (fret === null || fret === 0)) continue;
       if (fret === null) {
         const cx = x(MARK_X);
         parts.push(
@@ -106,6 +120,7 @@ class Diagram2DView implements GuitarView {
   private chord: ChordShape | null = null;
   private leftHanded = false;
   private highlight: Highlight | null = null;
+  private labels = false;
   private timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(private readonly engine: AudioEngine) {
@@ -143,6 +158,12 @@ class Diagram2DView implements GuitarView {
     this.render();
   }
 
+  showStringLabels(on: boolean): void {
+    if (on === this.labels) return;
+    this.labels = on;
+    this.render();
+  }
+
   setLeftHanded(on: boolean): void {
     if (on === this.leftHanded) return;
     this.leftHanded = on;
@@ -171,6 +192,7 @@ class Diagram2DView implements GuitarView {
     this.highlight = i === null ? null : { i, tone };
     this.host.querySelectorAll('.str').forEach((s) => s.classList.remove('hl-aktif', 'hl-masalah'));
     if (i !== null) this.host.querySelector(`.str[data-i="${i}"]`)?.classList.add(`hl-${tone}`);
+    this.host.querySelectorAll('.lbl').forEach((l) => l.classList.toggle('lbl-aktif', i !== null && tone === 'aktif' && l.getAttribute('data-i') === String(i)));
   }
 
   dispose(): void {
@@ -178,7 +200,7 @@ class Diagram2DView implements GuitarView {
   }
 
   private render(): void {
-    this.host.innerHTML = renderDiagramSvg(this.chord, { leftHanded: this.leftHanded, highlight: this.highlight ?? undefined });
+    this.host.innerHTML = renderDiagramSvg(this.chord, { leftHanded: this.leftHanded, highlight: this.highlight ?? undefined, labels: this.labels });
     this.arrow.classList.toggle('lh', this.leftHanded);
   }
 

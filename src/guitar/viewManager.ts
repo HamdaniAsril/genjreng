@@ -70,6 +70,7 @@ class ViewFacade implements GuitarView {
   private el: HTMLElement | null = null;
   private preset: CameraPreset = 'neck';
   private chord: ChordShape | null = null;
+  private labels = false;
   private leftHanded: boolean;
   private highlight: { i: StrIdx; tone: 'aktif' | 'masalah' } | null = null;
   private seq = 0;
@@ -120,6 +121,11 @@ class ViewFacade implements GuitarView {
   showChord(c: ChordShape | null): void {
     this.chord = c;
     this.inner.showChord(c);
+  }
+
+  showStringLabels(on: boolean): void {
+    this.labels = on;
+    this.inner.showStringLabels(on);
   }
 
   setLeftHanded(on: boolean): void {
@@ -194,6 +200,7 @@ class ViewFacade implements GuitarView {
     next.setLeftHanded(this.leftHanded);
     next.setPreset(this.preset);
     next.showChord(this.chord);
+    if (this.labels) next.showStringLabels(true);
     next.highlightString(this.highlight?.i ?? null, this.highlight?.tone);
     if (this.el) {
       next.mount(this.el);

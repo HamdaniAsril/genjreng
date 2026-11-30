@@ -1,6 +1,6 @@
 import type { ChordName } from './music/chords';
 import type { TunerReading } from './mic/tuner';
-import { stringLabel, stringNo, type StrIdx } from './music/theory';
+import { OPEN_STRING_LETTER, stringLabel, stringNo, type StrIdx } from './music/theory';
 
 export const APP_NAME = 'Genjreng';
 export const TAGLINE = 'Your First Strum';
@@ -74,6 +74,7 @@ export const TUNER = {
   start: 'Mulai dengarkan',
   starting: 'Membuka mikrofon…',
   listening: 'Mendengarkan…',
+  stringBtn: (i: StrIdx, done: boolean) => `${stringNo(i)} ${OPEN_STRING_LETTER[i]}${done ? ' ✓' : ''}`,
   stringAria: (i: StrIdx, done: boolean) => `${stringLabel(i)}${done ? ', sudah pas' : ''}`,
   denied: 'Izin mikrofon ditolak. Kamu tetap bisa menyetem dengan telinga.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa menyetem dengan telinga.',

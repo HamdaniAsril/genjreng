@@ -12,6 +12,8 @@ export interface GuitarView {
   unmount(): void;
   setPreset(p: CameraPreset): void;
   showChord(c: ChordShape | null): void;
+  /** Menampilkan nama nada senar terbuka di tempat tanda ✕/○. Selama menyala, tanda chord disembunyikan. */
+  showStringLabels(on: boolean): void;
   setLeftHanded(on: boolean): void;
   /** `when` memakai jam audio (AudioContext.currentTime). */
   vibrate(i: StrIdx, fret: number, when: number): void;

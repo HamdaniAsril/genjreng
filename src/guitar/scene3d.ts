@@ -24,7 +24,7 @@ import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
 import type { ChordShape } from '../music/chords';
-import type { StrIdx } from '../music/theory';
+import { OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
 import { CALIBRATION as C, type Vec3 } from './calibration';
 import { fingerDotPosition, markerPosition, stringSpacingAtNut } from './geometry';
 import {
@@ -54,6 +54,7 @@ const TONE_COLOR = { aktif: '#ff7a1a', masalah: '#e0533d' } as const;
 const HIGHLIGHT_RADIUS = 1.8;
 /** ✕/○ selebar satu jarak antarsenar, supaya tanda di senar bersebelahan tidak bertumpuk. */
 const MARKER_SPACINGS = 1;
+const LABEL_SPACINGS = 1.25;
 const ARROW_HEIGHT_RADII = 0.8;
 
 let shared: Promise<GuitarView> | null = null;
@@ -119,6 +120,8 @@ class Scene3DView implements GuitarView {
   private readonly strings: { mesh: Mesh; mat: MeshStandardMaterial; base: Float32Array; info: CodeString }[] = [];
   private readonly dots: Sprite[] = [];
   private readonly markers: Sprite[] = [];
+  private readonly labelSprites: Sprite[] = [];
+  private labels = false;
   private readonly arrow: Sprite;
   private readonly textures = new Map<string, CanvasTexture>();
   private readonly resize: ResizeObserver;
@@ -157,6 +160,7 @@ class Scene3DView implements GuitarView {
     for (let i = 0; i < 6; i++) {
       this.dots.push(this.overlaySprite());
       this.markers.push(this.overlaySprite());
+      this.labelSprites.push(this.overlaySprite());
     }
     this.arrow = this.overlaySprite();
     this.arrow.material.map = this.texture('arrow', drawArrow, 64, 128);
@@ -230,6 +234,13 @@ class Scene3DView implements GuitarView {
     this.invalidate();
   }
 
+  showStringLabels(on: boolean): void {
+    if (on === this.labels) return;
+    this.labels = on;
+    this.layoutOverlay();
+    this.invalidate();
+  }
+
   setLeftHanded(on: boolean): void {
     if (on === this.leftHanded) return;
     this.leftHanded = on;
@@ -263,6 +274,7 @@ class Scene3DView implements GuitarView {
       s.mesh.matrix.copy(this.stringMatrix(s.info, r));
       s.mesh.matrixWorldNeedsUpdate = true;
     });
+    if (this.labels) this.layoutOverlay();
     this.invalidate();
   }
 
@@ -391,7 +403,17 @@ class Scene3DView implements GuitarView {
       const marker = this.markers[i];
       const fret = c ? c.frets[i] : undefined;
       dot.visible = !!c && fret !== null && fret! > 0;
-      marker.visible = !!c && (fret === null || fret === 0);
+      marker.visible = !this.labels && !!c && (fret === null || fret === 0);
+      const label = this.labelSprites[i];
+      label.visible = this.labels;
+      if (label.visible) {
+        const letter = OPEN_STRING_LETTER[i];
+        const active = this.highlight?.i === i && this.highlight.tone === 'aktif';
+        label.material.map = this.texture(`lbl${letter}${active ? 'a' : 'n'}`, (g, w, h) => drawLabel(g, w, h, letter, active));
+        label.material.needsUpdate = true;
+        label.position.copy(this.display(markerPosition(C, idx)));
+        label.scale.setScalar(this.spacing * LABEL_SPACINGS);
+      }
       if (dot.visible) {
         const finger = c!.fingers[i];
         dot.material.map = this.texture(`dot${finger ?? ''}`, (g, w, h) => drawDot(g, w, h, finger));
@@ -644,6 +666,21 @@ function strokeTwice(g: CanvasRenderingContext2D, path: () => void, w: number): 
   g.lineWidth = w * 0.1;
   g.strokeStyle = '#fffaf0';
   g.stroke();
+}
+
+function drawLabel(g: CanvasRenderingContext2D, w: number, h: number, letter: string, active: boolean): void {
+  g.beginPath();
+  g.arc(w / 2, h / 2, w * 0.4, 0, Math.PI * 2);
+  g.fillStyle = active ? '#ff7a1a' : '#fffaf0';
+  g.fill();
+  g.lineWidth = w * 0.05;
+  g.strokeStyle = 'rgba(43, 33, 24, 0.85)';
+  g.stroke();
+  g.fillStyle = active ? '#ffffff' : '#2b2118';
+  g.font = `700 ${Math.round(w * 0.5)}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(letter, w / 2, h / 2 + w * 0.03);
 }
 
 function drawOpen(g: CanvasRenderingContext2D, w: number, h: number): void {

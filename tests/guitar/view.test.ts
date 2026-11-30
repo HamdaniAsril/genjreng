@@ -28,6 +28,7 @@ class FakeView implements GuitarView {
   unmount() { this.mountedOn = null; this.log.push('unmount'); }
   setPreset(p: CameraPreset) { this.log.push(`preset:${p}`); }
   showChord(c: ChordShape | null) { this.log.push(`chord:${c?.name ?? 'none'}`); }
+  showStringLabels(on: boolean) { this.log.push(`labels:${on}`); }
   setLeftHanded(on: boolean) { this.log.push(`lh:${on}`); }
   vibrate() { this.log.push('vibrate'); }
   strumArrow() { this.log.push('arrow'); }
@@ -103,6 +104,15 @@ describe('view facade', () => {
     expect(t.v3.disposed).toBe(false);
     expect(two.log).toEqual(['lh:true', 'preset:body', 'chord:G', 'hl:3:masalah', 'mount']);
     expect(two.mountedOn).toBe(el);
+  });
+
+  test('swap replays string labels onto the new view', async () => {
+    const t = setup();
+    const v = await createViewManager(t.deps);
+    v.mount(el);
+    v.showStringLabels(true);
+    t.settings.set({ view: '2d' });
+    expect(t.twos[0].log).toContain('labels:true');
   });
 
   test('swap while unmounted does not mount; delegation goes to the new view', async () => {

@@ -79,7 +79,8 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .shell-banner { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); }
 
 .string-row { display: flex; gap: 8px; }
-.string-btn { flex: 1; min-width: 0; padding: 8px 0; font-size: 1.125rem; }
+.string-btn { flex: 1; min-width: 0; padding: 8px 0; font-size: 1rem; white-space: nowrap; }
+.tuner-guitar { min-height: 0; }
 .string-btn.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
 .string-btn.chip-done:not(.on) { background: #dfe9d3; }
 .needle-track { position: relative; height: 48px; border-radius: 12px; background: var(--surface); }
@@ -102,6 +103,8 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .dev-guitar .label { margin: 0; color: var(--muted); font-size: 0.875rem; }
 
 .diagram2d .d2-host, .diagram2d .d2 { display: block; width: 100%; height: 100%; }
+.d2 .lbl-aktif circle { fill: #ff7a1a; }
+.d2 .lbl-aktif text { fill: #fff; }
 .d2 .str.hl-aktif { stroke: #0072b2; stroke-width: 5; }
 .d2 .str.hl-masalah { stroke: #7a1fa2; stroke-width: 6; stroke-dasharray: 9 5; }
 @keyframes d2-vib {

@@ -1,9 +1,10 @@
 import type { ScreenMount } from '../app/router';
 import { onPageHidden } from '../app/pageHidden';
 import { COMMON, TUNER, tunerHint } from '../copy';
+import type { GuitarView } from '../guitar/view';
 import { detectPitch } from '../mic/yin';
 import { TunerModel } from '../mic/tuner';
-import { OPEN_STRING_HZ, stringNo, type StrIdx } from '../music/theory';
+import { OPEN_STRING_HZ, type StrIdx } from '../music/theory';
 import { bigButton } from '../ui/components';
 
 const STRINGS: StrIdx[] = [0, 1, 2, 3, 4, 5];
@@ -24,6 +25,7 @@ export const mount: ScreenMount = (root, ctx) => {
   const done = new Set<StrIdx>();
   let target: StrIdx = 0;
   let disposed = false;
+  let view: GuitarView | null = null;
   let listening = false;
   let raf = 0;
   let lastFrameMs = 0;
@@ -37,6 +39,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const main = el('main', 'screen tuner');
   const h1 = el('h1', '', TUNER.title);
+  const holder = el('div', 'tuner-guitar');
   const intro = el('p', '', TUNER.intro);
 
   const row = el('div', 'string-row');
@@ -76,13 +79,13 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const back = bigButton(COMMON.back, () => ctx.navigate('#/'));
 
-  main.append(h1, intro, row, needleTrack, hint, note, startBtn, chordBtn, earLink, earPanel, back);
+  main.append(h1, holder, intro, row, needleTrack, hint, note, startBtn, chordBtn, earLink, earPanel, back);
   root.replaceChildren(main);
 
   const renderStrings = () => {
     STRINGS.forEach((i, k) => {
       const b = stringBtns[k];
-      b.textContent = `${stringNo(i)}${done.has(i) ? ' ✓' : ''}`;
+      b.textContent = TUNER.stringBtn(i, done.has(i));
       b.setAttribute('aria-label', TUNER.stringAria(i, done.has(i)));
       b.setAttribute('aria-pressed', String(i === target));
       b.classList.toggle('on', i === target);
@@ -105,6 +108,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const setTarget = (i: StrIdx) => {
     target = i;
+    view?.highlightString(i, 'aktif');
     model.setTarget(OPEN_STRING_HZ[i]);
     window.clearTimeout(advanceTimer);
     advanceTimer = 0;
@@ -176,7 +180,9 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const playEarTone = () => {
     if (disposed || !earOn) return;
-    ctx.getVoice().pluck(target, 0, engine.ctx.currentTime + 0.05, 0.8);
+    const when = engine.ctx.currentTime + 0.05;
+    ctx.getVoice().pluck(target, 0, when, 0.8);
+    view?.vibrate(target, 0, when);
     voiceUsed = true;
   };
 
@@ -255,8 +261,23 @@ export const mount: ScreenMount = (root, ctx) => {
   renderStrings();
   idleReading();
 
+  void ctx.getView().then((v) => {
+    if (disposed) return;
+    view = v;
+    v.setPreset('neck');
+    v.mount(holder);
+    v.showChord(null);
+    v.showStringLabels(true);
+    v.highlightString(target, 'aktif');
+  });
+
   return () => {
     disposed = true;
+    if (view) {
+      view.highlightString(null);
+      view.showStringLabels(false);
+      view.unmount();
+    }
     offHidden();
     stopEar();
     stopListening();

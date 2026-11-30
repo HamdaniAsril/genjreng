@@ -45,3 +45,16 @@ test('highlight marks only the chosen string with its tone', () => {
 test('dots are at least 22 px at 375 px wide (343 px diagram)', () => {
   expect(DOT_RATIO * STRING_GAP * (343 / VB_W)).toBeGreaterThanOrEqual(22);
 });
+
+test('labels on: six note letters at the marker x, chord markers hidden', () => {
+  const s = renderDiagramSvg(CHORDS.D, { leftHanded: false, labels: true });
+  const letters = [...s.matchAll(/class="lbl[^"]*" data-i="(\d)">.*?>([A-G])<\/text>/g)].map((m) => m[2]);
+  expect(letters).toEqual(['E', 'A', 'D', 'G', 'B', 'E']);
+  expect(count(s, 'mute') + count(s, 'open')).toBe(0);
+});
+test('labels off: no label elements', () => expect(renderDiagramSvg(null, { leftHanded: false })).not.toContain('lbl'));
+test('only the aktif-highlighted string label gets the active class', () => {
+  const s = renderDiagramSvg(null, { leftHanded: false, labels: true, highlight: { i: 3, tone: 'aktif' } });
+  expect((s.match(/lbl-aktif/g) ?? []).length).toBe(1);
+  expect(s).toContain('class="lbl lbl-aktif" data-i="3"');
+});

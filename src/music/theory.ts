@@ -2,6 +2,9 @@ export type StrIdx = 0 | 1 | 2 | 3 | 4 | 5; // 0 = senar 6 (paling tebal)
 
 export const OPEN_STRING_HZ = [82.407, 110.0, 146.832, 195.998, 246.942, 329.628] as const;
 
+/** Nama nada senar terbuka (huruf saja), urut StrIdx 0..5. */
+export const OPEN_STRING_LETTER = ['E', 'A', 'D', 'G', 'B', 'E'] as const;
+
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'] as const;
 
 const STRING_LABELS = [
