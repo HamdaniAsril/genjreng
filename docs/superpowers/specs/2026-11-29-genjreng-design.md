@@ -300,3 +300,8 @@ Dicari lewat pencarian publik Sketchfab, terbatas pada model yang boleh diunduh.
   - senar bawaan model bisa disembunyikan;
   - ukurannya setelah dikompres masuk target.
 
+- **Hasil pemeriksaan model (2026-11-30, Tugas 9–10)** **[keputusan builder]**:
+  - Nut, saddle, dan 21 fret terukur dari geometri. Senar 6–3 berupa mesh sendiri, sedangkan senar 2–1 menyatu dengan mesh lain tapi bisa dipisahkan berdasarkan rentang verteksnya. Kedua kelompok disembunyikan dan diganti senar buatan kode.
+  - Nama pembuat di Sketchfab saat ini adalah "piscopancer". Metadata file menyebut nama akun lama (discodancer).
+  - Tampilan leher membingkai sampai sekitar fret 3½, bukan fret 5, dan bulatan jari minimal 22 px. Dengan bingkai sampai fret 5, bulatan Em 2 dan 3 bertumpuk di layar 375 px. Kelima kunci versi pertama ada di fret 1–3.
+  - Orientasi: kepala gitar di kiri dan senar 6 di atas, seperti pemain melihat gitarnya sendiri. Ini menunggu penilaian user di iPhone.
