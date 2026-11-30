@@ -128,3 +128,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .lesson-header h1 { flex: 1; text-align: center; }
 .check-row { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 1.125rem; cursor: pointer; }
 .check-row input { width: 32px; height: 32px; margin: 8px; flex: none; accent-color: var(--accent); }
+.checker { display: flex; flex-direction: column; gap: 12px; }
+.checker h2, .checker p { margin: 0; }
+.checker-buttons { display: flex; gap: 8px; }
+.checker-buttons .btn { flex: 1; min-width: 0; }

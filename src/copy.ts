@@ -163,3 +163,30 @@ export const CHORD_LESSON = {
   introAgain: 'Lihat pengantar lagi',
   allChords: 'Semua kunci',
 } as const;
+
+function joinNumbers(ns: readonly number[]): string {
+  if (ns.length <= 1) return ns.join('');
+  if (ns.length === 2) return `${ns[0]} dan ${ns[1]}`;
+  return `${ns.slice(0, -1).join(', ')}, dan ${ns[ns.length - 1]}`;
+}
+
+export const CHORD_CHECK = {
+  title: 'Cek dengan mikrofon',
+  strum: 'Cek genjreng',
+  perString: 'Cek per senar',
+  skip: 'Lewati senar ini',
+  stop: 'Selesai',
+  starting: 'Membuka mikrofon…',
+  listening: 'Mendengarkan… genjreng sekali',
+  ready: 'Siap',
+  clean: (name: ChordName) => `Bersih! Semua nada kunci ${name} terdengar.`,
+  missing: 'Ada nada yang belum terdengar. Coba "Cek per senar" untuk tahu senar mana.',
+  pluck: (n: number) => `Petik senar ${n} saja.`,
+  offPitch: (n: number) => `Senar ${n} bunyinya belum pas. Tekan dekat kawat fret, dengan ujung jari.`,
+  muffled: (n: number) => `Senar ${n} terdengar teredam. Mungkin tersentuh jari lain.`,
+  allGood: 'Semua senar bunyi. Mantap!',
+  someUnclear: (ns: readonly number[]) =>
+    `Sudah dicoba semua. Senar ${joinNumbers(ns)} belum terdengar jelas. Boleh diulang kapan saja.`,
+  denied: 'Izin mikrofon ditolak. Kamu tetap bisa berlatih dan mencentang "Saya sudah bisa" sendiri.',
+  unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa berlatih dan mencentang "Saya sudah bisa" sendiri.',
+} as const;
