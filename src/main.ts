@@ -80,8 +80,6 @@ engine.onFirstSound(() => {
   document.body.append(bar);
 });
 
-const segera = () => import('./screens/segera');
-
 const routes: Route[] = [
   { pattern: '#/', load: () => import('./screens/home') },
   { pattern: '#/pengaturan', load: () => import('./screens/settings') },

@@ -32,11 +32,6 @@ export const LOAD_ERROR = {
   retry: 'Coba lagi',
 } as const;
 
-export const SEGERA = {
-  title: 'Segera hadir',
-  body: 'Bagian ini sedang disiapkan.',
-} as const;
-
 export const SETTINGS = {
   title: 'Pengaturan',
   leftHanded: 'Mode kidal',
