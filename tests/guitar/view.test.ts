@@ -1,5 +1,6 @@
 import { SettingsStore, type Settings } from '../../src/app/storage';
-import { decideView, detectWebGL, viewChoicePatch, type CameraPreset, type GuitarView } from '../../src/guitar/view';
+import { decideView, detectWebGL, viewChoicePatch, type CameraPreset, type GuitarView, type StringLabelOptions } from '../../src/guitar/view';
+import type { StrIdx } from '../../src/music/theory';
 import { FPS_PROBE_MS, createViewManager, measureAvgFps, type FpsEnv, type ViewManagerDeps } from '../../src/guitar/viewManager';
 import { CHORDS, type ChordShape } from '../../src/music/chords';
 
@@ -23,12 +24,13 @@ class FakeView implements GuitarView {
   log: string[] = [];
   mountedOn: HTMLElement | null = null;
   disposed = false;
+  labelOpts: StringLabelOptions | null = null;
   constructor(readonly kind: '3d' | '2d') {}
   mount(el: HTMLElement) { this.mountedOn = el; this.log.push('mount'); }
   unmount() { this.mountedOn = null; this.log.push('unmount'); }
   setPreset(p: CameraPreset) { this.log.push(`preset:${p}`); }
   showChord(c: ChordShape | null) { this.log.push(`chord:${c?.name ?? 'none'}`); }
-  showStringLabels(on: boolean) { this.log.push(`labels:${on}`); }
+  showStringLabels(opts: StringLabelOptions | null) { this.labelOpts = opts; this.log.push(`labels:${opts !== null}`); }
   setLeftHanded(on: boolean) { this.log.push(`lh:${on}`); }
   vibrate() { this.log.push('vibrate'); }
   strumArrow() { this.log.push('arrow'); }
@@ -110,18 +112,20 @@ describe('view facade', () => {
     const t = setup();
     const v = await createViewManager(t.deps);
     v.mount(el);
-    v.showStringLabels(true);
+    const opts = { onTap: () => {}, done: [2] as StrIdx[] };
+    v.showStringLabels(opts);
     t.settings.set({ view: '2d' });
     expect(t.twos[0].log).toContain('labels:true');
+    expect(t.twos[0].labelOpts).toBe(opts);
   });
 
   test('labels turned off while on 2d are replayed as false when swapping back to 3d', async () => {
     const t = setup();
     const v = await createViewManager(t.deps);
     v.mount(el);
-    v.showStringLabels(true);
+    v.showStringLabels({ onTap: () => {}, done: [] });
     t.settings.set({ view: '2d' });
-    v.showStringLabels(false);
+    v.showStringLabels(null);
     t.v3.log.length = 0;
     t.settings.set({ view: '3d' });
     await tick();

@@ -22,6 +22,9 @@ const NECK_LAST_FRET = 3;
 const NECK_PAST_LAST = 0.5;
 const NECK_MARGIN = 1.15;
 const BODY_WIDTH_RADII = 4.4;
+/** Bingkai 'hole': berpusat di tengah keenam senar di atas lubang; lebar minimal diameter lubang; tinggi = rentang senar + 0.7 jarak antarsenar di tiap sisi (tinggi yang menentukan di layar 3:2). */
+const HOLE_HALF_WIDTH_RADII = 1;
+const HOLE_SPACINGS_OUTSIDE = 0.7;
 const ARROW_BESIDE_HOLE = 1.4;
 const ARROW_LIFT = 1.5;
 const VIB_AMPLITUDE = 0.35;
@@ -84,11 +87,27 @@ export function presetFrame(
       halfHeight: (fretboardWidth(c) * NECK_MARGIN) / 2,
     };
   }
+  if (preset === 'hole') {
+    const bass = holeLabelPoint(c, 0);
+    const treble = holeLabelPoint(c, 5);
+    const span = length(sub(treble, bass));
+    return {
+      target: toDisplay(c, mid(bass, treble), leftHanded),
+      halfWidth: HOLE_HALF_WIDTH_RADII * c.soundhole.radius,
+      halfHeight: span / 2 + (HOLE_SPACINGS_OUTSIDE * span) / 5,
+    };
+  }
   return {
     target: toDisplay(c, c.soundhole.center, leftHanded),
     halfWidth: (BODY_WIDTH_RADII * c.soundhole.radius) / 2,
     halfHeight: 0,
   };
+}
+
+/** Titik di senar i tepat di atas pusat lubang suara (ruang kalibrasi): tempat tombol nama nada. */
+export function holeLabelPoint(c: GuitarCalibration, i: StrIdx): Vec3 {
+  const b = guitarBasis(c);
+  return pointOnString(c, i, dot(sub(c.soundhole.center, b.origin), b.axis));
 }
 
 /** Jarak kamera supaya bingkai muat di layar dengan fov vertikal dan rasio lebar/tinggi tertentu. */

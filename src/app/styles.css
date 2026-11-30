@@ -78,11 +78,8 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .banner-close { min-width: 48px; min-height: 48px; border: 0; background: none; font-size: 1.5rem; color: var(--fg); cursor: pointer; }
 .shell-banner { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); }
 
-.string-row { display: flex; gap: 8px; }
-.string-btn { flex: 1; min-width: 0; padding: 8px 0; font-size: 1rem; white-space: nowrap; }
 .tuner-guitar { min-height: 0; }
-.string-btn.on { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
-.string-btn.chip-done:not(.on) { background: #dfe9d3; }
+.tuner-guitar .guitar-view, .diagram2d.hole { aspect-ratio: 3 / 2; }
 .needle-track { position: relative; height: 48px; border-radius: 12px; background: var(--surface); }
 .needle-mid { position: absolute; left: 50%; top: 8px; bottom: 8px; width: 2px; background: var(--muted); }
 .needle { position: absolute; top: 4px; bottom: 4px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--accent); transition: left 0.12s linear; }
@@ -103,9 +100,33 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .dev-guitar .label { margin: 0; color: var(--muted); font-size: 0.875rem; }
 
 .diagram2d .d2-host, .diagram2d .d2 { display: block; width: 100%; height: 100%; }
-.d2 .lbl-aktif circle { fill: #ff7a1a; }
-.d2 .lbl-aktif text { fill: #fff; }
+
+/* Tombol nama nada di atas lubang suara. Bidang ketuk selebar 112 px setinggi jarak antarsenar; bulatan di tengahnya. */
+.str-labels { position: absolute; inset: 0; pointer-events: none; }
+.str-labels[hidden] { display: none; }
+.str-label {
+  position: absolute; transform: translate(-50%, -50%); width: 112px; height: var(--lbl-h, 36px); min-height: 28px;
+  display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none;
+  pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.str-label-dot {
+  position: relative; box-sizing: border-box; height: min(92%, 40px); min-height: 26px; aspect-ratio: 1;
+  display: flex; align-items: center; justify-content: center; border-radius: 50%;
+  background: #fffaf0; color: #2b2118; border: 2px solid rgba(43, 33, 24, 0.85);
+  font: 700 1rem/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: transform 0.08s;
+}
+.str-label.aktif .str-label-dot { background: #ff7a1a; color: #fff; }
+.str-label.selesai:not(.aktif) .str-label-dot { background: #dfe9d3; }
+.str-label.selesai .str-label-dot::after {
+  content: '✓'; position: absolute; right: -10px; top: -6px; width: 18px; height: 18px; border-radius: 50%;
+  background: #2e7d32; color: #fff; font-size: 0.6875rem; line-height: 18px; text-align: center;
+}
+.str-label:active .str-label-dot { transform: scale(0.9); }
+.str-label:focus-visible { outline: none; }
+.str-label:focus-visible .str-label-dot { outline: 3px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .str-label-dot { transition: none; } }
 .d2 .str.hl-aktif { stroke: #0072b2; stroke-width: 5; }
+.d2-hole .str.hl-aktif { stroke: #ff7a1a; }
 .d2 .str.hl-masalah { stroke: #7a1fa2; stroke-width: 6; stroke-dasharray: 9 5; }
 @keyframes d2-vib {
   0%, 100% { transform: translateY(0); }

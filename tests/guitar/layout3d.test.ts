@@ -7,6 +7,7 @@ import {
   fretFraction,
   frameDistance,
   guitarBasis,
+  holeLabelPoint,
   presetFrame,
   stringDisplacement,
   strumArrowPath,
@@ -60,6 +61,23 @@ describe('preset kamera', () => {
     const f = presetFrame(C, 'body', false);
     expect(f.target).toEqual(toDisplay(C, C.soundhole.center, false));
     expect(f.halfWidth * 2).toBeCloseTo(4.4 * C.soundhole.radius, 9);
+  });
+  test("'hole': di tengah senar di atas pusat lubang, tinggi = rentang senar + 0.7 jarak antarsenar di tiap sisi", () => {
+    const f = presetFrame(C, 'hole', false);
+    const pts = ([0, 1, 2, 3, 4, 5] as const).map((i) => toDisplay(C, holeLabelPoint(C, i), false));
+    const span = Math.hypot(pts[5].x - pts[0].x, pts[5].y - pts[0].y, pts[5].z - pts[0].z);
+    expect(f.target.x).toBeCloseTo(toDisplay(C, C.soundhole.center, false).x, 6);
+    expect(f.target.y).toBeCloseTo((pts[0].y + pts[5].y) / 2, 6);
+    expect(f.halfHeight * 2).toBeCloseTo(span * 1.28, 6);
+    expect(f.halfWidth * 2).toBeCloseTo(2 * C.soundhole.radius, 9);
+    expect(f.halfWidth / 1.5).toBeLessThan(f.halfHeight); // di layar 3:2 tinggi yang menentukan
+  });
+  test('tombol nama nada: tepat di atas pusat lubang, senar 6 di atas, berurutan', () => {
+    const pts = ([0, 1, 2, 3, 4, 5] as const).map((i) => toDisplay(C, holeLabelPoint(C, i), false));
+    const hole = toDisplay(C, C.soundhole.center, false);
+    for (const p of pts) expect(p.x).toBeCloseTo(hole.x, 6);
+    for (let i = 1; i < 6; i++) expect(pts[i].y).toBeLessThan(pts[i - 1].y);
+    expect((pts[0].y + pts[5].y) / 2).toBeCloseTo(hole.y, -1); // senar melintas dekat tengah lubang
   });
   test('jarak kamera memuat lebar atau tinggi, mana yang lebih menentukan', () => {
     const t = Math.tan(Math.PI / 12); // fov 30°

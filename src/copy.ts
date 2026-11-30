@@ -1,6 +1,6 @@
 import type { ChordName } from './music/chords';
 import type { TunerReading } from './mic/tuner';
-import { OPEN_STRING_LETTER, stringLabel, stringNo, type StrIdx } from './music/theory';
+import { stringLabel, stringNo, type StrIdx } from './music/theory';
 
 export const APP_NAME = 'Genjreng';
 export const TAGLINE = 'Your First Strum';
@@ -70,12 +70,10 @@ export const DEV_SOUND = {
 
 export const TUNER = {
   title: 'Setem Gitar',
-  intro: 'Pilih senar, lalu petik terbuka (tanpa menekan fret).',
+  intro: 'Ketuk huruf di senar untuk mendengar nadanya. Lalu petik senar itu terbuka (tanpa menekan fret).',
   start: 'Mulai dengarkan',
   starting: 'Membuka mikrofon…',
   listening: 'Mendengarkan…',
-  stringBtn: (i: StrIdx, done: boolean) => `${stringNo(i)} ${OPEN_STRING_LETTER[i]}${done ? ' ✓' : ''}`,
-  stringAria: (i: StrIdx, done: boolean) => `${stringLabel(i)}${done ? ', sudah pas' : ''}`,
   denied: 'Izin mikrofon ditolak. Kamu tetap bisa menyetem dengan telinga.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa menyetem dengan telinga.',
   allDone: 'Gitarmu sudah pas. Siap belajar chord!',
@@ -108,6 +106,7 @@ export function tunerHint(r: TunerReading, i: StrIdx): string {
 export const GUITAR_VIEW = {
   reset: 'Kembali ke awal',
   aria: (chord: ChordName | null) => (chord ? `Gitar, posisi jari kunci ${chord}` : 'Gitar'),
+  labelAria: (i: StrIdx, done: boolean) => `${stringLabel(i)}${done ? ', sudah pas' : ''}. Ketuk untuk mendengar nadanya.`,
 } as const;
 
 export const DEV_GUITAR = {

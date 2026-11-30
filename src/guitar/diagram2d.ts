@@ -2,8 +2,9 @@ import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
 import type { ChordShape } from '../music/chords';
-import { OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
-import type { CameraPreset, GuitarView } from './view';
+import type { StrIdx } from '../music/theory';
+import { StringLabelButtons } from './stringLabels';
+import type { CameraPreset, GuitarView, StringLabelOptions } from './view';
 
 // Diagram 2D: cadangan untuk HP tanpa WebGL atau dengan FPS rendah. Orientasi sama dengan 3D:
 // nut di kiri, senar 6 di atas, fret 0–4 terlihat. Mode kidal: seluruh gambar dicerminkan (nut di kanan).
@@ -18,7 +19,9 @@ export const STRING_GAP = 30;
 export const DOT_RATIO = 0.9;
 const MARK_X = 32;
 const MARK_R = 9;
-const LABEL_R = 13;
+/** Gambar lubang suara (saat tombol nama nada menyala): enam senar mendatar melintasi lubang, rasio 3:2. */
+export const HOLE_VB_W = 300;
+const HOLE_R = 80;
 const ORANGE = '#ff7a1a';
 const INK = '#2b2118';
 
@@ -31,7 +34,24 @@ interface Highlight {
 const f = (n: number): string => String(Math.round(n * 10) / 10);
 const stringY = (i: number): number => TOP + i * STRING_GAP;
 
+/** Posisi tombol nama nada di diagram lubang suara, dalam persen ukuran gambar. */
+export function holeLabelPct(i: StrIdx): { x: number; y: number; h: number } {
+  return { x: 50, y: (stringY(i) / VB_H) * 100, h: (STRING_GAP / VB_H) * 100 };
+}
+
+function renderHoleSvg(highlight: Highlight | undefined): string {
+  const parts = [`<circle class="hole" cx="${HOLE_VB_W / 2}" cy="${VB_H / 2}" r="${HOLE_R}" fill="#2b2118"/>`];
+  for (let i = 0; i < 6; i++) {
+    const hl = highlight?.i === i ? ` hl-${highlight.tone}` : '';
+    const y = stringY(i);
+    parts.push(`<line class="str${hl}" data-i="${i}" x1="0" y1="${y}" x2="${HOLE_VB_W}" y2="${y}" stroke="#c9b48a" stroke-width="${f(3.4 - i * 0.4)}"/>`);
+  }
+  return `<svg class="d2 d2-hole" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${HOLE_VB_W} ${VB_H}" role="img" aria-label="${GUITAR_VIEW.aria(null)}">${parts.join('')}</svg>`;
+}
+
+/** `labels: true` menggambar lubang suara (tombol nama nada ditaruh di atasnya oleh tampilan); selain itu leher dan kunci. */
 export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean; highlight?: Highlight; labels?: boolean }): string {
+  if (o.labels) return renderHoleSvg(o.highlight);
   const x = (px: number): number => (o.leftHanded ? VB_W - px : px);
   const lastX = NUT_X + FRETS_SHOWN * FRET_W;
   const bottom = stringY(5);
@@ -51,23 +71,10 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
     );
   }
 
-  if (o.labels) {
-    for (let i = 0; i < 6; i++) {
-      const on = o.highlight?.i === i && o.highlight.tone === 'aktif' ? ' lbl-aktif' : '';
-      const cx = f(x(MARK_X));
-      const y = stringY(i);
-      parts.push(
-        `<g class="lbl${on}" data-i="${i}"><circle cx="${cx}" cy="${y}" r="${LABEL_R}" fill="#fffaf0" stroke="${INK}" stroke-width="2"/>` +
-          `<text x="${cx}" y="${y}" fill="${INK}" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central">${OPEN_STRING_LETTER[i]}</text></g>`,
-      );
-    }
-  }
-
   if (c) {
     for (let i = 0; i < 6; i++) {
       const fret = c.frets[i];
       const y = stringY(i);
-      if (o.labels && (fret === null || fret === 0)) continue;
       if (fret === null) {
         const cx = x(MARK_X);
         parts.push(
@@ -120,14 +127,18 @@ class Diagram2DView implements GuitarView {
   private chord: ChordShape | null = null;
   private leftHanded = false;
   private highlight: Highlight | null = null;
-  private labels = false;
+  private readonly labelBtns = new StringLabelButtons();
   private timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(private readonly engine: AudioEngine) {
     this.wrap.className = 'guitar-view diagram2d';
     this.host.className = 'd2-host';
     this.arrow.className = 'd2-arrow';
-    this.wrap.append(this.host, this.arrow);
+    this.wrap.append(this.host, this.labelBtns.el, this.arrow);
+    ([0, 1, 2, 3, 4, 5] as const).forEach((i) => {
+      const p = holeLabelPct(i);
+      this.labelBtns.placePct(i, p.x, p.y, p.h);
+    });
     this.render();
   }
 
@@ -158,10 +169,10 @@ class Diagram2DView implements GuitarView {
     this.render();
   }
 
-  showStringLabels(on: boolean): void {
-    if (on === this.labels) return;
-    this.labels = on;
-    this.render();
+  showStringLabels(opts: StringLabelOptions | null): void {
+    const changed = opts === null ? this.labelBtns.on : !this.labelBtns.on;
+    this.labelBtns.set(opts);
+    if (changed) this.render();
   }
 
   setLeftHanded(on: boolean): void {
@@ -192,7 +203,7 @@ class Diagram2DView implements GuitarView {
     this.highlight = i === null ? null : { i, tone };
     this.host.querySelectorAll('.str').forEach((s) => s.classList.remove('hl-aktif', 'hl-masalah'));
     if (i !== null) this.host.querySelector(`.str[data-i="${i}"]`)?.classList.add(`hl-${tone}`);
-    this.host.querySelectorAll('.lbl').forEach((l) => l.classList.toggle('lbl-aktif', i !== null && tone === 'aktif' && l.getAttribute('data-i') === String(i)));
+    this.labelBtns.setActive(i !== null && tone === 'aktif' ? i : null);
   }
 
   dispose(): void {
@@ -200,7 +211,8 @@ class Diagram2DView implements GuitarView {
   }
 
   private render(): void {
-    this.host.innerHTML = renderDiagramSvg(this.chord, { leftHanded: this.leftHanded, highlight: this.highlight ?? undefined, labels: this.labels });
+    this.wrap.classList.toggle('hole', this.labelBtns.on);
+    this.host.innerHTML = renderDiagramSvg(this.chord, { leftHanded: this.leftHanded, highlight: this.highlight ?? undefined, labels: this.labelBtns.on });
     this.arrow.classList.toggle('lh', this.leftHanded);
   }
 

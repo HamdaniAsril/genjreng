@@ -3,7 +3,15 @@ import type { StrIdx } from '../music/theory';
 
 // Antarmuka tampilan gitar. Sengaja tanpa impor Three.js: diagram 2D (Tugas 11) memakai antarmuka yang sama.
 
-export type CameraPreset = 'neck' | 'body';
+/** 'neck' = leher sampai fret 3½, 'body' = lubang suara beserta ruang panah genjreng, 'hole' = dekat ke lubang suara. */
+export type CameraPreset = 'neck' | 'body' | 'hole';
+
+export interface StringLabelOptions {
+  /** Dipanggil saat tombol nama nada senar i diketuk. */
+  onTap(i: StrIdx): void;
+  /** Senar yang sudah selesai (diberi tanda). */
+  done: readonly StrIdx[];
+}
 
 export interface GuitarView {
   readonly kind: '3d' | '2d';
@@ -12,8 +20,11 @@ export interface GuitarView {
   unmount(): void;
   setPreset(p: CameraPreset): void;
   showChord(c: ChordShape | null): void;
-  /** Menampilkan nama nada senar terbuka di tempat tanda ✕/○. Selama menyala, tanda chord disembunyikan. */
-  showStringLabels(on: boolean): void;
+  /**
+   * Menampilkan tombol nama nada senar terbuka di tengah lubang suara (null = sembunyikan).
+   * Selama menyala, tanda chord ✕/○ disembunyikan. Senar yang disorot 'aktif' tombolnya ikut menyala.
+   */
+  showStringLabels(opts: StringLabelOptions | null): void;
   setLeftHanded(on: boolean): void;
   /** `when` memakai jam audio (AudioContext.currentTime). */
   vibrate(i: StrIdx, fret: number, when: number): void;

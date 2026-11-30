@@ -24,7 +24,7 @@ import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
 import type { ChordShape } from '../music/chords';
-import { OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
+import type { StrIdx } from '../music/theory';
 import { CALIBRATION as C, type Vec3 } from './calibration';
 import { fingerDotPosition, markerPosition, stringSpacingAtNut } from './geometry';
 import {
@@ -36,6 +36,7 @@ import {
   fretFraction,
   frameDistance,
   guitarBasis,
+  holeLabelPoint,
   presetFrame,
   stringDisplacement,
   strumArrowPath,
@@ -43,7 +44,8 @@ import {
   type CodeString,
 } from './layout3d';
 import { applyDrag, isRotated, type OrbitState } from './orbit';
-import type { CameraPreset, GuitarView } from './view';
+import { StringLabelButtons } from './stringLabels';
+import type { CameraPreset, GuitarView, StringLabelOptions } from './view';
 
 const FOV = 30;
 const TWEEN_MS = 300;
@@ -54,7 +56,6 @@ const TONE_COLOR = { aktif: '#ff7a1a', masalah: '#e0533d' } as const;
 const HIGHLIGHT_RADIUS = 1.8;
 /** ✕/○ selebar satu jarak antarsenar, supaya tanda di senar bersebelahan tidak bertumpuk. */
 const MARKER_SPACINGS = 1;
-const LABEL_SPACINGS = 1.25;
 const ARROW_HEIGHT_RADII = 0.8;
 
 let shared: Promise<GuitarView> | null = null;
@@ -120,8 +121,7 @@ class Scene3DView implements GuitarView {
   private readonly strings: { mesh: Mesh; mat: MeshStandardMaterial; base: Float32Array; info: CodeString }[] = [];
   private readonly dots: Sprite[] = [];
   private readonly markers: Sprite[] = [];
-  private readonly labelSprites: Sprite[] = [];
-  private labels = false;
+  private readonly labelBtns = new StringLabelButtons();
   private readonly arrow: Sprite;
   private readonly textures = new Map<string, CanvasTexture>();
   private readonly resize: ResizeObserver;
@@ -160,7 +160,6 @@ class Scene3DView implements GuitarView {
     for (let i = 0; i < 6; i++) {
       this.dots.push(this.overlaySprite());
       this.markers.push(this.overlaySprite());
-      this.labelSprites.push(this.overlaySprite());
     }
     this.arrow = this.overlaySprite();
     this.arrow.material.map = this.texture('arrow', drawArrow, 64, 128);
@@ -174,7 +173,7 @@ class Scene3DView implements GuitarView {
     this.resetBtn.textContent = GUITAR_VIEW.reset;
     this.resetBtn.hidden = true;
     this.resetBtn.addEventListener('click', () => this.resetOrbit());
-    this.wrap.append(canvas, this.resetBtn);
+    this.wrap.append(canvas, this.labelBtns.el, this.resetBtn);
     this.bindPointer(canvas);
 
     this.cam = { ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } };
@@ -234,9 +233,8 @@ class Scene3DView implements GuitarView {
     this.invalidate();
   }
 
-  showStringLabels(on: boolean): void {
-    if (on === this.labels) return;
-    this.labels = on;
+  showStringLabels(opts: StringLabelOptions | null): void {
+    this.labelBtns.set(opts);
     this.layoutOverlay();
     this.invalidate();
   }
@@ -274,7 +272,7 @@ class Scene3DView implements GuitarView {
       s.mesh.matrix.copy(this.stringMatrix(s.info, r));
       s.mesh.matrixWorldNeedsUpdate = true;
     });
-    if (this.labels) this.layoutOverlay();
+    this.labelBtns.setActive(this.highlight?.tone === 'aktif' ? this.highlight.i : null);
     this.invalidate();
   }
 
@@ -403,17 +401,7 @@ class Scene3DView implements GuitarView {
       const marker = this.markers[i];
       const fret = c ? c.frets[i] : undefined;
       dot.visible = !!c && fret !== null && fret! > 0;
-      marker.visible = !this.labels && !!c && (fret === null || fret === 0);
-      const label = this.labelSprites[i];
-      label.visible = this.labels;
-      if (label.visible) {
-        const letter = OPEN_STRING_LETTER[i];
-        const active = this.highlight?.i === i && this.highlight.tone === 'aktif';
-        label.material.map = this.texture(`lbl${letter}${active ? 'a' : 'n'}`, (g, w, h) => drawLabel(g, w, h, letter, active));
-        label.material.needsUpdate = true;
-        label.position.copy(this.display(markerPosition(C, idx)));
-        label.scale.setScalar(this.spacing * LABEL_SPACINGS);
-      }
+      marker.visible = !this.labelBtns.on && !!c && (fret === null || fret === 0);
       if (dot.visible) {
         const finger = c!.fingers[i];
         dot.material.map = this.texture(`dot${finger ?? ''}`, (g, w, h) => drawDot(g, w, h, finger));
@@ -429,6 +417,18 @@ class Scene3DView implements GuitarView {
         marker.scale.setScalar(this.spacing * MARKER_SPACINGS);
       }
     }
+  }
+
+  /** Menaruh tombol nama nada di titik senar di atas lubang suara, sesuai posisi kamera saat ini. */
+  private placeLabels(): void {
+    const w = this.wrap.clientWidth;
+    const h = this.wrap.clientHeight;
+    const pts = ([0, 1, 2, 3, 4, 5] as const).map((i) => {
+      const p = this.display(holeLabelPoint(C, i)).project(this.camera);
+      return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
+    });
+    const gap = Math.hypot(pts[5].x - pts[0].x, pts[5].y - pts[0].y) / 5;
+    pts.forEach((p, i) => this.labelBtns.place(i as StrIdx, p.x, p.y, gap));
   }
 
   private updateAria(): void {
@@ -577,6 +577,7 @@ class Scene3DView implements GuitarView {
     if (this.dirty || tweening || vibrating || arrowing || forcing) {
       this.placeCamera();
       this.renderer.render(this.scene, this.camera);
+      if (this.labelBtns.on) this.placeLabels();
       this.dirty = false;
     }
     if (tweening || vibrating || arrowing || forcing || this.pending) this.schedule();
@@ -666,21 +667,6 @@ function strokeTwice(g: CanvasRenderingContext2D, path: () => void, w: number): 
   g.lineWidth = w * 0.1;
   g.strokeStyle = '#fffaf0';
   g.stroke();
-}
-
-function drawLabel(g: CanvasRenderingContext2D, w: number, h: number, letter: string, active: boolean): void {
-  g.beginPath();
-  g.arc(w / 2, h / 2, w * 0.4, 0, Math.PI * 2);
-  g.fillStyle = active ? '#ff7a1a' : '#fffaf0';
-  g.fill();
-  g.lineWidth = w * 0.05;
-  g.strokeStyle = 'rgba(43, 33, 24, 0.85)';
-  g.stroke();
-  g.fillStyle = active ? '#ffffff' : '#2b2118';
-  g.font = `700 ${Math.round(w * 0.5)}px system-ui, sans-serif`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillText(letter, w / 2, h / 2 + w * 0.03);
 }
 
 function drawOpen(g: CanvasRenderingContext2D, w: number, h: number): void {

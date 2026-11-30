@@ -1,7 +1,7 @@
 import type { Settings, SettingsStore } from '../app/storage';
 import type { ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
-import { decideView, type CameraPreset, type GuitarView } from './view';
+import { decideView, type CameraPreset, type GuitarView, type StringLabelOptions } from './view';
 
 export const FPS_PROBE_MS = 2000;
 
@@ -63,14 +63,14 @@ export interface ViewManagerDeps {
 /**
  * GuitarView tunggal untuk layar: mendelegasikan ke tampilan 3D atau 2D yang aktif dan bisa menggantinya
  * saat jalan (uji FPS gagal, atau pemakai mengubah "Tampilan gitar"). Saat ganti, keadaan yang diingat
- * (elemen, preset, kunci, kidal, sorotan) diputar ulang ke tampilan baru.
+ * (elemen, preset, kunci, tombol nama nada, kidal, sorotan) diputar ulang ke tampilan baru.
  */
 class ViewFacade implements GuitarView {
   private inner: GuitarView;
   private el: HTMLElement | null = null;
   private preset: CameraPreset = 'neck';
   private chord: ChordShape | null = null;
-  private labels = false;
+  private labels: StringLabelOptions | null = null;
   private leftHanded: boolean;
   private highlight: { i: StrIdx; tone: 'aktif' | 'masalah' } | null = null;
   private seq = 0;
@@ -123,9 +123,9 @@ class ViewFacade implements GuitarView {
     this.inner.showChord(c);
   }
 
-  showStringLabels(on: boolean): void {
-    this.labels = on;
-    this.inner.showStringLabels(on);
+  showStringLabels(opts: StringLabelOptions | null): void {
+    this.labels = opts;
+    this.inner.showStringLabels(opts);
   }
 
   setLeftHanded(on: boolean): void {

@@ -42,14 +42,6 @@ export const mount: ScreenMount = (root, ctx) => {
   const holder = el('div', 'tuner-guitar');
   const intro = el('p', '', TUNER.intro);
 
-  const row = el('div', 'string-row');
-  const stringBtns = STRINGS.map((i) => {
-    const b = bigButton('', () => selectString(i));
-    b.classList.add('string-btn');
-    return b;
-  });
-  row.append(...stringBtns);
-
   const needleTrack = el('div', 'needle-track');
   needleTrack.setAttribute('role', 'img');
   needleTrack.setAttribute('aria-label', TUNER.needleAria);
@@ -79,18 +71,11 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const back = bigButton(COMMON.back, () => ctx.navigate('#/'));
 
-  main.append(h1, holder, intro, row, needleTrack, hint, note, startBtn, chordBtn, earLink, earPanel, back);
+  main.append(h1, holder, intro, needleTrack, hint, note, startBtn, chordBtn, earLink, earPanel, back);
   root.replaceChildren(main);
 
   const renderStrings = () => {
-    STRINGS.forEach((i, k) => {
-      const b = stringBtns[k];
-      b.textContent = TUNER.stringBtn(i, done.has(i));
-      b.setAttribute('aria-label', TUNER.stringAria(i, done.has(i)));
-      b.setAttribute('aria-pressed', String(i === target));
-      b.classList.toggle('on', i === target);
-      b.classList.toggle('chip-done', done.has(i));
-    });
+    view?.showStringLabels({ onTap: tapString, done: [...done] });
   };
 
   const setHint = (text: string) => {
@@ -120,6 +105,26 @@ export const mount: ScreenMount = (root, ctx) => {
     if (finished) return;
     setTarget(i);
     if (earOn) restartEar();
+  }
+
+  /** Ketukan huruf nada di gambar: pilih senar itu dan bunyikan nadanya sekali. */
+  function tapString(i: StrIdx) {
+    const unlocking = engine.unlock(); // dalam ketukan, supaya iOS mengizinkan suara
+    selectString(i);
+    if (earOn) return; // nada contoh berulang sudah berbunyi dari selectString
+    void (async () => {
+      try {
+        await unlocking;
+      } catch {
+        return;
+      }
+      // Saat mikrofon mendengarkan (atau sedang dibuka) aplikasi tidak bersuara.
+      if (disposed || listening || startBtn.disabled || engine.micActive) return;
+      const when = engine.ctx.currentTime + 0.05;
+      ctx.getVoice().pluck(i, 0, when, 0.8);
+      view?.vibrate(i, 0, when);
+      voiceUsed = true;
+    })();
   }
 
   const finish = () => {
@@ -264,10 +269,10 @@ export const mount: ScreenMount = (root, ctx) => {
   void ctx.getView().then((v) => {
     if (disposed) return;
     view = v;
-    v.setPreset('neck');
+    v.setPreset('hole');
     v.mount(holder);
     v.showChord(null);
-    v.showStringLabels(true);
+    renderStrings();
     v.highlightString(target, 'aktif');
   });
 
@@ -275,7 +280,7 @@ export const mount: ScreenMount = (root, ctx) => {
     disposed = true;
     if (view) {
       view.highlightString(null);
-      view.showStringLabels(false);
+      view.showStringLabels(null);
       view.unmount();
     }
     offHidden();
