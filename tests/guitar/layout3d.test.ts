@@ -1,4 +1,4 @@
-import { CALIBRATION as C } from '../../src/guitar/calibration';
+import { CALIBRATION as C, type Vec3 } from '../../src/guitar/calibration';
 import { fingerDotPosition, fretDistance, markerPosition, stringSpacingAtNut } from '../../src/guitar/geometry';
 import {
   codeStrings,
@@ -7,7 +7,10 @@ import {
   fretFraction,
   frameDistance,
   guitarBasis,
-  holeLabelPoint,
+  headBasis,
+  headStrings,
+  presetFlip,
+  presetView,
   presetFrame,
   stringDisplacement,
   strumArrowPath,
@@ -62,22 +65,68 @@ describe('preset kamera', () => {
     expect(f.target).toEqual(toDisplay(C, C.soundhole.center, false));
     expect(f.halfWidth * 2).toBeCloseTo(4.4 * C.soundhole.radius, 9);
   });
-  test("'hole': di tengah senar di atas pusat lubang, tinggi = rentang senar + 0.7 jarak antarsenar di tiap sisi", () => {
-    const f = presetFrame(C, 'hole', false);
-    const pts = ([0, 1, 2, 3, 4, 5] as const).map((i) => toDisplay(C, holeLabelPoint(C, i), false));
-    const span = Math.hypot(pts[5].x - pts[0].x, pts[5].y - pts[0].y, pts[5].z - pts[0].z);
-    expect(f.target.x).toBeCloseTo(toDisplay(C, C.soundhole.center, false).x, 6);
-    expect(f.target.y).toBeCloseTo((pts[0].y + pts[5].y) / 2, 6);
-    expect(f.halfHeight * 2).toBeCloseTo(span * 1.28, 6);
-    expect(f.halfWidth * 2).toBeCloseTo(2 * C.soundhole.radius, 9);
-    expect(f.halfWidth / 1.5).toBeLessThan(f.halfHeight); // di layar 3:2 tinggi yang menentukan
-  });
-  test('tombol nama nada: tepat di atas pusat lubang, senar 6 di atas, berurutan', () => {
-    const pts = ([0, 1, 2, 3, 4, 5] as const).map((i) => toDisplay(C, holeLabelPoint(C, i), false));
-    const hole = toDisplay(C, C.soundhole.center, false);
-    for (const p of pts) expect(p.x).toBeCloseTo(hole.x, 6);
-    for (let i = 1; i < 6; i++) expect(pts[i].y).toBeLessThan(pts[i - 1].y);
-    expect((pts[0].y + pts[5].y) / 2).toBeCloseTo(hole.y, -1); // senar melintas dekat tengah lubang
+  describe("'head': kepala gitar dari depan", () => {
+    const dot = (a: Vec3, b: Vec3) => a.x * b.x + a.y * b.y + a.z * b.z;
+    const cross = (a: Vec3, b: Vec3): Vec3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+    /** Posisi di layar (kanan, atas) relatif ke target bingkai, proyeksi tegak. */
+    const screen = (lh: boolean) => {
+      const v = presetView(C, 'head', lh);
+      const f = presetFrame(C, 'head', lh);
+      const right = cross(v.up, v.back);
+      return (p: Vec3) => {
+        const d = toDisplay(C, p, presetFlip('head', lh));
+        const r = { x: d.x - f.target.x, y: d.y - f.target.y, z: d.z - f.target.z };
+        return { x: dot(r, right), y: dot(r, v.up) };
+      };
+    };
+    const nut = { x: (C.nut.bass.x + C.nut.treble.x) / 2, y: (C.nut.bass.y + C.nut.treble.y) / 2, z: (C.nut.bass.z + C.nut.treble.z) / 2 };
+    test.each([false, true])('kidal=%s: ujung kepala di atas, nut di bawah, semua pasak di dalam bingkai', (lh) => {
+      const s = screen(lh);
+      const f = presetFrame(C, 'head', lh);
+      expect(s(C.posts[2]).y).toBeGreaterThan(s(C.posts[0]).y);
+      expect(s(nut).y).toBeLessThan(s(C.posts[0]).y);
+      expect(s(nut).y).toBeGreaterThan(-f.halfHeight);
+      for (const p of C.posts) {
+        expect(Math.abs(s(p).x)).toBeLessThan(f.halfWidth * 0.45); // sisa lebar untuk tombol di kiri dan kanan
+        expect(Math.abs(s(p).y)).toBeLessThan(f.halfHeight);
+      }
+    });
+    test('gitar kanan: senar 6, 5, 4 di kiri, senar 3, 2, 1 di kanan; kidal sebaliknya', () => {
+      const r = screen(false);
+      const l = screen(true);
+      for (const i of [0, 1, 2]) expect(r(C.posts[i]).x).toBeLessThan(0);
+      for (const i of [3, 4, 5]) expect(r(C.posts[i]).x).toBeGreaterThan(0);
+      for (const i of [0, 1, 2]) expect(l(C.posts[i]).x).toBeGreaterThan(0);
+    });
+    test('urutan pasak dari bawah ke atas: kiri 6, 5, 4 dan kanan 1, 2, 3', () => {
+      const s = screen(false);
+      expect(s(C.posts[0]).y).toBeLessThan(s(C.posts[1]).y);
+      expect(s(C.posts[1]).y).toBeLessThan(s(C.posts[2]).y);
+      expect(s(C.posts[5]).y).toBeLessThan(s(C.posts[4]).y);
+      expect(s(C.posts[4]).y).toBeLessThan(s(C.posts[3]).y);
+    });
+    test('kamera tegak lurus muka kepala: arah atas dan arah kamera saling tegak lurus', () => {
+      const v = presetView(C, 'head', false);
+      expect(dot(v.up, v.back)).toBeCloseTo(0, 9);
+      const h = headBasis(C);
+      expect(dot(h.normal, C.up)).toBeGreaterThan(0.9); // kepala hanya sedikit miring ke belakang
+    });
+    test('leher dan badan tetap dicerminkan; kepala tidak', () => {
+      expect(presetFlip('neck', false)).toBe(false);
+      expect(presetFlip('head', false)).toBe(true);
+      expect(presetFlip('head', true)).toBe(false);
+    });
+    test('segmen senar kepala: dari nut senar i ke atas tiang pasak i', () => {
+      const hs = headStrings(C);
+      const n = headBasis(C).normal;
+      hs.forEach((s, i) => {
+        const p = C.posts[i];
+        const d = { x: s.end.x - p.x, y: s.end.y - p.y, z: s.end.z - p.z };
+        expect(dot(d, n)).toBeGreaterThan(0); // di atas muka kepala, bukan di dalam kayu
+        expect(Math.hypot(d.x, d.y, d.z)).toBeCloseTo(dot(d, n), 6);
+        expect(dot(s.across, { x: s.end.x - s.start.x, y: s.end.y - s.start.y, z: s.end.z - s.start.z })).toBeCloseTo(0, 6);
+      });
+    });
   });
   test('jarak kamera memuat lebar atau tinggi, mana yang lebih menentukan', () => {
     const t = Math.tan(Math.PI / 12); // fov 30°

@@ -79,20 +79,31 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .shell-banner { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); }
 
 .tuner-guitar { min-height: 0; }
-.tuner-guitar-loading { aspect-ratio: 3 / 2; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--surface); color: var(--muted); }
-.tuner-guitar .guitar-view, .diagram2d.hole { aspect-ratio: 3 / 2; }
-.needle-track { position: relative; height: 48px; border-radius: 12px; background: var(--surface); }
-.needle-mid { position: absolute; left: 50%; top: 8px; bottom: 8px; width: 2px; background: var(--muted); }
-.needle { position: absolute; top: 4px; bottom: 4px; width: 6px; margin-left: -3px; border-radius: 3px; background: var(--accent); transition: left 0.12s linear; }
-.needle-ok { background: #2e7d32; }
-.needle-off { opacity: 0.3; }
+.tuner-guitar-loading { aspect-ratio: 6 / 5; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--surface); color: var(--muted); }
+.tuner-guitar .guitar-view, .diagram2d.head { aspect-ratio: 6 / 5; }
+/* Bar setem: garis tegak tiap 5 sen, garis tengah = pas; gelembung + tangkai bergeser mengikuti selisih. */
+.meter { position: relative; height: 104px; margin: 0 12px; }
+.meter[hidden] { display: none; }
+.meter-tick { position: absolute; top: 44px; bottom: 0; width: 1px; margin-left: -0.5px; background: rgba(43, 33, 24, 0.18); }
+.meter-major { top: 36px; background: rgba(43, 33, 24, 0.32); }
+.meter-mid { top: 28px; width: 2px; margin-left: -1px; background: #2e7d32; }
+.meter-pointer { position: absolute; top: 0; bottom: 0; left: 50%; width: 0; transition: left 0.12s linear; }
+.meter-bubble {
+  position: absolute; top: 0; left: 0; transform: translateX(-50%); min-width: 52px; height: 44px; padding: 0 10px;
+  box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 14px;
+  background: var(--accent); color: #fff; font: 700 1.25rem/1 system-ui, sans-serif; white-space: nowrap;
+}
+.meter-stem { position: absolute; top: 44px; bottom: 0; left: -1.5px; width: 3px; border-radius: 2px; background: var(--accent); }
+.meter-ok .meter-bubble, .meter-ok .meter-stem { background: #2e7d32; }
+.meter-off .meter-bubble { background: var(--surface); color: var(--fg); border: 2px solid rgba(43, 33, 24, 0.25); }
+.meter-off .meter-stem { background: rgba(43, 33, 24, 0.25); }
 .tuner-hint { min-height: 3em; margin: 0; font-size: 1.25rem; font-weight: 600; }
 .tuner-note { margin: 0; color: var(--muted); }
 .ear-panel { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: var(--surface); }
 .ear-panel .btn { background: var(--bg); border: 2px solid var(--accent); }
 .ear-panel .toggle.on { background: var(--accent); }
 .ear-panel[hidden], .screen [hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .meter-pointer { transition: none; } }
 
 .guitar-view { position: relative; width: 100%; aspect-ratio: 2 / 1; }
 .guitar-canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -102,24 +113,24 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 
 .diagram2d .d2-host, .diagram2d .d2 { display: block; width: 100%; height: 100%; }
 
-/* Tombol nama nada di atas lubang suara. Bidang ketuk selebar 112 px setinggi jarak antarsenar; bulatan di tengahnya. */
+/* Tombol nama nada di samping pasak kepala gitar: kotak bulat 52 px. */
 .str-labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .str-labels[hidden] { display: none; }
 .str-label {
-  position: absolute; transform: translate(-50%, -50%); width: 112px; height: var(--lbl-h, 36px); min-height: 28px;
+  position: absolute; transform: translate(-50%, -50%); width: 56px; height: 56px;
   display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: none;
   pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
 .str-label-dot {
-  position: relative; box-sizing: border-box; height: min(92%, 40px); min-height: 26px; aspect-ratio: 1;
-  display: flex; align-items: center; justify-content: center; border-radius: 50%;
-  background: #fffaf0; color: #2b2118; border: 2px solid rgba(43, 33, 24, 0.85);
-  font: 700 1rem/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: transform 0.08s;
+  position: relative; box-sizing: border-box; width: 52px; height: 52px;
+  display: flex; align-items: center; justify-content: center; border-radius: 16px;
+  background: #fffaf0; color: #2b2118; border: 2px solid rgba(43, 33, 24, 0.5);
+  font: 700 1.375rem/1 system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); transition: transform 0.08s;
 }
 .str-label.aktif .str-label-dot { background: #ff7a1a; color: #fff; }
 .str-label.selesai:not(.aktif) .str-label-dot { background: #dfe9d3; }
 .str-label.selesai .str-label-dot::after {
-  content: '✓'; position: absolute; right: -10px; top: -6px; width: 18px; height: 18px; border-radius: 50%;
+  content: '✓'; position: absolute; right: -6px; top: -6px; width: 18px; height: 18px; border-radius: 50%;
   background: #2e7d32; color: #fff; font-size: 0.6875rem; line-height: 18px; text-align: center;
 }
 .str-label:active .str-label-dot { transform: scale(0.9); }
@@ -127,7 +138,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .str-label:focus-visible .str-label-dot { outline: 3px solid var(--accent); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .str-label-dot { transition: none; } }
 .d2 .str.hl-aktif { stroke: #0072b2; stroke-width: 5; }
-.d2-hole .str.hl-aktif { stroke: #ff7a1a; }
+.d2-head .str.hl-aktif { stroke: #ff7a1a; }
 .d2 .str.hl-masalah { stroke: #7a1fa2; stroke-width: 6; stroke-dasharray: 9 5; }
 @keyframes d2-vib {
   0%, 100% { transform: translateY(0); }

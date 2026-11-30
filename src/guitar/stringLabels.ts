@@ -2,7 +2,7 @@ import { GUITAR_VIEW } from '../copy';
 import { OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
 import type { StringLabelOptions } from './view';
 
-// Tombol nama nada di atas gambar gitar (dipakai 3D dan 2D). Tombol HTML sungguhan supaya bisa diketuk,
+// Tombol nama nada di samping pasak kepala gitar (dipakai 3D dan 2D). Tombol HTML sungguhan supaya bisa diketuk,
 // difokus keyboard, dan dibaca pembaca layar. Posisi diatur oleh tampilan yang memakainya.
 
 const STRINGS: StrIdx[] = [0, 1, 2, 3, 4, 5];
@@ -46,20 +46,18 @@ export class StringLabelButtons {
     this.refresh();
   }
 
-  /** Menaruh pusat tombol i di (x, y) piksel dalam wadah; `h` = tinggi tombol (jarak antarsenar di layar). */
-  place(i: StrIdx, x: number, y: number, h: number): void {
+  /** Menaruh pusat tombol i di (x, y) piksel dalam wadah. */
+  place(i: StrIdx, x: number, y: number): void {
     const s = this.buttons[i].style;
     s.left = `${x}px`;
     s.top = `${y}px`;
-    s.setProperty('--lbl-h', `${h}px`);
   }
 
   /** Sama seperti place, dalam persen ukuran wadah. */
-  placePct(i: StrIdx, xPct: number, yPct: number, hPct: number): void {
+  placePct(i: StrIdx, xPct: number, yPct: number): void {
     const s = this.buttons[i].style;
     s.left = `${xPct}%`;
     s.top = `${yPct}%`;
-    s.setProperty('--lbl-h', `${hPct}%`);
   }
 
   private refresh(): void {

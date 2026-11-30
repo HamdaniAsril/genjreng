@@ -20,6 +20,7 @@ const C: GuitarCalibration = {
   stringsMerged: false,
   stringFilter: null,
   soundhole: { center: v(450), radius: 50 },
+  posts: [v(-60, 0, 20), v(-90, 0, 22), v(-120, 0, 24), v(-120, 0, -24), v(-90, 0, -22), v(-60, 0, -20)],
 };
 // Simetris: sumbu leher tepat di sumbu x, jadi jarak dari nut = x.
 const S: GuitarCalibration = { ...C, nut: { bass: v(0, 0, 20), treble: v(0, 0, -20) }, saddle: { bass: v(650, 0, 30), treble: v(650, 0, -30) } };

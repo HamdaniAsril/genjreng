@@ -74,7 +74,7 @@ export const DEV_SOUND = {
 
 export const TUNER = {
   title: 'Setem Gitar',
-  intro: 'Ketuk huruf di senar untuk mendengar nadanya. Lalu petik senar itu terbuka (tanpa menekan fret).',
+  intro: 'Ketuk huruf di samping pasak untuk memilih senar dan mendengar nadanya. Lalu petik senar itu terbuka (tanpa menekan fret).',
   start: 'Mulai dengarkan',
   starting: 'Membuka mikrofon…',
   listening: 'Mendengarkan…',
@@ -87,6 +87,11 @@ export const TUNER = {
   earPlay: 'Putar nada contoh',
   earStop: 'Hentikan nada contoh',
   needleAria: 'Jarum setem',
+  /** Selisih dalam sen untuk gelembung bar setem: +12, −3, 0. */
+  cents: (c: number) => {
+    const n = Math.round(c);
+    return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
+  },
   micNoTone: 'Selama mikrofon mendengarkan, nada contoh tidak dibunyikan.',
   loadingGuitar: 'Memuat gitar…',
 } as const;

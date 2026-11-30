@@ -11,6 +11,7 @@ const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const cross = (a: Vec3, b: Vec3): Vec3 => ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
 const length = (a: Vec3): number => Math.hypot(a.x, a.y, a.z);
 const norm = (a: Vec3): Vec3 => scale(a, 1 / length(a));
+const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const mid = (a: Vec3, b: Vec3): Vec3 => scale({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }, 0.5);
 
 export const CAMERA_TILT_DEG = 12;
@@ -22,9 +23,13 @@ const NECK_LAST_FRET = 3;
 const NECK_PAST_LAST = 0.5;
 const NECK_MARGIN = 1.15;
 const BODY_WIDTH_RADII = 4.4;
-/** Bingkai 'hole': berpusat di tengah keenam senar di atas lubang; lebar minimal diameter lubang; tinggi = rentang senar + 0.7 jarak antarsenar di tiap sisi (tinggi yang menentukan di layar 3:2). */
-const HOLE_HALF_WIDTH_RADII = 1;
-const HOLE_SPACINGS_OUTSIDE = 0.7;
+/** Bingkai 'head': dari 0.6 × fret 1 di bawah nut sampai 0.75 jarak baris pasak di atas baris terjauh. */
+const HEAD_BELOW_NUT = 0.6;
+const HEAD_ABOVE_LAST_ROW = 0.75;
+/** Setengah lebar bingkai 'head' = 3.4 × setengah rentang tiang pasak: ruang untuk tombol nama nada di kiri dan kanan. */
+const HEAD_WIDTH_SPANS = 3.4;
+/** Senar melilit tiang pasak sedikit di atas pusat tiang (pusat tiang ada di dalam kayu kepala). */
+const POST_LIFT_SPACINGS = 1.2;
 const ARROW_BESIDE_HOLE = 1.4;
 const ARROW_LIFT = 1.5;
 const VIB_AMPLITUDE = 0.35;
@@ -87,14 +92,23 @@ export function presetFrame(
       halfHeight: (fretboardWidth(c) * NECK_MARGIN) / 2,
     };
   }
-  if (preset === 'hole') {
-    const bass = holeLabelPoint(c, 0);
-    const treble = holeLabelPoint(c, 5);
-    const span = length(sub(treble, bass));
+  if (preset === 'head') {
+    const h = headBasis(c);
+    const o = guitarBasis(c).origin;
+    const along = (p: Vec3) => dot(sub(p, o), h.tip);
+    const side = (p: Vec3) => dot(sub(p, o), h.across);
+    const midRow = along(mid(c.posts[1], c.posts[4]));
+    const far = along(mid(c.posts[2], c.posts[3]));
+    const bottom = -HEAD_BELOW_NUT * fretDistance(c, 1);
+    const top = far + HEAD_ABOVE_LAST_ROW * (far - midRow);
+    const sides = c.posts.map(side);
+    const lo = Math.min(...sides);
+    const hi = Math.max(...sides);
+    const center = add(o, add(scale(h.tip, (top + bottom) / 2), scale(h.across, (lo + hi) / 2)));
     return {
-      target: toDisplay(c, mid(bass, treble), leftHanded),
-      halfWidth: HOLE_HALF_WIDTH_RADII * c.soundhole.radius,
-      halfHeight: span / 2 + (HOLE_SPACINGS_OUTSIDE * span) / 5,
+      target: toDisplay(c, center, presetFlip(preset, leftHanded)),
+      halfWidth: (HEAD_WIDTH_SPANS * (hi - lo)) / 2,
+      halfHeight: (top - bottom) / 2,
     };
   }
   return {
@@ -104,10 +118,49 @@ export function presetFrame(
   };
 }
 
-/** Titik di senar i tepat di atas pusat lubang suara (ruang kalibrasi): tempat tombol nama nada. */
-export function holeLabelPoint(c: GuitarCalibration, i: StrIdx): Vec3 {
-  const b = guitarBasis(c);
-  return pointOnString(c, i, dot(sub(c.soundhole.center, b.origin), b.axis));
+/**
+ * Orientasi tampilan yang dipakai preset. Leher dan badan dicerminkan (kepala di kiri, senar 6 di atas, lihat
+ * displayRows). Kepala gitar dilihat apa adanya dari depan, kepala ke atas: senar 6 di kiri untuk gitar kanan.
+ * Nilai true = baris displayRows "kidal" (determinan +1).
+ */
+export function presetFlip(preset: CameraPreset, leftHanded: boolean): boolean {
+  return preset === 'head' ? !leftHanded : leftHanded;
+}
+
+/** Sumbu kepala gitar (ruang kalibrasi): tip = arah ke ujung kepala, across = sisi bass → treble, normal = muka kepala. */
+export function headBasis(c: GuitarCalibration): { tip: Vec3; across: Vec3; normal: Vec3 } {
+  const p = c.posts;
+  const avg = (a: Vec3, b: Vec3, d: Vec3): Vec3 => scale(add(add(a, b), d), 1 / 3);
+  const tip = norm(sub(mid(p[2], p[3]), mid(p[0], p[5])));
+  const rawAcross = sub(avg(p[3], p[4], p[5]), avg(p[0], p[1], p[2]));
+  let normal = norm(cross(rawAcross, tip));
+  if (dot(normal, c.up) < 0) normal = scale(normal, -1);
+  return { tip, across: norm(cross(tip, normal)), normal };
+}
+
+/**
+ * Arah kamera untuk preset, di koordinat tampilan: `back` = dari target ke kamera, `up` = atas layar.
+ * Leher/badan: miring CAMERA_TILT_DEG dari depan papan fret. Kepala: tegak lurus muka kepala, ujung kepala ke atas.
+ */
+export function presetView(c: GuitarCalibration, preset: CameraPreset, leftHanded: boolean): { back: Vec3; up: Vec3 } {
+  if (preset !== 'head') {
+    const t = (CAMERA_TILT_DEG * Math.PI) / 180;
+    return { back: { x: 0, y: Math.sin(t), z: Math.cos(t) }, up: { x: 0, y: 1, z: 0 } };
+  }
+  const rows = displayRows(c, presetFlip(preset, leftHanded));
+  const toD = (v: Vec3): Vec3 => ({ x: dot(rows[0], v), y: dot(rows[1], v), z: dot(rows[2], v) });
+  const h = headBasis(c);
+  return { back: toD(h.normal), up: toD(h.tip) };
+}
+
+/** Segmen senar dari nut ke tiang pasaknya (ruang kalibrasi), selaras dengan codeStrings. Ujungnya diangkat ke atas muka kepala. */
+export function headStrings(c: GuitarCalibration): CodeString[] {
+  const lift = scale(headBasis(c).normal, POST_LIFT_SPACINGS * stringSpacingAtNut(c));
+  return codeStrings(c).map((s, i) => {
+    const end = add(c.posts[i], lift);
+    const along = norm(sub(end, s.start));
+    return { ...s, end, length: length(sub(end, s.start)), across: norm(cross(s.up, along)) };
+  });
 }
 
 /** Jarak kamera supaya bingkai muat di layar dengan fov vertikal dan rasio lebar/tinggi tertentu. */

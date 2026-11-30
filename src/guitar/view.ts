@@ -3,8 +3,8 @@ import type { StrIdx } from '../music/theory';
 
 // Antarmuka tampilan gitar. Sengaja tanpa impor Three.js: diagram 2D (Tugas 11) memakai antarmuka yang sama.
 
-/** 'neck' = leher sampai fret 3½, 'body' = lubang suara beserta ruang panah genjreng, 'hole' = dekat ke lubang suara. */
-export type CameraPreset = 'neck' | 'body' | 'hole';
+/** 'neck' = leher sampai fret 3½, 'body' = lubang suara beserta ruang panah genjreng, 'head' = kepala gitar dari depan, ujungnya ke atas. */
+export type CameraPreset = 'neck' | 'body' | 'head';
 
 export interface StringLabelOptions {
   /** Dipanggil saat tombol nama nada senar i diketuk. */

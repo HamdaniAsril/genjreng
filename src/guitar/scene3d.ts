@@ -36,8 +36,10 @@ import {
   fretFraction,
   frameDistance,
   guitarBasis,
-  holeLabelPoint,
+  headStrings,
+  presetFlip,
   presetFrame,
+  presetView,
   stringDisplacement,
   strumArrowPath,
   toDisplay,
@@ -57,6 +59,8 @@ const HIGHLIGHT_RADIUS = 1.8;
 /** ✕/○ selebar satu jarak antarsenar, supaya tanda di senar bersebelahan tidak bertumpuk. */
 const MARKER_SPACINGS = 1;
 const ARROW_HEIGHT_RADII = 0.8;
+/** Jarak pusat tombol nama nada dari tepi kiri/kanan tampilan. */
+const LABEL_INSET_PX = 40;
 
 let shared: Promise<GuitarView> | null = null;
 
@@ -118,7 +122,15 @@ class Scene3DView implements GuitarView {
   private readonly overlay = new Group();
   private readonly wrap = document.createElement('div');
   private readonly resetBtn = document.createElement('button');
-  private readonly strings: { mesh: Mesh; mat: MeshStandardMaterial; base: Float32Array; info: CodeString }[] = [];
+  private readonly strings: {
+    mesh: Mesh;
+    mat: MeshStandardMaterial;
+    base: Float32Array;
+    info: CodeString;
+    /** Segmen nut → tiang pasak (tidak bergetar), bahan sama dengan senarnya. */
+    head: Mesh;
+    headInfo: CodeString;
+  }[] = [];
   private readonly dots: Sprite[] = [];
   private readonly markers: Sprite[] = [];
   private readonly labelBtns = new StringLabelButtons();
@@ -224,8 +236,24 @@ class Scene3DView implements GuitarView {
 
   setPreset(p: CameraPreset): void {
     if (p === this.preset) return;
+    const flipped = presetFlip(p, this.leftHanded) !== this.flip;
     this.preset = p;
+    if (flipped || p === 'head') {
+      // Kepala gitar dilihat tanpa cermin dan dari arah lain: pindah langsung, tanpa animasi.
+      this.applyOrientation();
+      this.tween = null;
+      this.cam = { ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } };
+      this.updateResetButton();
+      this.layoutOverlay();
+      this.invalidate();
+      return;
+    }
     this.startTween(() => ({ ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } }));
+  }
+
+  /** Baris orientasi yang dipakai preset sekarang (lihat layout3d.presetFlip). */
+  private get flip(): boolean {
+    return presetFlip(this.preset, this.leftHanded);
   }
 
   showChord(c: ChordShape | null): void {
@@ -273,6 +301,8 @@ class Scene3DView implements GuitarView {
       const r = on ? HIGHLIGHT_RADIUS : 1;
       s.mesh.matrix.copy(this.stringMatrix(s.info, r));
       s.mesh.matrixWorldNeedsUpdate = true;
+      s.head.matrix.copy(this.stringMatrix(s.headInfo, r));
+      s.head.matrixWorldNeedsUpdate = true;
     });
     this.labelBtns.setActive(this.highlight?.tone === 'aktif' ? this.highlight.i : null);
     this.invalidate();
@@ -335,16 +365,21 @@ class Scene3DView implements GuitarView {
   }
 
   private buildStrings(): void {
-    for (const info of codeStrings(C)) {
+    const heads = headStrings(C);
+    codeStrings(C).forEach((info, i) => {
       const geo = new CylinderGeometry(info.radius, info.radius, info.length, 8, 48, true);
       const mat = new MeshStandardMaterial({ color: info.color, metalness: 0.6, roughness: 0.35 });
       const mesh = new Mesh(geo, mat);
       mesh.matrixAutoUpdate = false;
       mesh.matrix.copy(this.stringMatrix(info, 1));
-      this.guitar.add(mesh);
+      const headInfo = heads[i];
+      const head = new Mesh(new CylinderGeometry(headInfo.radius, headInfo.radius, headInfo.length, 8, 1, true), mat);
+      head.matrixAutoUpdate = false;
+      head.matrix.copy(this.stringMatrix(headInfo, 1));
+      this.guitar.add(mesh, head);
       const base = Float32Array.from(geo.attributes.position.array as Float32Array);
-      this.strings.push({ mesh, mat, base, info });
-    }
+      this.strings.push({ mesh, mat, base, info, head, headInfo });
+    });
   }
 
   /** Silinder lokal: x = arah getar, y = sepanjang senar (nut di −y), z ≈ up. `r` memperbesar tebal saat disorot. */
@@ -383,7 +418,7 @@ class Scene3DView implements GuitarView {
 
   /** Matriks dari ruang kalibrasi ke bingkai tampilan (lihat layout3d.displayRows). */
   private applyOrientation(): void {
-    const [rx, ry, rz] = displayRows(C, this.leftHanded);
+    const [rx, ry, rz] = displayRows(C, this.flip);
     const o = guitarBasis(C).origin;
     const t = (r: Vec3) => -(r.x * o.x + r.y * o.y + r.z * o.z);
     this.guitar.matrix.set(rx.x, rx.y, rx.z, t(rx), ry.x, ry.y, ry.z, t(ry), rz.x, rz.y, rz.z, t(rz), 0, 0, 0, 1);
@@ -391,7 +426,7 @@ class Scene3DView implements GuitarView {
   }
 
   private display(p: Vec3): Vector3 {
-    const d = toDisplay(C, p, this.leftHanded);
+    const d = toDisplay(C, p, this.flip);
     return new Vector3(d.x, d.y, d.z);
   }
 
@@ -421,15 +456,15 @@ class Scene3DView implements GuitarView {
     }
   }
 
-  /** Menaruh tombol nama nada di titik senar di atas lubang suara, sesuai posisi kamera saat ini. */
+  /** Menaruh tombol nama nada sejajar tiang pasaknya: di kolom kiri atau kanan, sesuai sisi pasak di layar. */
   private placeLabels(): void {
     const { w, h } = this.size;
-    const pts = ([0, 1, 2, 3, 4, 5] as const).map((i) => {
-      const p = this.display(holeLabelPoint(C, i)).project(this.camera);
-      return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
+    C.posts.forEach((post, i) => {
+      const p = this.display(post).project(this.camera);
+      const x = ((p.x + 1) / 2) * w;
+      const y = ((1 - p.y) / 2) * h;
+      this.labelBtns.place(i as StrIdx, x < w / 2 ? LABEL_INSET_PX : w - LABEL_INSET_PX, y);
     });
-    const gap = Math.hypot(pts[5].x - pts[0].x, pts[5].y - pts[0].y) / 5;
-    pts.forEach((p, i) => this.labelBtns.place(i as StrIdx, p.x, p.y, gap));
   }
 
   private updateAria(): void {
@@ -445,6 +480,17 @@ class Scene3DView implements GuitarView {
 
   private placeCamera(): void {
     const { target, dist, orbit } = this.cam;
+    this.camera.near = dist / 20;
+    this.camera.far = dist * 20;
+    this.camera.updateProjectionMatrix();
+    if (this.preset === 'head') {
+      const v = presetView(C, 'head', this.leftHanded);
+      this.camera.position.set(target.x + dist * v.back.x, target.y + dist * v.back.y, target.z + dist * v.back.z);
+      this.camera.up.set(v.up.x, v.up.y, v.up.z);
+      this.camera.lookAt(target);
+      return;
+    }
+    this.camera.up.set(0, 1, 0);
     const m = this.leftHanded ? -1 : 1;
     const el = ((CAMERA_TILT_DEG + orbit.pitch) * Math.PI) / 180;
     const az = (-orbit.yaw * m * Math.PI) / 180;
@@ -453,9 +499,6 @@ class Scene3DView implements GuitarView {
       target.y + dist * Math.sin(el),
       target.z + dist * Math.cos(az) * Math.cos(el),
     );
-    this.camera.near = dist / 20;
-    this.camera.far = dist * 20;
-    this.camera.updateProjectionMatrix();
     this.camera.lookAt(target);
   }
 
@@ -497,7 +540,7 @@ class Scene3DView implements GuitarView {
 
   private bindPointer(canvas: HTMLCanvasElement): void {
     canvas.addEventListener('pointerdown', (e) => {
-      if (this.drag || !e.isPrimary) return;
+      if (this.drag || !e.isPrimary || this.preset === 'head') return; // kepala gitar tidak diputar
       this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
       canvas.setPointerCapture(e.pointerId);
       if (this.tween) {
@@ -624,7 +667,7 @@ class Scene3DView implements GuitarView {
       this.dirty = true;
       return false;
     }
-    const path = strumArrowPath(C, this.leftHanded);
+    const path = strumArrowPath(C, this.flip);
     const [from, to] = a.dir === 'D' ? [path.from, path.to] : [path.to, path.from];
     const k = Math.min(1, t / ARROW_MOVE_S);
     const e = 1 - (1 - k) ** 2;

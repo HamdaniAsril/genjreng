@@ -5,13 +5,15 @@ import type { GuitarView } from '../guitar/view';
 import { detectPitch } from '../mic/yin';
 import { TunerModel } from '../mic/tuner';
 import { tapAction } from '../lesson/tunerTap';
-import { OPEN_STRING_HZ, type StrIdx } from '../music/theory';
+import { OPEN_STRING_HZ, OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
 import { bigButton } from '../ui/components';
 
 const STRINGS: StrIdx[] = [0, 1, 2, 3, 4, 5];
 const ADVANCE_MS = 1200;
 const EAR_INTERVAL_MS = 2500;
 const FRAME_MS = 40;
+const METER_RANGE = 50;
+const METER_STEP = 5;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -45,11 +47,19 @@ export const mount: ScreenMount = (root, ctx) => {
   holder.append(loading);
   const intro = el('p', '', TUNER.intro);
 
-  const needleTrack = el('div', 'needle-track');
+  // Bar setem: garis tegak tiap 5 sen (−50…+50), garis tengah = pas. Gelembung menunjukkan selisihnya.
+  const needleTrack = el('div', 'meter');
   needleTrack.setAttribute('role', 'img');
   needleTrack.setAttribute('aria-label', TUNER.needleAria);
-  const needle = el('div', 'needle');
-  needleTrack.append(el('div', 'needle-mid'), needle);
+  for (let c = -METER_RANGE; c <= METER_RANGE; c += METER_STEP) {
+    const tick = el('span', c === 0 ? 'meter-tick meter-mid' : c % 10 === 0 ? 'meter-tick meter-major' : 'meter-tick');
+    tick.style.left = `${50 + (c / METER_RANGE) * 50}%`;
+    needleTrack.append(tick);
+  }
+  const needle = el('div', 'meter-pointer');
+  const bubble = el('div', 'meter-bubble');
+  needle.append(bubble, el('div', 'meter-stem'));
+  needleTrack.append(needle);
 
   const hint = el('p', 'tuner-hint');
   hint.setAttribute('role', 'status');
@@ -74,7 +84,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const back = bigButton(COMMON.back, () => ctx.navigate('#/'));
 
-  main.append(h1, holder, intro, needleTrack, hint, note, startBtn, chordBtn, earLink, earPanel, back);
+  main.append(h1, needleTrack, hint, holder, startBtn, chordBtn, note, intro, earLink, earPanel, back);
   root.replaceChildren(main);
 
   const renderStrings = () => {
@@ -86,9 +96,11 @@ export const mount: ScreenMount = (root, ctx) => {
   };
 
   const showReading = (r: ReturnType<TunerModel['push']>) => {
-    needle.style.left = r.needle === null ? '50%' : `${r.needle + 50}%`;
-    needle.classList.toggle('needle-off', r.needle === null);
-    needle.classList.toggle('needle-ok', r.state === 'pas');
+    needle.style.left = r.needle === null ? '50%' : `${50 + (r.needle / METER_RANGE) * 50}%`;
+    needle.classList.toggle('meter-off', r.needle === null);
+    needle.classList.toggle('meter-ok', r.state === 'pas');
+    const text = r.cents === null ? OPEN_STRING_LETTER[target] : TUNER.cents(r.cents);
+    if (bubble.textContent !== text) bubble.textContent = text;
     setHint(tunerHint(r, target));
   };
 
@@ -276,7 +288,7 @@ export const mount: ScreenMount = (root, ctx) => {
   void ctx.getView().then((v) => {
     if (disposed) return;
     view = v;
-    v.setPreset('hole');
+    v.setPreset('head');
     loading.remove();
     v.mount(holder);
     v.showChord(null);

@@ -32,6 +32,11 @@ export interface GuitarCalibration {
   stringsMerged: boolean;
   stringFilter: StringFilter | null;
   soundhole: { center: Vec3; radius: number };
+  /**
+   * Pusat tiang pasak tempat senar dililit, urut StrIdx (senar 6 → senar 1). Kepala gitar 3+3:
+   * senar 6, 5, 4 di sisi bass (makin jauh dari nut), senar 3, 2, 1 di sisi treble (makin dekat ke nut).
+   */
+  posts: readonly [Vec3, Vec3, Vec3, Vec3, Vec3, Vec3];
 }
 
 // Diukur dari "DD Acoustic Guitar.glb" dengan scripts/inspect-glb.mjs dan pembacaan verteks.
@@ -67,4 +72,13 @@ export const CALIBRATION: GuitarCalibration = {
     meshVertexCount: 2560,
   },
   soundhole: { center: { x: -5.602, y: 313.245, z: -30.887 }, radius: 44.968 },
+  // Pusat enam gugus verteks besar "Plane_towers_0" (tiang pasak); gugus kecil di luarnya adalah kunci putar.
+  posts: [
+    { x: 56.3, y: 798.1, z: -222.1 },
+    { x: 60.4, y: 831.3, z: -241.3 },
+    { x: 64.1, y: 864.9, z: -261.1 },
+    { x: 112.5, y: 856.7, z: -260.8 },
+    { x: 104.8, y: 823.7, z: -241.0 },
+    { x: 97.6, y: 791.1, z: -221.8 },
+  ],
 };

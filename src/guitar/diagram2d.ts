@@ -19,9 +19,6 @@ export const STRING_GAP = 30;
 export const DOT_RATIO = 0.9;
 const MARK_X = 32;
 const MARK_R = 9;
-/** Gambar lubang suara (saat tombol nama nada menyala): enam senar mendatar melintasi lubang, rasio 3:2. */
-export const HOLE_VB_W = 300;
-const HOLE_R = 80;
 const ORANGE = '#ff7a1a';
 const INK = '#2b2118';
 
@@ -34,24 +31,68 @@ interface Highlight {
 const f = (n: number): string => String(Math.round(n * 10) / 10);
 const stringY = (i: number): number => TOP + i * STRING_GAP;
 
-/** Posisi tombol nama nada di diagram lubang suara, dalam persen ukuran gambar. */
-export function holeLabelPct(i: StrIdx): { x: number; y: number; h: number } {
-  return { x: 50, y: (stringY(i) / VB_H) * 100, h: (STRING_GAP / VB_H) * 100 };
+/**
+ * Gambar kepala gitar dari depan (saat tombol nama nada menyala), ujung kepala ke atas, rasio 6:5
+ * (viewBox 300 × 250 mulai dari y = HEAD_TOP).
+ * Gitar kanan: senar 6, 5, 4 ke pasak kiri (dari bawah ke atas), senar 3, 2, 1 ke pasak kanan (dari atas ke bawah).
+ * Mode kidal: dicerminkan.
+ */
+export const HEAD_VB = 300;
+export const HEAD_TOP = 50;
+const HEAD_H = HEAD_VB - HEAD_TOP;
+const HEAD_NUT_Y = 262;
+const HEAD_NUT_X0 = 126;
+const HEAD_NUT_GAP = 9.6;
+const HEAD_POST_X = { bass: 118, treble: 182 } as const;
+const HEAD_ROWS = [214, 158, 102] as const; // dekat nut → jauh
+/** Pusat kolom tombol nama nada, persen lebar. */
+const HEAD_LABEL_X = 13;
+
+function headPost(i: StrIdx): { x: number; y: number } {
+  return i <= 2 ? { x: HEAD_POST_X.bass, y: HEAD_ROWS[i as 0 | 1 | 2] } : { x: HEAD_POST_X.treble, y: HEAD_ROWS[(5 - i) as 0 | 1 | 2] };
 }
 
-function renderHoleSvg(highlight: Highlight | undefined): string {
-  const parts = [`<circle class="hole" cx="${HOLE_VB_W / 2}" cy="${VB_H / 2}" r="${HOLE_R}" fill="#2b2118"/>`];
+/** Posisi tombol nama nada di gambar kepala gitar, dalam persen ukuran gambar: sejajar pasaknya, di kolom tepi. */
+export function headLabelPct(i: StrIdx, leftHanded: boolean): { x: number; y: number } {
+  const left = (i <= 2) !== leftHanded;
+  return { x: left ? HEAD_LABEL_X : 100 - HEAD_LABEL_X, y: ((headPost(i).y - HEAD_TOP) / HEAD_H) * 100 };
+}
+
+function renderHeadSvg(leftHanded: boolean, highlight: Highlight | undefined): string {
+  const x = (px: number): number => (leftHanded ? HEAD_VB - px : px);
+  const outline = [
+    [128, 300], [128, 268], [100, 244], [96, 84], [104, 64], [150, 56], [196, 64], [204, 84], [200, 244], [172, 268], [172, 300],
+  ]
+    .map(([px, py], k) => `${k ? 'L' : 'M'}${f(x(px))} ${py}`)
+    .join(' ');
+  const parts = [`<path class="head" d="${outline} Z" fill="#5a3a22" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`];
+  parts.push(`<rect class="fretboard" x="${f(Math.min(x(124), x(176)))}" y="${HEAD_NUT_Y}" width="52" height="${HEAD_VB - HEAD_NUT_Y}" fill="#2b2118"/>`);
+  for (let i = 0; i < 6; i++) {
+    const p = headPost(i as StrIdx);
+    const outward = (i <= 2 ? -1 : 1) * 34;
+    parts.push(
+      `<rect class="key" x="${f(Math.min(x(p.x), x(p.x + outward)))}" y="${p.y - 6}" width="34" height="12" rx="3" fill="#c9b48a" stroke="${INK}" stroke-width="1.5"/>`,
+      `<circle class="post" cx="${f(x(p.x))}" cy="${p.y}" r="9" fill="#d9d9d9" stroke="${INK}" stroke-width="2"/>`,
+    );
+  }
+  parts.push(`<rect class="nut" x="${f(Math.min(x(122), x(178)))}" y="${HEAD_NUT_Y - 4}" width="56" height="8" fill="#fffaf0" stroke="${INK}" stroke-width="1.5"/>`);
   for (let i = 0; i < 6; i++) {
     const hl = highlight?.i === i ? ` hl-${highlight.tone}` : '';
-    const y = stringY(i);
-    parts.push(`<line class="str${hl}" data-i="${i}" x1="0" y1="${y}" x2="${HOLE_VB_W}" y2="${y}" stroke="#c9b48a" stroke-width="${f(3.4 - i * 0.4)}"/>`);
+    const nx = f(x(HEAD_NUT_X0 + i * HEAD_NUT_GAP));
+    const p = headPost(i as StrIdx);
+    const w = f(3.2 - i * 0.4);
+    // Bagian leher dulu: itu yang bergetar (vibrate memilih .str pertama).
+    parts.push(
+      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${nx}" y2="${HEAD_VB}" stroke="#c9b48a" stroke-width="${w}"/>`,
+      `<line class="str${hl}" data-i="${i}" x1="${nx}" y1="${HEAD_NUT_Y}" x2="${f(x(p.x))}" y2="${p.y}" stroke="#c9b48a" stroke-width="${w}"/>`,
+    );
   }
-  return `<svg class="d2 d2-hole" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${HOLE_VB_W} ${VB_H}" role="img" aria-label="${GUITAR_VIEW.aria(null)}">${parts.join('')}</svg>`;
+  return `<svg class="d2 d2-head" xmlns="http://www.w3.org/2000/svg" viewBox="0 ${HEAD_TOP} ${HEAD_VB} ${HEAD_H}" role="img" aria-label="${GUITAR_VIEW.aria(null)}">${parts.join('')}</svg>`;
 }
 
-/** `labels: true` menggambar lubang suara (tombol nama nada ditaruh di atasnya oleh tampilan); selain itu leher dan kunci. */
+/** `labels: true` menggambar kepala gitar (tombol nama nada ditaruh di sampingnya oleh tampilan); selain itu leher dan kunci. */
 export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean; highlight?: Highlight; labels?: boolean }): string {
-  if (o.labels) return renderHoleSvg(o.highlight);
+  if (o.labels) return renderHeadSvg(o.leftHanded, o.highlight);
   const x = (px: number): number => (o.leftHanded ? VB_W - px : px);
   const lastX = NUT_X + FRETS_SHOWN * FRET_W;
   const bottom = stringY(5);
@@ -135,10 +176,6 @@ class Diagram2DView implements GuitarView {
     this.host.className = 'd2-host';
     this.arrow.className = 'd2-arrow';
     this.wrap.append(this.host, this.labelBtns.el, this.arrow);
-    ([0, 1, 2, 3, 4, 5] as const).forEach((i) => {
-      const p = holeLabelPct(i);
-      this.labelBtns.placePct(i, p.x, p.y, p.h);
-    });
     this.render();
   }
 
@@ -202,7 +239,7 @@ class Diagram2DView implements GuitarView {
   highlightString(i: StrIdx | null, tone: Tone = 'aktif'): void {
     this.highlight = i === null ? null : { i, tone };
     this.host.querySelectorAll('.str').forEach((s) => s.classList.remove('hl-aktif', 'hl-masalah'));
-    if (i !== null) this.host.querySelector(`.str[data-i="${i}"]`)?.classList.add(`hl-${tone}`);
+    if (i !== null) this.host.querySelectorAll(`.str[data-i="${i}"]`).forEach((s) => s.classList.add(`hl-${tone}`));
     this.labelBtns.setActive(i !== null && tone === 'aktif' ? i : null);
   }
 
@@ -211,7 +248,11 @@ class Diagram2DView implements GuitarView {
   }
 
   private render(): void {
-    this.wrap.classList.toggle('hole', this.labelBtns.on);
+    this.wrap.classList.toggle('head', this.labelBtns.on);
+    ([0, 1, 2, 3, 4, 5] as const).forEach((i) => {
+      const p = headLabelPct(i, this.leftHanded);
+      this.labelBtns.placePct(i, p.x, p.y);
+    });
     this.host.innerHTML = renderDiagramSvg(this.chord, { leftHanded: this.leftHanded, highlight: this.highlight ?? undefined, labels: this.labelBtns.on });
     this.arrow.classList.toggle('lh', this.leftHanded);
   }
