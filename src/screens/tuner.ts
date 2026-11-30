@@ -1,6 +1,6 @@
 import type { ScreenMount } from '../app/router';
 import { onPageHidden } from '../app/pageHidden';
-import { TUNER, tunerHint } from '../copy';
+import { COMMON, TUNER, tunerHint } from '../copy';
 import type { GuitarView } from '../guitar/view';
 import { tapAction } from '../lesson/tunerTap';
 import { detectPitch } from '../mic/yin';
@@ -19,6 +19,8 @@ const METER_RANGE = 50;
 const METER_STEP = 5;
 /** Lama mikrofon dijeda setelah nada contoh dibunyikan. */
 const RESUME_MS = 2500;
+/** Lama popup masalah mikrofon terlihat. */
+const TOAST_MS = 8000;
 
 const BACK_ICON =
   '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -42,7 +44,8 @@ export const mount: ScreenMount = (root, ctx) => {
   let listening = false;
   let starting = false;
   let canListen = true; // false setelah izin ditolak atau mikrofon tidak ada
-  let micProblem = ''; // keterangan saat mikrofon tidak bisa dipakai
+  let micProblem = ''; // keterangan terakhir yang sudah ditampilkan sebagai popup
+  let toastTimer = 0;
   let finished = false;
   let raf = 0;
   let lastFrameMs = 0;
@@ -101,7 +104,28 @@ export const mount: ScreenMount = (root, ctx) => {
   const loading = el('div', 'tuner-guitar-loading', TUNER.loadingGuitar);
   holder.append(loading);
 
-  main.append(head, pick, meter, hint, note, holder);
+  // Popup kecil di bawah halaman untuk masalah mikrofon (hilang sendiri, bisa ditutup).
+  const toast = el('div', 'toast');
+  toast.setAttribute('role', 'status');
+  toast.hidden = true;
+  const toastText = el('span', 'toast-text');
+  const toastClose = el('button', 'toast-close', '×');
+  toastClose.type = 'button';
+  toastClose.setAttribute('aria-label', COMMON.close);
+  const hideToast = () => {
+    window.clearTimeout(toastTimer);
+    toast.hidden = true;
+  };
+  toastClose.addEventListener('click', hideToast);
+  toast.append(toastText, toastClose);
+  const showToast = (text: string) => {
+    toastText.textContent = text;
+    toast.hidden = false;
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(hideToast, TOAST_MS);
+  };
+
+  main.append(head, pick, meter, hint, note, holder, toast);
   root.replaceChildren(main);
 
   document.documentElement.classList.add('no-scroll');
@@ -215,8 +239,10 @@ export const mount: ScreenMount = (root, ctx) => {
         // Ditolak, tidak ada mikrofon, atau tidak didukung: tetap. Galat lain (mis. mikrofon sedang dipakai
         // aplikasi lain) dicoba lagi saat halaman kembali terlihat atau setelah huruf diketuk.
         if (result.error !== 'lainnya') canListen = false;
-        micProblem = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
-        setNote(micProblem);
+        const problem = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
+        setNote(TUNER.tapHelp);
+        if (problem !== micProblem) showToast(problem); // sekali saja, tidak tiap kali dicoba lagi
+        micProblem = problem;
         return;
       }
       micProblem = '';
@@ -278,7 +304,7 @@ export const mount: ScreenMount = (root, ctx) => {
       }
       if (disposed || mine !== tapSeq) return;
       if (engine.micActive) {
-        setNote(micProblem || TUNER.tapHelp);
+        setNote(TUNER.tapHelp);
         return;
       }
       const when = engine.ctx.currentTime + 0.05;
@@ -286,7 +312,7 @@ export const mount: ScreenMount = (root, ctx) => {
       view?.vibrate(i, 0, when);
       voiceUsed = true;
       if (act.resumeMic) resumeTimer = window.setTimeout(startListening, RESUME_MS);
-      else setNote(micProblem || TUNER.tapHelp);
+      else setNote(TUNER.tapHelp);
     })();
   }
 
@@ -323,6 +349,7 @@ export const mount: ScreenMount = (root, ctx) => {
   return () => {
     disposed = true;
     window.clearTimeout(resumeTimer);
+    window.clearTimeout(toastTimer);
     main.removeEventListener('click', onTap);
     watchedCtx?.removeEventListener('statechange', syncAudioNote);
     document.documentElement.classList.remove('no-scroll');
