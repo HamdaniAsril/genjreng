@@ -7,7 +7,7 @@ export type CameraPreset = 'neck' | 'body';
 
 export interface GuitarView {
   readonly kind: '3d' | '2d';
-  /** Memindahkan kanvas ke `el` (satu kanvas sepanjang umur aplikasi). */
+  /** Memindahkan kanvas ke `el` (satu kanvas sepanjang umur aplikasi). Selalu mulai dari sudut awal preset, tanpa putaran. */
   mount(el: HTMLElement): void;
   unmount(): void;
   setPreset(p: CameraPreset): void;

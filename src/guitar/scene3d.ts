@@ -185,6 +185,10 @@ class Scene3DView implements GuitarView {
     el.append(this.wrap);
     this.mounted = true;
     this.onResize();
+    // Setiap layar mulai dari sudut tetap preset, walau tampilan dipakai ulang dan pernah diputar.
+    this.tween = null;
+    this.cam = { ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } };
+    this.updateResetButton();
     this.invalidate();
   }
 

@@ -14,10 +14,12 @@ const norm = (a: Vec3): Vec3 => scale(a, 1 / length(a));
 const mid = (a: Vec3, b: Vec3): Vec3 => scale({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z }, 0.5);
 
 export const CAMERA_TILT_DEG = 12;
-export const DOT_MIN_PX = 28;
+export const DOT_MIN_PX = 22;
 const DOT_DIAMETER = 0.9;
 const NECK_BEFORE_NUT = 0.8;
-const NECK_LAST_FRET = 5;
+/** Bingkai leher berakhir di fret 3 + setengah jarak ke fret 4: semua kunci v1 ada di fret 1–3. */
+const NECK_LAST_FRET = 3;
+const NECK_PAST_LAST = 0.5;
 const NECK_MARGIN = 1.15;
 const BODY_WIDTH_RADII = 4.4;
 const ARROW_BESIDE_HOLE = 1.4;
@@ -55,9 +57,14 @@ export function toDisplay(c: GuitarCalibration, p: Vec3, leftHanded: boolean): V
   return { x: dot(rx, d), y: dot(ry, d), z: dot(rz, d) };
 }
 
-/** Lebar papan fret di fret terakhir bingkai leher: rentang senar + satu jarak antarsenar. */
+function neckEnd(c: GuitarCalibration): number {
+  const last = fretDistance(c, NECK_LAST_FRET);
+  return last + NECK_PAST_LAST * (fretDistance(c, NECK_LAST_FRET + 1) - last);
+}
+
+/** Lebar papan fret di ujung bingkai leher: rentang senar + satu jarak antarsenar. */
 function fretboardWidth(c: GuitarCalibration): number {
-  const d = fretDistance(c, NECK_LAST_FRET);
+  const d = neckEnd(c);
   return length(sub(pointOnString(c, 5, d), pointOnString(c, 0, d))) + stringSpacingAtNut(c);
 }
 
@@ -69,7 +76,7 @@ export function presetFrame(
 ): { target: Vec3; halfWidth: number; halfHeight: number } {
   if (preset === 'neck') {
     const from = -NECK_BEFORE_NUT * fretDistance(c, 1);
-    const to = fretDistance(c, NECK_LAST_FRET);
+    const to = neckEnd(c);
     const center = (from + to) / 2;
     return {
       target: { x: leftHanded ? -center : center, y: 0, z: 0 },

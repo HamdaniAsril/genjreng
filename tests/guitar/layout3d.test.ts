@@ -47,10 +47,10 @@ describe('orientasi layar (kalibrasi nyata)', () => {
 });
 
 describe('preset kamera', () => {
-  test("'neck': dari 0.8 × fret 1 sebelum nut sampai fret 5", () => {
+  test("'neck': dari 0.8 × fret 1 sebelum nut sampai fret 3 + setengah jarak fret 3→4", () => {
     const f = presetFrame(C, 'neck', false);
     const from = -0.8 * fretDistance(C, 1);
-    const to = fretDistance(C, 5);
+    const to = fretDistance(C, 3) + 0.5 * (fretDistance(C, 4) - fretDistance(C, 3));
     expect(f.target.x - f.halfWidth).toBeCloseTo(from, 6);
     expect(f.target.x + f.halfWidth).toBeCloseTo(to, 6);
     expect(f.halfHeight * 2).toBeGreaterThan(5 * stringSpacingAtNut(C) * 1.15);
@@ -66,9 +66,9 @@ describe('preset kamera', () => {
     expect(frameDistance({ halfWidth: 100, halfHeight: 10 }, 30, 2)).toBeCloseTo(100 / (t * 2), 9);
     expect(frameDistance({ halfWidth: 10, halfHeight: 100 }, 30, 2)).toBeCloseTo(100 / t, 9);
   });
-  test('bulatan minimal 28 px, selain itu 0.9 × jarak antarsenar', () => {
+  test('bulatan minimal 22 px, selain itu 0.9 × jarak antarsenar', () => {
     const s = stringSpacingAtNut(C);
-    expect(dotDiameter(C, 2)).toBeCloseTo(14, 9);
+    expect(dotDiameter(C, 2)).toBeCloseTo(11, 9);
     expect(dotDiameter(C, 100)).toBeCloseTo(0.9 * s, 9);
   });
 });
