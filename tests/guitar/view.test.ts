@@ -102,7 +102,7 @@ describe('view facade', () => {
     expect(v.kind).toBe('2d');
     expect(t.v3.mountedOn).toBeNull();
     expect(t.v3.disposed).toBe(false);
-    expect(two.log).toEqual(['lh:true', 'preset:body', 'chord:G', 'hl:3:masalah', 'mount']);
+    expect(two.log).toEqual(['lh:true', 'preset:body', 'chord:G', 'labels:false', 'hl:3:masalah', 'mount']);
     expect(two.mountedOn).toBe(el);
   });
 
@@ -113,6 +113,20 @@ describe('view facade', () => {
     v.showStringLabels(true);
     t.settings.set({ view: '2d' });
     expect(t.twos[0].log).toContain('labels:true');
+  });
+
+  test('labels turned off while on 2d are replayed as false when swapping back to 3d', async () => {
+    const t = setup();
+    const v = await createViewManager(t.deps);
+    v.mount(el);
+    v.showStringLabels(true);
+    t.settings.set({ view: '2d' });
+    v.showStringLabels(false);
+    t.v3.log.length = 0;
+    t.settings.set({ view: '3d' });
+    await tick();
+    expect(t.v3.log).toContain('labels:false');
+    expect(t.v3.log).not.toContain('labels:true');
   });
 
   test('swap while unmounted does not mount; delegation goes to the new view', async () => {

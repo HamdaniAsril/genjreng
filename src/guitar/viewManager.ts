@@ -200,7 +200,7 @@ class ViewFacade implements GuitarView {
     next.setLeftHanded(this.leftHanded);
     next.setPreset(this.preset);
     next.showChord(this.chord);
-    if (this.labels) next.showStringLabels(true);
+    next.showStringLabels(this.labels);
     next.highlightString(this.highlight?.i ?? null, this.highlight?.tone);
     if (this.el) {
       next.mount(this.el);
