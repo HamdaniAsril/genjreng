@@ -44,3 +44,17 @@ export function tone(
   }
   return out;
 }
+
+/** rms dari jendela geser 85 ms (4096 sampel @ 48 kHz) atas petikan yang meluruh, plus derau kecil. */
+const WINDOW_S = 4096 / 48000;
+export const slidingRms = (t: number, plucks: number[], peak: number, tau: number) => {
+  let s = 0;
+  const n = 100;
+  for (let k = 0; k < n; k++) {
+    const u = t - WINDOW_S + (WINDOW_S * (k + 0.5)) / n;
+    let a = 0;
+    for (const t0 of plucks) if (u >= t0) a += peak * Math.exp(-(u - t0) / tau);
+    s += (a * a) / 2 + 4e-6;
+  }
+  return Math.sqrt(s / n);
+};

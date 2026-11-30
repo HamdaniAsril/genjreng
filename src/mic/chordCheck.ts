@@ -10,6 +10,7 @@ export type StrumVerdict = 'bersih' | 'kurang' | 'tidakYakin';
 const PRESENT = 0.25;
 const EXTRA_MAX = 0.45;
 const TONAL_MIN = 0.6;
+const MIN_PRESENT_FOR_KURANG = 2;
 
 /** Menilai satu genjrengan dari chroma-nya. Ragu → 'tidakYakin' (layar diam). */
 export function judgeStrum(chroma: Float64Array, c: ChordShape): StrumVerdict {
@@ -24,16 +25,18 @@ export function judgeStrum(chroma: Float64Array, c: ChordShape): StrumVerdict {
   if ((sorted[0] + sorted[1] + sorted[2]) / sum < TONAL_MIN) return 'tidakYakin';
 
   const tones = chordPitchClasses(c);
-  let missing = false;
+  let present = 0;
   let extra = 0;
   for (let pc = 0; pc < 12; pc++) {
     const v = chroma[pc] / max;
     if (tones.has(pc)) {
-      if (v < PRESENT) missing = true;
+      if (v >= PRESENT) present++;
     } else if (v > extra) extra = v;
   }
+  const missing = present < tones.size;
   if (!missing && extra < EXTRA_MAX) return 'bersih';
-  if (missing) return 'kurang';
+  // Satu nada kuat saja (mis. vokal orang berbicara) bisa lolos TONAL_MIN: 'kurang' butuh ≥ 2 nada kunci.
+  if (missing) return present >= MIN_PRESENT_FOR_KURANG ? 'kurang' : 'tidakYakin';
   return 'tidakYakin';
 }
 
@@ -54,6 +57,11 @@ export class StrumListener {
     if (this.onsetT === null) return false;
     const dt = t - this.onsetT;
     return dt >= WINDOW_START_S && dt <= WINDOW_END_S;
+  }
+
+  /** true sejak genjrengan terdeteksi sampai dinilai. */
+  get triggered(): boolean {
+    return this.onsetT !== null;
   }
 
   /** Mengembalikan 'bersih' atau 'kurang' sekali per genjrengan; selain itu null (termasuk saat tidak yakin). */
@@ -118,11 +126,9 @@ export class PluckChecker {
     const i = this.current();
     if (i === null) return null;
     if (isOnset) {
-      // Petikan sebelumnya belum pernah memberi nada stabil: terhitung teredam.
-      const prev = this.pluckT !== null ? this.muffled(i) : null;
+      // Petikan baru memulai ulang jendela; petikan sebelumnya tidak dinilai (teredam hanya lewat batas 1,5 s).
       this.pluckT = f.t;
       this.stableSince = null;
-      if (prev) return prev;
     }
     if (this.pluckT === null) return null;
 

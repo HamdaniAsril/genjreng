@@ -347,7 +347,11 @@ export const mount: ScreenMount = (root, ctx, params) => {
         mic.readSpectrumDb(specBuf);
         chroma = chromaFromSpectrum(specBuf, mic.sampleRate, SPECTRUM_FFT, undefined, undefined, chromaBuf);
       }
+      const wasTriggered = strum.triggered;
       const v = strum.push({ t, rms: rmsOf(timeBuf), chroma });
+      // Analyser spektrum menghaluskan antar-pembacaan: baca sekali saat genjrengan terdeteksi supaya jendela
+      // penilaian tidak membawa sisa spektrum genjrengan sebelumnya.
+      if (!wasTriggered && strum.triggered) mic.readSpectrumDb(specBuf);
       if (v) onVerdict(v);
     } else if (pluck) {
       const r = pluck.push({ t, ...detectPitch(timeBuf, mic.sampleRate) });

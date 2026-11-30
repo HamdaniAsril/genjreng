@@ -2,7 +2,7 @@ import { chromaFromSpectrum } from '../../src/mic/chroma';
 import { judgeStrum, PluckChecker, StrumListener, type PluckStatus, type StrumVerdict } from '../../src/mic/chordCheck';
 import { CHORDS, soundingNotes, type ChordName } from '../../src/music/chords';
 import type { StrIdx } from '../../src/music/theory';
-import { mulberry32 } from '../helpers/signals';
+import { mulberry32, slidingRms } from '../helpers/signals';
 import { noiseDb, spectrumDb } from '../helpers/spectrum';
 
 const hz = (n: ChordName) => soundingNotes(CHORDS[n]).map((s) => s.hz);
@@ -24,6 +24,11 @@ test('clean Em', () => expect(judge(hz('Em'), 'Em')).toBe('bersih'));
 test('clean C despite harmonics', () => expect(judge(hz('C'), 'C')).toBe('bersih'));
 test('Em without G is missing a note', () => expect(judge(hz('Em').filter((f) => Math.abs(f - 196) > 1), 'Em')).toBe('kurang'));
 test('Am played for C is not clean', () => expect(judge(hz('Am'), 'C')).not.toBe('bersih'));
+test('one strong tone matching a single chord note (a held vowel) is unsure, not kurang', () => {
+  expect(judge([164.81], 'Em')).toBe('tidakYakin');
+  expect(judge([196], 'C')).toBe('tidakYakin');
+  expect(judge([130.81], 'C')).toBe('tidakYakin');
+});
 test('noise and silence are unsure', () => {
   expect(judgeStrum(chromaFromSpectrum(noiseDb(3), 48000, 8192), CHORDS.Em)).toBe('tidakYakin');
   expect(judgeStrum(chromaFromSpectrum(new Float32Array(4096).fill(-100), 48000, 8192), CHORDS.Em)).toBe('tidakYakin');
@@ -147,4 +152,46 @@ test('pluck checker: skip moves on and ends after the last string', () => {
   expect(c.results().size).toBe(0);
   quiet(c, 0);
   expect(pluckAt(c, 0.5, 146.8)).toEqual([]);
+});
+
+test('pluck checker (window rms, varied frame phase): one muffled pluck never gives teredam', () => {
+  for (const step of [0.05, 1 / 24]) {
+    for (let k = 0; k < 25; k++) {
+      const t0 = 1 + (step * k) / 25;
+      const c = new PluckChecker(CHORDS.Em);
+      const outs: Out[] = [];
+      for (let t = 0; t < 4; t += step) {
+        const r = c.push(pf(t, null, 0.3, slidingRms(t, [t0], 0.2, 0.4)));
+        if (r) outs.push(r);
+      }
+      expect(outs).toEqual([]);
+    }
+  }
+});
+test('pluck checker (window rms, varied frame phase): two wrong plucks give belumPas', () => {
+  for (const step of [0.05, 1 / 24]) {
+    for (let k = 0; k < 25; k++) {
+      const plucks = [1 + (step * k) / 25, 3.5 + (step * k) / 40];
+      const c = new PluckChecker(CHORDS.Em);
+      const outs: Out[] = [];
+      for (let t = 0; t < 6; t += step) {
+        const rms = slidingRms(t, plucks, 0.2, 0.4);
+        const sounding = plucks.some((p) => t > p + 0.03) && rms > 0.01;
+        const r = c.push(pf(t, sounding ? 110 : null, sounding ? 0.95 : 0.2, rms));
+        if (r) outs.push(r);
+      }
+      expect(outs).toEqual([{ i: 0, status: 'belumPas' }]);
+    }
+  }
+});
+test('pluck checker: rapid syllable-like onsets for ~1 s produce no output', () => {
+  const c = new PluckChecker(CHORDS.Em);
+  const rnd = mulberry32(9);
+  expect(quiet(c, 0)).toEqual([]);
+  for (let t = 0.5; t < 1.5; t += STEP) {
+    const on = (t - 0.5) % 0.25 < 0.15; // suku kata 0,15 s, jeda 0,1 s
+    expect(c.push(pf(t, on ? 150 + rnd() * 100 : null, on ? 0.5 : 0, on ? 0.12 : 0.002))).toBeNull();
+  }
+  expect(quiet(c, 1.5, 3)).toEqual([]);
+  expect(c.results().size).toBe(0);
 });
