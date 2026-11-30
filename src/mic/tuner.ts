@@ -36,6 +36,8 @@ export class TunerModel {
   private pasSince = 0;
   private highSince: number | null = null;
   private last: TunerReading = WAITING;
+  /** Apakah frame terakhir yang di-push dipakai (nada jelas dan masuk akal). */
+  lastAccepted = false;
 
   constructor(private targetHz: number) {}
 
@@ -51,6 +53,7 @@ export class TunerModel {
   push(f: { t: number } & PitchResult): TunerReading {
     const cents = f.hz === null ? NaN : 1200 * Math.log2(f.hz / this.targetHz);
     const valid = isClearPitch(f) && Math.abs(cents) <= MAX_ABS_CENTS;
+    this.lastAccepted = valid;
     if (!valid) {
       if (f.t - this.lastValidT > WAIT_AFTER_S) this.reset();
       return this.last;

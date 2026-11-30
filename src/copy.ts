@@ -78,6 +78,7 @@ export const TUNER = {
   tuningAria: 'Jenis setem',
   autoLabel: 'Auto',
   autoAria: 'Auto: kenali senar yang dipetik',
+  autoUnsure: 'Ketuk huruf senar yang kamu petik',
   tapToStart: 'Ketuk layar untuk mulai mendengarkan.',
   denied: 'Izin mikrofon ditolak. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',

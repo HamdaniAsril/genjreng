@@ -84,3 +84,12 @@ test('hint texts for waiting, pas and tuned', () => {
   expect(tunerHint({ state: 'pas', cents: 1, needle: 1, tuned: false }, 1)).toBe('Pas!');
   expect(tunerHint({ state: 'pas', cents: 1, needle: 1, tuned: true }, 1)).toBe('Senar 5 sudah pas');
 });
+test('lastAccepted tells whether the frame was used (clear, plausible pitch)', () => {
+  const m = new TunerModel(T);
+  m.push({ t: 0, hz: T, clarity: 0.95, rms: 0.05 });
+  expect(m.lastAccepted).toBe(true);
+  m.push({ t: 0.04, hz: T, clarity: 0.5, rms: 0.05 });
+  expect(m.lastAccepted).toBe(false);
+  m.push({ t: 0.08, hz: T * 4, clarity: 0.95, rms: 0.05 }); // 2400 sen: salah baca, diabaikan
+  expect(m.lastAccepted).toBe(false);
+});

@@ -19,6 +19,8 @@ const ADVANCE_MS = 1200;
 const FRAME_MS = 40;
 /** Lama mikrofon dijeda setelah nada contoh dibunyikan. */
 const RESUME_MS = 2500;
+/** Frame jelas tak cocok berturut-turut (±0,5 detik) sebelum Auto menyarankan mengetuk huruf senar. */
+const AUTO_UNSURE_FRAMES = 12;
 /** Lama popup masalah mikrofon terlihat. */
 const TOAST_MS = 8000;
 
@@ -58,8 +60,8 @@ export const mount: ScreenMount = (root, ctx) => {
   let auto = ctx.settings.get().tunerAuto;
   const picker = new AutoStringPicker();
   const targetsHz = () => STRINGS.map((i) => tuningHz(tuning, i));
-  /** Selisih (sen) nada `hz` terhadap senar i, dibatasi ±rentang panggung untuk jejak. */
-  const centsTo = (hz: number, i: StrIdx) => 1200 * Math.log2(hz / tuningHz(tuning, i));
+  let unfit = 0; // frame jelas berturut-turut yang tidak cocok dengan senar mana pun (mode Auto)
+  let toneUntil = 0; // performance.now() sampai nada contoh selesai: mic jangan dinyalakan dulu
   const buf = new Float32Array(4096);
 
   // ---- tampilan ----
@@ -156,7 +158,10 @@ export const mount: ScreenMount = (root, ctx) => {
     autoBtn.classList.toggle('on', on);
     picker.reset();
     if (ctx.settings.get().tunerAuto !== on) ctx.settings.set({ tunerAuto: on });
-    if (on) startListening(); // tidak berbuat apa-apa kalau sudah mendengarkan, selesai, atau mic ditolak
+    unfit = 0;
+    // Jangan menyalakan mic selama nada contoh masih berbunyi (mic akan mendengar nada aplikasi sendiri);
+    // timer lanjutan dari ketukan huruf yang menyalakannya nanti.
+    if (on && performance.now() >= toneUntil) startListening();
   }
 
   const renderStrings = () => {
@@ -165,7 +170,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const showReading = (r: TunerReading) => {
     stage.show(r, letters[target]);
-    if (!finished) setHint(tunerHint(r, target));
+    if (!finished) setHint(auto && unfit >= AUTO_UNSURE_FRAMES ? TUNER.autoUnsure : tunerHint(r, target));
   };
 
   const idleReading = () => showReading({ state: 'menunggu', cents: null, needle: null, tuned: false });
@@ -201,13 +206,22 @@ export const mount: ScreenMount = (root, ctx) => {
     mic.readTimeDomain(buf);
     const p = detectPitch(buf, mic.sampleRate);
     const clear = isClearPitch(p);
-    if (auto && !advanceTimer) {
-      const next = picker.push(clear ? p.hz : null, target, targetsHz());
-      if (next !== null) setTarget(next);
+    let heard = p;
+    if (auto) {
+      if (advanceTimer) picker.reset();
+      else {
+        const a = picker.push(clear ? p.hz : null, target, targetsHz());
+        if (a.switchTo !== null) setTarget(a.switchTo);
+        // Nada yang tidak cocok dengan senar mana pun tidak dinilai: lebih baik diam daripada saran yang salah arah.
+        if (!a.fits) {
+          heard = { ...p, hz: null };
+          unfit++;
+        } else if (clear) unfit = 0;
+      }
     }
-    const r = model.push({ t: nowMs / 1000, ...p });
-    stage.pushTrace(clear && r.needle !== null ? centsTo(p.hz!, target) : null);
+    const r = model.push({ t: nowMs / 1000, ...heard });
     if (advanceTimer) return;
+    stage.pushTrace(model.lastAccepted ? r.cents : null);
     showReading(r);
     if (r.tuned && !done.has(target)) {
       done.add(target);
@@ -265,6 +279,7 @@ export const mount: ScreenMount = (root, ctx) => {
   const finish = () => {
     finished = true;
     stopListening();
+    stage.clearTrace();
     ctx.progress.markDone('setem');
     idleReading();
     setHint(TUNER.allDone);
@@ -288,6 +303,7 @@ export const mount: ScreenMount = (root, ctx) => {
     const mine = ++tapSeq;
     const act = tapAction({ micBusy: listening || starting, canListen });
     if (auto) setAuto(false); // memilih senar sendiri = mode manual
+    toneUntil = performance.now() + RESUME_MS;
     finished = false;
     setTarget(i);
     if (act.pauseMic) stopListening();
@@ -316,6 +332,7 @@ export const mount: ScreenMount = (root, ctx) => {
     resumeTimer = 0;
     if (listening || starting) {
       stopListening();
+      stage.clearTrace();
       idleReading();
     }
   });

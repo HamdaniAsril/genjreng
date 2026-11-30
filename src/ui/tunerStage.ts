@@ -6,12 +6,12 @@ import type { TunerReading } from '../mic/tuner';
 
 /** Rentang bar dalam sen: gelembung di tepi = ±50 sen. */
 export const STAGE_RANGE = 50;
-/** Sampel jejak yang disimpan (satu per frame ±40 ms → ±5 detik). */
+/** Sampel jejak yang disimpan (satu per frame ±40–50 ms). Yang terlihat tergantung tinggi panggung, ±2 detik. */
 const TRACE_MAX = 140;
 /** Jarak vertikal antarsampel jejak (piksel CSS). */
 const TRACE_STEP = 3;
-/** Selisih (sen) yang dianggap pas untuk warna jejak; sama dengan ambang masuk "pas" di TunerModel. */
-const TRACE_OK_CENTS = 5;
+/** Jejak hijau sampai selisih ini (sen); sama dengan ambang keluar "pas" di TunerModel supaya tidak berkedip. */
+const TRACE_OK_CENTS = 8;
 
 const ORANGE = '#e8590c';
 const GREEN = '#2e7d32';
@@ -43,10 +43,14 @@ export class TunerStage {
   private readonly resize: ResizeObserver;
   private history: (number | null)[] = [];
   private size = { w: 0, h: 0, dpr: 1 };
+  /** Rentang tinggi jejak (dari tengah gelembung sampai atas lingkaran nada), dihitung saat ukuran berubah. */
+  private span = { top: 0, bottom: 0 };
+  private aria = '';
 
   constructor() {
-    this.el.setAttribute('role', 'img');
-    this.el.setAttribute('aria-label', TUNER.needleAria);
+    // role=img hanya di jalur (gelembung, jejak, nada target): petunjuk di luarnya tetap dibacakan pembaca layar.
+    this.track.setAttribute('role', 'img');
+    this.track.setAttribute('aria-label', TUNER.needleAria);
     this.hint.setAttribute('role', 'status');
     this.flat.setAttribute('aria-hidden', 'true');
     this.sharp.setAttribute('aria-hidden', 'true');
@@ -79,7 +83,8 @@ export class TunerStage {
     // Di ujung bar, gelembung digeser ke dalam supaya tidak keluar layar.
     const edge = !on ? 0 : r.needle! >= STAGE_RANGE * 0.8 ? 1 : r.needle! <= -STAGE_RANGE * 0.8 ? -1 : 0;
     this.bubble.style.setProperty('--bubble-shift', edge === 1 ? 'calc(-100% + 14px)' : edge === -1 ? '-14px' : '-50%');
-    this.el.setAttribute('aria-label', r.cents === null ? TUNER.needleAria : `${TUNER.needleAria}: ${TUNER.cents(r.cents)} sen`);
+    const aria = r.cents === null ? TUNER.needleAria : `${TUNER.needleAria}: ${TUNER.cents(r.cents)} sen`;
+    if (aria !== this.aria) this.track.setAttribute('aria-label', (this.aria = aria));
   }
 
   /** Tambah satu sampel jejak (null = tidak ada nada jelas, jejak terputus) lalu gambar ulang. */
@@ -104,6 +109,7 @@ export class TunerStage {
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (!w || !h) return;
     this.size = { w, h, dpr };
+    this.span = { top: this.pointer.offsetTop + this.bubble.offsetHeight / 2, bottom: this.note.offsetTop - 6 };
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.draw();
@@ -116,8 +122,7 @@ export class TunerStage {
     if (!g || !w) return;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    const top = this.pointer.offsetTop + this.bubble.offsetHeight / 2;
-    const bottom = this.note.offsetTop - 6;
+    const { top, bottom } = this.span;
     if (bottom <= top) return;
     g.lineWidth = 3;
     g.lineCap = 'round';
