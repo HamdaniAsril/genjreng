@@ -82,9 +82,6 @@ export const mount: ScreenMount = (root, ctx) => {
   autoBtn.setAttribute('aria-label', TUNER.autoAria);
   autoBtn.append(el('span', 'auto-switch-label', TUNER.autoLabel), el('span', 'auto-switch-track'));
   autoBtn.addEventListener('click', () => setAuto(!auto));
-  head.append(back, el('h1', '', TUNER.title), autoBtn);
-
-  const pick = el('div', 'tuning-pick');
   const select = el('select', 'tuning-select');
   select.setAttribute('aria-label', TUNER.tuningAria);
   for (const t of TUNINGS) {
@@ -94,7 +91,10 @@ export const mount: ScreenMount = (root, ctx) => {
   }
   select.value = tuning.id;
   select.addEventListener('change', () => changeTuning(select.value as TuningId));
-  pick.append(select);
+  // Judul rata kiri di samping tombol kembali, pilihan jenis setem tepat di bawahnya.
+  const titles = el('div', 'page-titles');
+  titles.append(el('h1', '', TUNER.title), select);
+  head.append(back, titles, autoBtn);
 
   // Panggung setem (grid, ♭/♯, gelembung, jejak nada, lingkaran nada target) — lihat ui/tunerStage.
   const stage = new TunerStage();
@@ -125,7 +125,7 @@ export const mount: ScreenMount = (root, ctx) => {
     if (!sticky) toastTimer = window.setTimeout(hideToast, TOAST_MS);
   };
 
-  main.append(head, pick, stage.el, holder, toast);
+  main.append(head, stage.el, holder, toast);
   root.replaceChildren(main);
 
   document.documentElement.classList.add('no-scroll');
