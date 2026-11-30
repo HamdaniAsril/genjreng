@@ -9,7 +9,10 @@
   --accent-soft: #fff1e6;
   --surface: #f4f4f5;
   --line: rgba(28, 28, 30, 0.12);
-  --ok: var(--ok);
+  --ok: #2e7d32;
+  /* Jarak tepi halaman; atas/bawah ikut area aman iPhone (poni, garis beranda). */
+  --pad-top: max(24px, env(safe-area-inset-top));
+  --pad-bottom: max(24px, env(safe-area-inset-bottom));
 }
 
 * { box-sizing: border-box; }
@@ -33,8 +36,14 @@ body {
   max-width: 480px;
   margin: 0 auto;
   min-height: 100vh;
-  padding: 24px 16px;
+  min-height: 100dvh;
+  padding: var(--pad-top) 16px var(--pad-bottom);
 }
+/* Selama layar setem terbuka: halaman tidak bisa digulir sama sekali. */
+html.no-scroll, html.no-scroll body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+html.no-scroll #app { min-height: 0; }
+/* Petunjuk mode senyap pindah ke atas supaya tidak menutupi tombol nada. */
+html.no-scroll .shell-banner { bottom: auto; top: calc(12px + env(safe-area-inset-top)); }
 
 h1 { font-size: 2rem; margin: 0 0 8px; }
 .tagline { color: var(--muted); margin: 0 0 32px; }
@@ -75,7 +84,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .item-list { display: flex; flex-direction: column; gap: 8px; }
 .list-item { text-align: left; }
 .link-btn { align-self: flex-start; min-height: 48px; padding: 0 4px; border: 0; background: none; color: var(--accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }
-.toggle.on, .seg.on { background: var(--accent); color: var(--accent-fg); font-weight: 700; }
+.toggle.on, .seg.on { background: var(--accent-ink); color: var(--accent-fg); font-weight: 700; }
 .segmented { display: flex; gap: 8px; }
 .seg { flex: 1; padding: 8px; }
 .credit a { color: var(--accent-ink); display: inline-block; min-height: 48px; line-height: 48px; }
@@ -95,7 +104,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .page-back:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 /* Layar setem: tepat satu layar, tanpa gulir. Gambar gitar mengisi sisa tinggi. */
-.screen.tuner { height: calc(100vh - 48px); height: calc(100dvh - 48px); gap: 8px; overflow: hidden; }
+.screen.tuner { height: calc(100vh - var(--pad-top) - var(--pad-bottom)); height: calc(100dvh - var(--pad-top) - var(--pad-bottom)); gap: 8px; overflow: hidden; }
 .tuning-pick { display: flex; justify-content: center; }
 .tuning-select {
   -webkit-appearance: none; appearance: none; max-width: 100%; min-height: 40px; padding: 6px 40px 6px 18px;
@@ -120,7 +129,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
   .tuner .meter-mid { top: 28px; }
   .tuner .meter-bubble { height: 36px; min-width: 44px; font-size: 1.0625rem; border-radius: 12px; }
   .tuner .meter-stem { top: 36px; }
-  .tuner .tuner-hint { min-height: 1.3em; font-size: 1.0625rem; }
+  .tuner .tuner-hint { min-height: 2.6em; font-size: 1.0625rem; }
   .tuner .tuner-note { font-size: 0.875rem; line-height: 1.3; }
 }
 /* Bar setem: garis tegak tiap 5 sen, garis tengah = pas; gelembung + tangkai bergeser mengikuti selisih. */
@@ -133,9 +142,9 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .meter-bubble {
   position: absolute; top: 0; left: 0; transform: translateX(var(--bubble-shift, -50%)); min-width: 52px; height: 44px; padding: 0 10px;
   box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 14px;
-  background: var(--accent); color: #fff; font: 700 1.25rem/1 system-ui, sans-serif; white-space: nowrap;
+  background: var(--accent-ink); color: #fff; font: 700 1.25rem/1 system-ui, sans-serif; white-space: nowrap;
 }
-.meter-stem { position: absolute; top: 44px; bottom: 0; left: -1.5px; width: 3px; border-radius: 2px; background: var(--accent); }
+.meter-stem { position: absolute; top: 44px; bottom: 0; left: -1.5px; width: 3px; border-radius: 2px; background: var(--accent-ink); }
 .meter-ok .meter-bubble, .meter-ok .meter-stem { background: var(--ok); }
 .meter-off .meter-bubble { background: var(--surface); color: var(--fg); border: 2px solid rgba(28, 28, 30, 0.25); }
 .meter-off .meter-stem { background: rgba(28, 28, 30, 0.25); }
@@ -197,7 +206,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .d2-arrow.go[data-dir="D"] { animation: d2-arrow-D 0.5s ease-out; }
 .d2-arrow.go[data-dir="U"] { animation: d2-arrow-U 0.5s ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .d2 .str.vib { animation: none; stroke: #ff7a1a; }
+  .d2 .str.vib { animation: none; stroke: var(--accent); }
   .d2-arrow.go[data-dir] { animation: d2-arrow-flash 0.5s linear; }
 }
 

@@ -50,6 +50,8 @@ export const mount: ScreenMount = (root, ctx) => {
   let resumeTimer = 0;
   let session = 0; // naik setiap mikrofon dihentikan: start yang selesai belakangan diabaikan
   let voiceUsed = false;
+  let tapSeq = 0; // ketukan huruf terakhir: ketukan lama yang selesai belakangan diabaikan
+  let watchedCtx: AudioContext | null = null;
   const buf = new Float32Array(4096);
 
   // ---- tampilan ----
@@ -102,13 +104,26 @@ export const mount: ScreenMount = (root, ctx) => {
   main.append(head, pick, meter, hint, note, holder);
   root.replaceChildren(main);
 
-  // Ketukan di mana saja membuka audio (aturan iOS); perlu kalau mikrofon sudah menyala tapi audio masih terkunci.
-  const onPointer = () => {
-    void engine.unlock().then(() => {
-      if (!disposed && note.textContent === TUNER.tapToStart) setNote(TUNER.tapHelp);
-    });
+  document.documentElement.classList.add('no-scroll');
+
+  // Ketukan di mana saja membuka audio (iOS hanya mengizinkannya pada click/touchend, bukan pointerdown).
+  // Perlu kalau mikrofon sudah menyala tapi audio masih terkunci: tanpa itu mikrofon hanya membaca sunyi.
+  const onTap = () => void engine.unlock();
+  main.addEventListener('click', onTap);
+
+  /** "Ketuk layar…" tampil tepat selama mikrofon menyala tapi audio belum berjalan. */
+  const syncAudioNote = () => {
+    if (disposed) return;
+    if (listening && !engine.running) setNote(TUNER.tapToStart);
+    else if (note.textContent === TUNER.tapToStart) setNote(TUNER.tapHelp);
   };
-  main.addEventListener('pointerdown', onPointer);
+  const watchAudio = () => {
+    const c = engine.ctx;
+    if (c === watchedCtx) return;
+    watchedCtx?.removeEventListener('statechange', syncAudioNote);
+    watchedCtx = c;
+    c.addEventListener('statechange', syncAudioNote);
+  };
 
   const setHint = (text: string) => {
     if (hint.textContent !== text) hint.textContent = text;
@@ -155,6 +170,8 @@ export const mount: ScreenMount = (root, ctx) => {
     done.clear();
     finished = false;
     setTarget(target);
+    if (note.textContent === TUNER.againHelp) setNote(TUNER.tapHelp);
+    startListening(); // tidak berbuat apa-apa kalau mikrofon sudah menyala
   }
 
   // ---- mikrofon ----
@@ -195,16 +212,21 @@ export const mount: ScreenMount = (root, ctx) => {
         return;
       }
       if (!result.ok) {
-        canListen = false;
+        // Ditolak, tidak ada mikrofon, atau tidak didukung: tetap. Galat lain (mis. mikrofon sedang dipakai
+        // aplikasi lain) dicoba lagi saat halaman kembali terlihat atau setelah huruf diketuk.
+        if (result.error !== 'lainnya') canListen = false;
         micProblem = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
         setNote(micProblem);
         return;
       }
+      micProblem = '';
       listening = true;
       lastFrameMs = 0;
       model.setTarget(tuningHz(tuning, target));
       raf = requestAnimationFrame(frame);
-      setNote(engine.running ? TUNER.tapHelp : TUNER.tapToStart);
+      watchAudio();
+      setNote(TUNER.tapHelp);
+      syncAudioNote();
     })();
   }
 
@@ -240,6 +262,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   function tapString(i: StrIdx) {
     const unlocking = engine.unlock(); // dalam ketukan, supaya iOS mengizinkan suara
+    const mine = ++tapSeq;
     const act = tapAction({ micBusy: listening || starting, canListen });
     finished = false;
     setTarget(i);
@@ -253,7 +276,11 @@ export const mount: ScreenMount = (root, ctx) => {
       } catch {
         return;
       }
-      if (disposed || engine.micActive) return;
+      if (disposed || mine !== tapSeq) return;
+      if (engine.micActive) {
+        setNote(micProblem || TUNER.tapHelp);
+        return;
+      }
       const when = engine.ctx.currentTime + 0.05;
       ctx.getVoice().pluck(i, tuningFretOffset(tuning, i), when, 0.8);
       view?.vibrate(i, 0, when);
@@ -296,7 +323,9 @@ export const mount: ScreenMount = (root, ctx) => {
   return () => {
     disposed = true;
     window.clearTimeout(resumeTimer);
-    main.removeEventListener('pointerdown', onPointer);
+    main.removeEventListener('click', onTap);
+    watchedCtx?.removeEventListener('statechange', syncAudioNote);
+    document.documentElement.classList.remove('no-scroll');
     document.removeEventListener('visibilitychange', onVisible);
     offHidden();
     stopListening();

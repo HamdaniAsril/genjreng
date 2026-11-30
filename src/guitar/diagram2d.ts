@@ -19,7 +19,7 @@ export const STRING_GAP = 30;
 export const DOT_RATIO = 0.9;
 const MARK_X = 32;
 const MARK_R = 9;
-const ORANGE = '#ff7a1a';
+const ORANGE = '#e8590c'; // --accent
 const INK = '#2b2118';
 
 type Tone = 'aktif' | 'masalah';
@@ -127,7 +127,7 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
         const cx = f(x(NUT_X + (fret - 0.5) * FRET_W));
         const finger = c.fingers[i];
         parts.push(
-          `<g class="dot"><circle cx="${cx}" cy="${y}" r="${f((DOT_RATIO * STRING_GAP) / 2)}" fill="${ORANGE}" stroke="#8a3a00" stroke-width="1.5"/>` +
+          `<g class="dot"><circle cx="${cx}" cy="${y}" r="${f((DOT_RATIO * STRING_GAP) / 2)}" fill="${ORANGE}" stroke="#9a3412" stroke-width="1.5"/>` +
             (finger ? `<text x="${cx}" y="${y}" fill="#fff" font-size="16" font-weight="700" text-anchor="middle" dominant-baseline="central">${finger}</text>` : '') +
             `</g>`,
         );

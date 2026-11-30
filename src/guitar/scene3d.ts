@@ -53,8 +53,8 @@ const FOV = 30;
 const TWEEN_MS = 300;
 const ARROW_MOVE_S = 0.18;
 const ARROW_FADE_S = 0.3;
-const DOT_COLOR = '#ff7a1a';
-const TONE_COLOR = { aktif: '#ff7a1a', masalah: '#e0533d' } as const;
+const DOT_COLOR = '#e8590c'; // --accent
+const TONE_COLOR = { aktif: '#e8590c', masalah: '#e0533d' } as const;
 const HIGHLIGHT_RADIUS = 1.8;
 /** ✕/○ selebar satu jarak antarsenar, supaya tanda di senar bersebelahan tidak bertumpuk. */
 const MARKER_SPACINGS = 1;
