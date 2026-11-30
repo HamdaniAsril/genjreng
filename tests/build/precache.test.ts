@@ -1,0 +1,46 @@
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
+
+const p = JSON.parse(readFileSync('dist/precache.json', 'utf8'));
+
+test('precache lists the app, audio, and model', () => {
+  expect(p.version).toMatch(/^[0-9a-f]{12}$/);
+  expect(p.files).toContain('index.html');
+  expect(p.files).toContain('models/gitar.glb');
+  expect(p.files.filter((f: string) => f.startsWith('audio/nilon/'))).toHaveLength(27);
+  expect(p.files.some((f: string) => /^assets\/.+\.js$/.test(f))).toBe(true);
+  expect(p.files).not.toContain('sw.js');
+  expect(p.files).not.toContain('precache.json');
+});
+
+test('precache includes manifest and icons, and every listed file exists', () => {
+  for (const f of ['manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png']) {
+    expect(p.files).toContain(f);
+  }
+  for (const f of p.files) expect(existsSync(`dist/${f}`)).toBe(true);
+  expect(existsSync('dist/sw.js')).toBe(true);
+});
+
+test('version is a hash over sorted paths and contents', () => {
+  const sorted = [...p.files].sort();
+  expect(p.files).toEqual(sorted);
+  const h = createHash('sha256');
+  for (const f of sorted) {
+    h.update(f);
+    h.update('\0');
+    h.update(readFileSync(`dist/${f}`));
+    h.update('\0');
+  }
+  expect(p.version).toBe(h.digest('hex').slice(0, 12));
+});
+
+test('manifest matches the app colors and scope', () => {
+  const m = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'));
+  const css = readFileSync('src/app/styles.css', 'utf8');
+  const v = (n: string) => css.match(new RegExp(`--${n}:\\s*(#[0-9a-fA-F]{6})`))![1].toLowerCase();
+  expect(m.background_color.toLowerCase()).toBe(v('bg'));
+  expect(m.theme_color.toLowerCase()).toBe(v('accent'));
+  expect(m.start_url).toBe('./');
+  expect(m.scope).toBe('./');
+  expect(m.display).toBe('standalone');
+});

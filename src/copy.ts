@@ -27,6 +27,11 @@ export const COMMON = {
   notDone: '○',
 } as const;
 
+export const LOAD_ERROR = {
+  message: 'Gagal memuat halaman.',
+  retry: 'Coba lagi',
+} as const;
+
 export const SEGERA = {
   title: 'Segera hadir',
   body: 'Bagian ini sedang disiapkan.',

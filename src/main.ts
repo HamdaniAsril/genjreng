@@ -98,3 +98,7 @@ const routes: Route[] = [
 ];
 
 startRouter(document.getElementById('app')!, ctx, routes);
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}

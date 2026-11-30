@@ -1,4 +1,6 @@
 import type { AppContext } from './context';
+import { LOAD_ERROR } from '../copy';
+import { bigButton } from '../ui/components';
 
 export type ScreenMount = (
   root: HTMLElement,
@@ -45,6 +47,15 @@ export function matchRoute(
   return null;
 }
 
+function showLoadError(root: HTMLElement, retry: () => void): void {
+  const box = document.createElement('div');
+  box.className = 'screen load-error';
+  const msg = document.createElement('p');
+  msg.textContent = LOAD_ERROR.message;
+  box.append(msg, bigButton(LOAD_ERROR.retry, retry, 'utama'));
+  root.replaceChildren(box);
+}
+
 export function startRouter(root: HTMLElement, ctx: AppContext, routes: Route[]): void {
   let cleanup: (() => void) | null = null;
   let token = 0;
@@ -61,9 +72,15 @@ export function startRouter(root: HTMLElement, ctx: AppContext, routes: Route[])
       cleanup = null;
     }
     root.replaceChildren();
-    const { mount } = await match.route.load();
-    if (mine !== token) return;
-    cleanup = mount(root, ctx, match.params);
+    try {
+      const { mount } = await match.route.load();
+      if (mine !== token) return;
+      cleanup = mount(root, ctx, match.params);
+    } catch {
+      if (mine !== token) return;
+      showLoadError(root, () => void render());
+      return;
+    }
     window.scrollTo(0, 0);
   }
 
