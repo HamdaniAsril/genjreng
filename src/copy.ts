@@ -51,3 +51,14 @@ export const ABOUT = {
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   privacy: 'Genjreng tidak mengumpulkan data apa pun. Kemajuanmu hanya tersimpan di HP ini.',
 } as const;
+
+export const SILENT_HINT = 'Tidak ada suara? Matikan mode senyap (tombol di samping iPhone) dan naikkan volume.';
+
+export const DEV_SOUND = {
+  title: 'Uji suara',
+  strum: (name: string) => `Genjreng ${name}`,
+  arpeggio: 'Petik satu-satu',
+  loading: (done: number, total: number) => `Memuat rekaman ${done} dari ${total}…`,
+  ready: 'Rekaman nilon siap.',
+  failed: 'Rekaman tidak termuat, memakai bunyi cadangan.',
+} as const;
