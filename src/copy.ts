@@ -61,4 +61,7 @@ export const DEV_SOUND = {
   loading: (done: number, total: number) => `Memuat rekaman ${done} dari ${total}…`,
   ready: 'Rekaman nilon siap.',
   failed: 'Rekaman tidak termuat, memakai bunyi cadangan.',
+  metronomeStart: 'Mulai metronom',
+  metronomeStop: 'Hentikan metronom',
+  tempo: (bpm: number) => `Tempo ${bpm}`,
 } as const;

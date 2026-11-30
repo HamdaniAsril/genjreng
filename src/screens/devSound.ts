@@ -3,6 +3,9 @@ import { COMMON, DEV_SOUND } from '../copy';
 import type { GuitarVoice } from '../audio/guitarVoice';
 import { CHORDS, CHORD_ORDER } from '../music/chords';
 import { bigButton } from '../ui/components';
+import { StepScheduler } from '../audio/scheduler';
+import { scheduleTick } from '../audio/metronome';
+import { onPageHidden } from '../app/pageHidden';
 
 /** Rute uji, tidak ditautkan dari mana pun: #/uji-suara. */
 export const mount: ScreenMount = (root, ctx) => {
@@ -38,11 +41,37 @@ export const mount: ScreenMount = (root, ctx) => {
   );
   buttons.push(bigButton(DEV_SOUND.arpeggio, play((v, t) => v.arpeggio(CHORDS.Em, t))));
 
-  main.append(h1, ...buttons, status, bigButton(COMMON.back, () => ctx.navigate('#/')));
+  // Metronom: tik di tiap ketukan (langkah genap), aksen di ketukan pertama tiap birama 4 ketukan.
+  const scheduler = new StepScheduler(() => ctx.engine.ctx.currentTime, window);
+  let bpm = 60;
+  const metroBtn = bigButton(DEV_SOUND.metronomeStart, () => void toggleMetronome());
+  const stopMetronome = () => {
+    scheduler.stop();
+    metroBtn.textContent = DEV_SOUND.metronomeStart;
+  };
+  const toggleMetronome = async () => {
+    if (scheduler.running) return stopMetronome();
+    await ctx.engine.unlock();
+    scheduler.start(bpm, ctx.engine.ctx.currentTime + 0.1, (step, time) => {
+      if (step % 2 === 0) scheduleTick(ctx.engine, time, (step / 2) % 4 === 0);
+    });
+    metroBtn.textContent = DEV_SOUND.metronomeStop;
+  };
+  const tempoButtons = [60, 120].map((v) =>
+    bigButton(DEV_SOUND.tempo(v), () => {
+      bpm = v;
+      scheduler.setBpm(v);
+    }),
+  );
+  const offHidden = onPageHidden(stopMetronome);
+
+  main.append(h1, ...buttons, metroBtn, ...tempoButtons, status, bigButton(COMMON.back, () => ctx.navigate('#/')));
   root.replaceChildren(main);
   render();
   return () => {
     unsubscribe();
+    offHidden();
+    scheduler.stop();
     used?.stopAll();
   };
 };

@@ -33,6 +33,15 @@ export class FakeSource extends FakeNode {
   stop(when = 0) { this.stops.push(when); }
 }
 
+export class FakeOscillator extends FakeNode {
+  type = 'sine';
+  starts: number[] = [];
+  stops: number[] = [];
+  constructor() { super('oscillator', ['frequency']); }
+  start(when = 0) { this.starts.push(when); }
+  stop(when = 0) { this.stops.push(when); }
+}
+
 export class FakeBuffer {
   private ch: Float32Array[];
   constructor(public numberOfChannels: number, public length: number, public sampleRate: number) {
@@ -48,7 +57,6 @@ const NODE_PARAMS: Record<string, readonly string[]> = {
   stereoPanner: ['pan'],
   dynamicsCompressor: ['threshold', 'knee', 'ratio', 'attack', 'release'],
   convolver: [],
-  oscillator: ['frequency'],
 };
 
 export class FakeAudioContext {
@@ -71,7 +79,7 @@ export class FakeAudioContext {
   createStereoPanner() { return this.make('stereoPanner'); }
   createDynamicsCompressor() { return this.make('dynamicsCompressor'); }
   createConvolver() { return this.make('convolver'); }
-  createOscillator() { return this.make('oscillator'); }
+  createOscillator() { const o = new FakeOscillator(); this.nodes.push(o); return o; }
 
   private make(kind: string) {
     const n = new FakeNode(kind, NODE_PARAMS[kind]);
