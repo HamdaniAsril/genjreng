@@ -218,9 +218,12 @@ export const mount: ScreenMount = (root, ctx) => {
         // mic.start melaporkan kegagalannya sendiri
       }
       const result = await starting;
-      if (!result.ok && result.error === 'dibatalkan') return;
-      if (mine !== session || earOn || disposed || document.visibilityState === 'hidden') {
-        mic.stop();
+      const cancelled = !result.ok && result.error === 'dibatalkan';
+      if (disposed) return;
+      if (cancelled || mine !== session || earOn || document.visibilityState === 'hidden') {
+        if (!cancelled) mic.stop();
+        startBtn.disabled = false;
+        if (note.textContent === TUNER.starting) note.textContent = '';
         return;
       }
       startBtn.disabled = false;

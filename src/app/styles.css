@@ -91,6 +91,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .tuner-note { margin: 0; color: var(--muted); }
 .ear-panel { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 12px; background: var(--surface); }
 .ear-panel .btn { background: var(--bg); border: 2px solid var(--accent); }
+.ear-panel .toggle.on { background: var(--accent); }
 .ear-panel[hidden], .screen [hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .needle { transition: none; } }
 

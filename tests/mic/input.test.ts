@@ -92,3 +92,13 @@ test('start after stop reopens instead of reusing the stale promise', async () =
   expect(e.micActive).toBe(true);
   expect(stopped).toBe(1);
 });
+
+test('two quick start() calls share one open', async () => {
+  const e = await unlockedEngine();
+  let calls = 0;
+  const mic = new MicInput(e, () => { calls++; return Promise.resolve({ getTracks: () => [] } as unknown as MediaStream); });
+  const [a, b] = await Promise.all([mic.start(), mic.start()]);
+  expect(a).toEqual({ ok: true });
+  expect(b).toEqual({ ok: true });
+  expect(calls).toBe(1);
+});

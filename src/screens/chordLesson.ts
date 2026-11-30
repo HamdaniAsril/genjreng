@@ -223,10 +223,7 @@ export const mount: ScreenMount = (root, ctx, params) => {
         if (alive) renderControls();
         return;
       }
-      if (!alive) {
-        mic.stop();
-        return;
-      }
+      if (!alive) return;
       if (mine !== session || document.visibilityState === 'hidden') {
         // Selesai ditekan atau halaman tersembunyi selama mikrofon dibuka: langsung matikan lagi.
         cancel();
