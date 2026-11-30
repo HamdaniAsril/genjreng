@@ -12,3 +12,10 @@ Dipilih user pada 2026-11-30 (bagian 8 dan 11.4 dokumen desain).
 Yang perlu diperiksa setelah file diunduh:
 - Letak nut, saddle, dan tiap fret bisa diukur dari geometrinya.
 - Senar bawaan model bisa disembunyikan, supaya diganti senar buatan kode.
+
+## Hasil pemeriksaan (Tugas 9, 2026-11-30)
+
+- **File asli:** `DD Acoustic Guitar.glb` (458.604 byte), tanpa gambar dan tanpa tekstur. Salinan untuk aplikasi: `public/models/gitar.glb`.
+- Tabel kotak pembatas tiap mesh ada di `inspect.json`, dibuat oleh `node scripts/inspect-glb.mjs`.
+- Metadata di dalam file menyebut pembuatnya "Igor Bistritski (https://sketchfab.com/discodancer)", lisensi CC-BY-4.0, dengan link halaman model yang sama di atas.
+- Senar 6, 5, 4, 3 adalah mesh tersendiri. Senar 2 dan 1 menyatu dengan fret dan bagian logam lain, tetapi bisa dipisahkan lewat rentang verteksnya. Rinciannya di `src/guitar/calibration.ts`.
