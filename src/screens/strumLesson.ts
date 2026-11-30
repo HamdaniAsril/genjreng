@@ -289,6 +289,9 @@ export const strumLessonScreen = (mode: StrumMode): ScreenMount => (root, ctx, p
   function begin() {
     if (controller?.running) stopPractice();
     const unlocking = ctx.engine.unlock();
+    shown = chordsNow()[0];
+    view?.showChord(CHORDS[shown]);
+    renderControls();
     voice = ctx.getVoice();
     const v = voice;
     const mine = ++session;

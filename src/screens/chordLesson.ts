@@ -219,6 +219,10 @@ export const mount: ScreenMount = (root, ctx, params) => {
       }
       const result = await opening;
       starting = false;
+      if (!result.ok && result.error === 'dibatalkan') {
+        if (alive) renderControls();
+        return;
+      }
       if (!alive) {
         mic.stop();
         return;

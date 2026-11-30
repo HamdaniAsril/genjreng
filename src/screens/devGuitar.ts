@@ -116,6 +116,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   return () => {
     alive = false;
+    view?.setLeftHanded(ctx.settings.get().leftHanded);
     view?.unmount();
     used?.stopAll();
   };

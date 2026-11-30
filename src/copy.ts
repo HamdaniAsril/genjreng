@@ -129,7 +129,7 @@ export const CHORD_INTRO = {
   cards: [
     {
       title: 'Kenalan dengan gitar',
-      body: 'Bagian yang kamu pegang di kiri disebut leher. Di atasnya ada pasak, tempat memutar senar. Lubang besar di badan gitar tempat tangan kananmu memetik.',
+      body: 'Bagian yang kamu pegang di kiri disebut leher. Di ujung leher ada kepala gitar dengan pasak untuk memutar senar. Lubang besar di badan gitar tempat tangan kananmu memetik.',
     },
     {
       title: 'Cara memegang',

@@ -1,6 +1,7 @@
 import type { AudioEngine } from '../audio/engine';
 
 export type MicError = 'ditolak' | 'tidakAda' | 'tidakDidukung' | 'lainnya';
+export type MicResult = { ok: true } | { ok: false; error: MicError | 'dibatalkan' };
 type Gum = (c: MediaStreamConstraints) => Promise<MediaStream>;
 
 const RAW_AUDIO = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -21,7 +22,9 @@ export class MicInput {
   private source: AudioNode | null = null;
   private timeAn: AnalyserNode | null = null;
   private freqAn: AnalyserNode | null = null;
-  private pending: Promise<{ ok: true } | { ok: false; error: MicError }> | null = null;
+  private pending: Promise<MicResult> | null = null;
+  private pendingGen = -1;
+  private gen = 0; // naik setiap stop(): start yang belum selesai menjadi basi dan dibatalkan
   sampleRate = 48000;
 
   constructor(
@@ -33,17 +36,20 @@ export class MicInput {
     return this.stream !== null;
   }
 
-  start(): Promise<{ ok: true } | { ok: false; error: MicError }> {
+  start(): Promise<MicResult> {
     if (this.stream) return Promise.resolve({ ok: true });
-    if (!this.pending) {
-      this.pending = this.open().finally(() => {
-        this.pending = null;
+    if (!this.pending || this.pendingGen !== this.gen) {
+      const gen = this.gen;
+      const p: Promise<MicResult> = this.open(gen).finally(() => {
+        if (this.pending === p) this.pending = null;
       });
+      this.pending = p;
+      this.pendingGen = gen;
     }
     return this.pending;
   }
 
-  private async open(): Promise<{ ok: true } | { ok: false; error: MicError }> {
+  private async open(gen: number): Promise<MicResult> {
     if (!this.gum) return { ok: false, error: 'tidakDidukung' };
     let stream: MediaStream | null = null;
     try {
@@ -51,6 +57,10 @@ export class MicInput {
       const asked = this.gum({ audio: RAW_AUDIO });
       const ctx = this.engine.ctx;
       stream = await asked;
+      if (gen !== this.gen) {
+        stream.getTracks().forEach((t) => t.stop());
+        return { ok: false, error: 'dibatalkan' };
+      }
       const source = ctx.createMediaStreamSource(stream);
       const timeAn = ctx.createAnalyser();
       timeAn.fftSize = 4096;
@@ -74,6 +84,7 @@ export class MicInput {
   }
 
   stop(): void {
+    this.gen++;
     const stream = this.stream;
     if (!stream) return;
     this.stream = null;

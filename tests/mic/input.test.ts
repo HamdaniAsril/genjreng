@@ -58,3 +58,37 @@ test('start while active does not request a second stream', async () => {
   expect(await mic.start()).toEqual({ ok: true });
   expect(calls).toBe(1);
 });
+
+test('stop while start pending: not active, tracks stopped, cancelled result', async () => {
+  const e = await unlockedEngine();
+  let stopped = 0;
+  let resolve!: (s: MediaStream) => void;
+  const stream = { getTracks: () => [{ stop: () => stopped++ }] } as unknown as MediaStream;
+  const mic = new MicInput(e, () => new Promise<MediaStream>((r) => (resolve = r)));
+  const p = mic.start();
+  mic.stop();
+  resolve(stream);
+  expect(await p).toEqual({ ok: false, error: 'dibatalkan' });
+  expect(stopped).toBe(1);
+  expect(mic.active).toBe(false);
+  expect(e.micActive).toBe(false);
+});
+
+test('start after stop reopens instead of reusing the stale promise', async () => {
+  const e = await unlockedEngine();
+  const resolvers: Array<(s: MediaStream) => void> = [];
+  let stopped = 0;
+  const mk = () => ({ getTracks: () => [{ stop: () => stopped++ }] }) as unknown as MediaStream;
+  const mic = new MicInput(e, () => new Promise<MediaStream>((r) => resolvers.push(r)));
+  const first = mic.start();
+  mic.stop();
+  const second = mic.start();
+  expect(resolvers).toHaveLength(2);
+  resolvers[0](mk());
+  resolvers[1](mk());
+  expect(await first).toEqual({ ok: false, error: 'dibatalkan' });
+  expect(await second).toEqual({ ok: true });
+  expect(mic.active).toBe(true);
+  expect(e.micActive).toBe(true);
+  expect(stopped).toBe(1);
+});

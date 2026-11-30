@@ -29,6 +29,7 @@ export const mount: ScreenMount = (root, ctx) => {
   let lastFrameMs = 0;
   let advanceTimer = 0;
   let earOn = false;
+  let session = 0; // naik setiap berhenti/telinga/tersembunyi: start mikrofon yang selesai belakangan dimatikan
   let earTimer = 0;
   let voiceUsed = false;
   let finished = false;
@@ -155,6 +156,7 @@ export const mount: ScreenMount = (root, ctx) => {
   };
 
   function stopListening() {
+    session++;
     listening = false;
     cancelAnimationFrame(raf);
     mic.stop();
@@ -186,6 +188,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   async function toggleEar() {
     if (earOn) return stopEar();
+    session++;
     const unlocking = engine.unlock();
     earOn = true;
     earBtn.textContent = TUNER.earStop;
@@ -205,6 +208,7 @@ export const mount: ScreenMount = (root, ctx) => {
     // unlock dan start dimulai tanpa await di antaranya, supaya iOS menganggap getUserMedia berasal dari ketukan.
     const unlocking = engine.unlock();
     const starting = mic.start();
+    const mine = session;
     startBtn.disabled = true;
     note.textContent = TUNER.starting;
     void (async () => {
@@ -214,7 +218,8 @@ export const mount: ScreenMount = (root, ctx) => {
         // mic.start melaporkan kegagalannya sendiri
       }
       const result = await starting;
-      if (disposed) {
+      if (!result.ok && result.error === 'dibatalkan') return;
+      if (mine !== session || earOn || disposed || document.visibilityState === 'hidden') {
         mic.stop();
         return;
       }
@@ -234,6 +239,7 @@ export const mount: ScreenMount = (root, ctx) => {
   }
 
   const offHidden = onPageHidden(() => {
+    session++;
     stopEar();
     if (listening) {
       stopListening();
