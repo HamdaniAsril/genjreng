@@ -140,6 +140,7 @@ class Scene3DView implements GuitarView {
   private mounted = false;
   private raf = 0;
   private dirty = false;
+  private forceUntil = 0;
   private drag: { id: number; x: number; y: number } | null = null;
 
   constructor(
@@ -190,6 +191,12 @@ class Scene3DView implements GuitarView {
     this.cam = { ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } };
     this.updateResetButton();
     this.invalidate();
+  }
+
+  /** Untuk uji FPS (bukan bagian GuitarView): render tiap frame selama `ms`, lalu kembali ke render sesuai kebutuhan. */
+  renderContinuouslyFor(ms: number): void {
+    this.forceUntil = performance.now() + ms;
+    this.schedule();
   }
 
   unmount(): void {
@@ -544,12 +551,13 @@ class Scene3DView implements GuitarView {
     const tweening = this.stepTween(nowMs);
     const vibrating = this.stepVibrations(nowMs / 1000);
     const arrowing = this.stepArrow(nowMs / 1000);
-    if (this.dirty || tweening || vibrating || arrowing) {
+    const forcing = nowMs < this.forceUntil;
+    if (this.dirty || tweening || vibrating || arrowing || forcing) {
       this.placeCamera();
       this.renderer.render(this.scene, this.camera);
       this.dirty = false;
     }
-    if (tweening || vibrating || arrowing || this.pending) this.schedule();
+    if (tweening || vibrating || arrowing || forcing || this.pending) this.schedule();
   }
 
   private stepVibrations(now: number): boolean {

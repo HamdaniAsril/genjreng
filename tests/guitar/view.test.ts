@@ -1,6 +1,6 @@
 import { SettingsStore, type Settings } from '../../src/app/storage';
 import { decideView, detectWebGL, viewChoicePatch, type CameraPreset, type GuitarView } from '../../src/guitar/view';
-import { createViewManager, measureAvgFps, type FpsEnv, type ViewManagerDeps } from '../../src/guitar/viewManager';
+import { FPS_PROBE_MS, createViewManager, measureAvgFps, type FpsEnv, type ViewManagerDeps } from '../../src/guitar/viewManager';
 import { CHORDS, type ChordShape } from '../../src/music/chords';
 
 test.each([['3d', false, null, '3d'], ['otomatis', false, null, '2d'], ['otomatis', true, 20, '2d'], ['otomatis', true, 50, '3d'], ['2d', true, 60, '2d']] as const)
@@ -215,6 +215,26 @@ describe('fps probe and autoFellBack', () => {
 
   test('viewChoicePatch always clears autoFellBack', () => {
     expect(viewChoicePatch('3d')).toEqual({ view: '3d', autoFellBack: false });
+  });
+});
+
+describe('probe renders continuously', () => {
+  test('3d inner is asked to render continuously for the probe duration', async () => {
+    const calls: number[] = [];
+    const v3 = Object.assign(new FakeView('3d'), { renderContinuouslyFor: (ms: number) => calls.push(ms) });
+    const t = setup({}, { load3D: async () => v3 });
+    (await createViewManager(t.deps)).mount(el);
+    expect(calls).toEqual([FPS_PROBE_MS]);
+  });
+
+  test('a view change during the probe prevents saving autoFellBack', async () => {
+    const t = setup();
+    const v = await createViewManager(t.deps);
+    v.mount(el);
+    t.settings.set({ view: '3d' });
+    t.probes[0].resolve(5);
+    await tick();
+    expect(t.settings.get().autoFellBack).toBe(false);
   });
 });
 

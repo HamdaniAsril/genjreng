@@ -46,6 +46,11 @@ export function measureAvgFps(env: FpsEnv, durationMs: number, aborted: () => bo
   });
 }
 
+/** Tampilan yang bisa dipaksa merender tiap frame, supaya uji FPS mengukur biaya render sungguhan. */
+export interface Benchmarkable {
+  renderContinuouslyFor(ms: number): void;
+}
+
 export interface ViewManagerDeps {
   settings: Pick<SettingsStore, 'get' | 'set' | 'subscribe'>;
   webgl: boolean;
@@ -201,6 +206,7 @@ class ViewFacade implements GuitarView {
     if (this.d.settings.get().view !== 'otomatis') return;
     const token = ++this.probeToken;
     this.probing = true;
+    if ('renderContinuouslyFor' in this.inner) (this.inner as unknown as Benchmarkable).renderContinuouslyFor(FPS_PROBE_MS);
     void this.d.probe(() => token !== this.probeToken).then((fps) => {
       this.probing = false;
       if (fps === null) {
@@ -208,6 +214,8 @@ class ViewFacade implements GuitarView {
         return;
       }
       this.probed = true;
+      // Pemakai bisa mengganti pilihan selama uji: hanya simpan kalau masih otomatis.
+      if (this.d.settings.get().view !== 'otomatis') return;
       if (decideView('otomatis', true, fps) === '2d') this.d.settings.set({ autoFellBack: true });
     });
   }
