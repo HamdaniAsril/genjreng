@@ -130,7 +130,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 
 /* Layar setem: tepat satu layar, tanpa gulir. Gambar gitar mengisi sisa tinggi. */
 /* Tanpa jarak bawah: gambar gitar sampai ke tepi bawah layar. */
-.screen.tuner { height: calc(100vh - var(--pad-top)); height: calc(100dvh - var(--pad-top)); gap: 8px; overflow: hidden; }
+.screen.tuner { height: calc(100vh - var(--pad-top)); height: calc(100dvh - var(--pad-top)); gap: 2px; overflow: hidden; }
 .tuning-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border-radius: 6px; color: var(--muted); cursor: pointer; }
 .tuning-text {
   font: 300 0.9375rem/1.2 system-ui, -apple-system, sans-serif; white-space: nowrap;
@@ -141,7 +141,8 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .tuning-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
 .tuning-pick:has(.tuning-select:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .toast {
-  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%);
+  /* Di atas layar (boleh menutupi judul): bagian bawah berisi tombol nada. */
+  position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 20; transform: translateX(-50%);
   width: min(calc(100% - 32px), 448px); display: flex; align-items: center; gap: 4px; padding: 8px 4px 8px 14px;
   border-radius: 12px; background: var(--fg); color: #fff; font-size: 0.875rem; line-height: 1.35;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.2); animation: toast-in 0.2s ease-out;
@@ -150,7 +151,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .toast-text { flex: 1; }
 .toast-close { flex: none; width: 40px; height: 40px; border: 0; border-radius: 8px; background: none; color: #fff; font-size: 1.375rem; cursor: pointer; }
 .toast-close:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
 .tuner-guitar { position: relative; flex: 1.35 1 0; min-height: 0; overflow: hidden; container-type: size; display: flex; align-items: center; justify-content: center; }
 .tuner-guitar-loading { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--surface); color: var(--muted); }
@@ -158,28 +159,29 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .tuner-guitar .diagram2d.head { align-self: flex-start; width: min(100cqw, 120cqh); height: auto; aspect-ratio: 6 / 5; }
 .tuner-guitar .d2-head { overflow: visible; }
 /* Panggung setem (ui/tunerStage.ts): grid tipis, ♭/♯, garis target, gelembung selisih, jejak nada, nada target. */
-.stage { position: relative; flex: 1 1 0; min-height: 150px; margin: 0 -16px; overflow: hidden; }
+.stage { position: relative; flex: 1 1 0; min-height: 150px; margin: 0 -16px; }
 .stage::before {
-  content: ''; position: absolute; inset: 0; pointer-events: none;
+  /* Grid diteruskan 90 px ke belakang kepala gitar (kanvas gitar transparan, digambar di atasnya). */
+  content: ''; position: absolute; inset: 0 0 -90px; pointer-events: none;
   background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 26px 26px; background-position: center top;
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 70%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 25%, #000 70%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 72%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 8%, #000 72%, transparent);
 }
 .stage-hint {
-  position: absolute; top: 2px; left: 0; right: 0; margin: 0; text-align: center; white-space: nowrap;
+  position: absolute; top: 0; left: 0; right: 0; margin: 0; text-align: center; white-space: nowrap;
   font-size: 1rem; font-weight: 600; line-height: 1.4; color: var(--accent-ink);
 }
 .stage.pas .stage-hint { color: var(--ok); }
-.stage-sign { position: absolute; top: 54px; font: 400 2.25rem/1 'Times New Roman', serif; color: var(--muted); opacity: 0.35; transition: opacity 0.15s, color 0.15s; }
+.stage-sign { position: absolute; top: 30px; font: 400 2.25rem/1 'Times New Roman', serif; color: var(--muted); opacity: 0.35; transition: opacity 0.15s, color 0.15s; }
 .stage-flat { left: 22px; }
 .stage-sharp { right: 22px; }
 .stage-sign.on { color: var(--accent); opacity: 1; }
 .stage-track { position: absolute; top: 0; bottom: 0; left: 60px; right: 60px; }
 .stage-trace { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage-line { position: absolute; left: 50%; top: 30px; bottom: 30px; width: 2px; margin-left: -1px; background: linear-gradient(to bottom, transparent, var(--line-strong) 20%); }
-.stage.pas .stage-line { background: linear-gradient(to bottom, transparent, var(--ok) 20%); }
-.stage-pointer { position: absolute; top: 40px; left: 50%; width: 0; height: 52px; transition: left 0.12s linear, opacity 0.2s; }
+.stage-line { position: absolute; left: 50%; top: 22px; bottom: 30px; width: 2px; margin-left: -1px; background: linear-gradient(to bottom, transparent, var(--accent) 16%); }
+.stage.pas .stage-line { background: linear-gradient(to bottom, transparent, var(--ok) 16%); }
+.stage-pointer { position: absolute; top: 28px; left: 50%; width: 0; height: 52px; transition: left 0.12s linear, opacity 0.2s; }
 .stage-pointer.off { opacity: 0; }
 .stage-pointer::after { content: ''; position: absolute; top: 49px; left: -7px; border: 7px solid transparent; border-top-color: var(--accent-ink); border-bottom: 0; }
 .stage.pas .stage-pointer::after { border-top-color: var(--ok); }
@@ -193,7 +195,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .stage-note {
   position: absolute; left: 50%; bottom: 4px; width: 52px; height: 52px; transform: translateX(-50%);
   display: flex; align-items: center; justify-content: center; border-radius: 50%; background: #fff; color: var(--fg);
-  border: 2px solid var(--line-strong); font: 700 1.375rem/1 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  border: 2px solid var(--accent); font: 700 1.375rem/1 system-ui, sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   transition: background-color 0.2s, border-color 0.2s, color 0.2s;
 }
 .stage.pas .stage-note { border-color: var(--ok); color: var(--ok); }
@@ -203,8 +205,8 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 @media (max-height: 700px) {
   .screen.tuner { gap: 4px; }
   .stage { min-height: 120px; }
-  .stage-sign { top: 44px; font-size: 1.875rem; }
-  .stage-pointer { top: 30px; height: 44px; }
+  .stage-sign { top: 24px; font-size: 1.875rem; }
+  .stage-pointer { top: 24px; height: 44px; }
   .stage-pointer::after { top: 41px; }
   .stage-bubble { min-width: 44px; height: 44px; border-radius: 22px; font-size: 1.0625rem; }
   .stage-note { width: 44px; height: 44px; font-size: 1.125rem; }
