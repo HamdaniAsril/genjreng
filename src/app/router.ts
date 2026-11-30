@@ -76,7 +76,8 @@ export function startRouter(root: HTMLElement, ctx: AppContext, routes: Route[])
       const { mount } = await match.route.load();
       if (mine !== token) return;
       cleanup = mount(root, ctx, match.params);
-    } catch {
+    } catch (err) {
+      console.warn(err);
       if (mine !== token) return;
       showLoadError(root, () => void render());
       return;

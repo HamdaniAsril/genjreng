@@ -44,3 +44,9 @@ test('manifest matches the app colors and scope', () => {
   expect(m.scope).toBe('./');
   expect(m.display).toBe('standalone');
 });
+
+test('sw.js is stamped with the precache version', () => {
+  const sw = readFileSync('dist/sw.js', 'utf8');
+  expect(sw).toContain(`'${p.version}'`);
+  expect(sw).not.toContain('__VERSION__');
+});

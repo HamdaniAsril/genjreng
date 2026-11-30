@@ -1,7 +1,18 @@
 // Service worker Genjreng: cache dulu, jaringan kemudian. Tanpa skipWaiting:
 // versi baru aktif setelah semua tab versi lama ditutup.
 const PREFIX = 'genjreng-';
+// Diisi plugin build (vite.config.ts) dengan versi isi aplikasi. Karena sw.js ikut berubah
+// tiap kali isi berubah, browser menjalankan install ulang untuk versi baru.
+const VERSION = '__VERSION__';
+const NAME = PREFIX + VERSION;
 const INDEX = new URL('./index.html', self.location.href).href;
+
+async function isComplete(cache, files) {
+  for (const f of files) {
+    if (!(await cache.match('./' + f))) return false;
+  }
+  return true;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -9,12 +20,15 @@ self.addEventListener('install', (event) => {
       const res = await fetch('./precache.json', { cache: 'no-store' });
       if (!res.ok) throw new Error('precache.json gagal dimuat');
       const { version, files } = await res.json();
-      const name = PREFIX + version;
-      const cache = await caches.open(name);
+      // Server sudah memegang versi lain: gagalkan agar worker lama tetap melayani.
+      if (version !== VERSION) throw new Error('versi precache tidak cocok');
+      const existed = await caches.has(NAME);
+      const cache = await caches.open(NAME);
+      if (existed && (await isComplete(cache, files))) return;
       try {
         await cache.addAll(files.map((f) => new Request('./' + f, { cache: 'reload' })));
       } catch (err) {
-        await caches.delete(name);
+        if (!existed) await caches.delete(NAME);
         throw err;
       }
     })(),
@@ -24,9 +38,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // Cache dibuat berurutan; yang terbaru milik worker ini, sisanya versi lama.
-      const keys = (await caches.keys()).filter((k) => k.startsWith(PREFIX));
-      await Promise.all(keys.slice(0, -1).map((k) => caches.delete(k)));
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== NAME).map((k) => caches.delete(k)));
     })(),
   );
 });
@@ -37,10 +50,11 @@ self.addEventListener('fetch', (event) => {
   if (new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
     (async () => {
-      const hit = await caches.match(req, { ignoreSearch: true });
+      const cache = await caches.open(NAME);
+      const hit = await cache.match(req, { ignoreSearch: true });
       if (hit) return hit;
       if (req.mode === 'navigate') {
-        const index = await caches.match(INDEX);
+        const index = await cache.match(INDEX);
         if (index) return index;
       }
       return fetch(req);

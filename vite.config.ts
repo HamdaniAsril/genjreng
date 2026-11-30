@@ -34,6 +34,10 @@ function precacheManifest(): Plugin {
           hash.update('\0');
         }
         const version = hash.digest('hex').slice(0, 12);
+        const swPath = join(outDir, 'sw.js');
+        const sw = readFileSync(swPath, 'utf8');
+        if (!sw.includes('__VERSION__')) throw new Error('sw.js tidak memuat placeholder __VERSION__');
+        writeFileSync(swPath, sw.replaceAll('__VERSION__', version));
         writeFileSync(join(outDir, 'precache.json'), JSON.stringify({ version, files }));
       },
     },
