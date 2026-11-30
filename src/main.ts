@@ -62,6 +62,7 @@ const routes: Route[] = [
   { pattern: '#/pengaturan', load: () => import('./screens/settings') },
   { pattern: '#/tentang', load: () => import('./screens/about') },
   { pattern: '#/uji-suara', load: () => import('./screens/devSound') },
+  { pattern: '#/uji-gitar', load: () => import('./screens/devGuitar') },
   { pattern: '#/setem', load: () => import('./screens/tuner') },
   { pattern: '#/chord', load: segera },
   { pattern: '#/chord/:name', load: segera },

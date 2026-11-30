@@ -103,3 +103,21 @@ export function tunerHint(r: TunerReading, i: StrIdx): string {
       return 'Nadanya sudah terlalu tinggi. Kendurkan dulu supaya senar tidak putus.';
   }
 }
+
+export const GUITAR_VIEW = {
+  reset: 'Kembali ke awal',
+  aria: (chord: ChordName | null) => (chord ? `Gitar, posisi jari kunci ${chord}` : 'Gitar'),
+} as const;
+
+export const DEV_GUITAR = {
+  title: 'Uji gitar',
+  loading: 'Memuat gitar…',
+  failed: 'Gitar 3D tidak bisa dimuat di HP ini.',
+  chord: 'Kunci',
+  none: 'Kosong',
+  preset: 'Kamera',
+  presets: { neck: 'Leher', body: 'Badan' },
+  strumDown: 'Genjreng ↓',
+  strumUp: 'Genjreng ↑',
+  leftHanded: 'Mode kidal',
+} as const;
