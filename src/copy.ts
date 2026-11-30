@@ -192,7 +192,9 @@ export const CHORD_CHECK = {
 } as const;
 
 export const STRUM_LESSON = {
-  title: { turun: 'Ketukan turun', pola: 'Pola turun-naik' },
+  title: { turun: 'Ketukan turun', pola: 'Pola turun-naik', pindah: 'Pindah kunci', rangkaian: 'Rangkaian G–D–Em–C' },
+  pairLabel: 'Pasangan kunci',
+  patternLabel: 'Pola ketukan',
   chordLabel: 'Kunci',
   beatLabels: ['1', 'dan', '2', 'dan', '3', 'dan', '4', 'dan'],
   gridAria: '1 dan 2 dan 3 dan 4 dan',

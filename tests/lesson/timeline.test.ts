@@ -23,3 +23,13 @@ test('multi-chord: one bar per chord, showNext on beat 4, wraps around', () => {
   expect(cellInfo(spec, 16).chord).toBe('G');
   expect(COUNT_IN_BEATS).toBe(3);
 });
+
+const seq = { chords: ['G', 'D', 'Em', 'C'] as const, pattern: PATTERNS.pola };
+test('chord per bar with next-chord hint on beat 4', () => {
+  expect(cellInfo(seq, 6)).toMatchObject({ chord: 'G', beat: 3, showNext: true, nextChord: 'D' });
+  expect(cellInfo(seq, 8)).toMatchObject({ chord: 'D', bar: 1, accent: true });
+  expect(cellInfo(seq, 31)).toMatchObject({ chord: 'C', nextChord: 'G' });
+  expect(cellInfo(seq, 32).chord).toBe('G');
+});
+test('pair alternates', () =>
+  expect([0, 8, 16].map((c) => cellInfo({ chords: ['Em', 'Am'], pattern: PATTERNS.turun }, c).chord)).toEqual(['Em', 'Am', 'Em']));

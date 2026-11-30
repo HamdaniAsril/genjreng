@@ -93,8 +93,8 @@ const routes: Route[] = [
   { pattern: '#/chord/pengantar', load: () => import('./screens/chordIntro') },
   { pattern: '#/chord/:name', load: () => import('./screens/chordLesson') },
   { pattern: '#/genjreng/pola/:pattern', load: () => import('./screens/strumLesson') },
-  { pattern: '#/genjreng/pindah', load: segera },
-  { pattern: '#/genjreng/rangkaian', load: segera },
+  { pattern: '#/genjreng/pindah', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.strumLessonScreen('pindah') })) },
+  { pattern: '#/genjreng/rangkaian', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.strumLessonScreen('rangkaian') })) },
 ];
 
 startRouter(document.getElementById('app')!, ctx, routes);
