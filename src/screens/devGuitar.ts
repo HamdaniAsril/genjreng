@@ -1,10 +1,11 @@
 import type { ScreenMount } from '../app/router';
-import { COMMON, DEV_GUITAR } from '../copy';
+import { DEV_GUITAR } from '../copy';
 import type { GuitarVoice } from '../audio/guitarVoice';
 import type { CameraPreset, GuitarView } from '../guitar/view';
 import { CHORDS, CHORD_ORDER, type ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
 import { bigButton } from '../ui/components';
+import { pageHead } from '../ui/pageHead';
 
 const STRUM_GAP_S = 0.016; // kira-kira jarak antarsenar di GuitarVoice.strum
 
@@ -12,8 +13,6 @@ const STRUM_GAP_S = 0.016; // kira-kira jarak antarsenar di GuitarVoice.strum
 export const mount: ScreenMount = (root, ctx) => {
   const main = document.createElement('main');
   main.className = 'screen dev-guitar';
-  const h1 = document.createElement('h1');
-  h1.textContent = DEV_GUITAR.title;
   const holder = document.createElement('div');
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
@@ -82,7 +81,7 @@ export const mount: ScreenMount = (root, ctx) => {
   }
 
   main.append(
-    h1,
+    pageHead({ title: DEV_GUITAR.title, onBack: () => ctx.navigate('#/') }),
     holder,
     status,
     label(DEV_GUITAR.chord),
@@ -91,7 +90,6 @@ export const mount: ScreenMount = (root, ctx) => {
     row(presetButtons, 'segmented'),
     row([bigButton(DEV_GUITAR.strumDown, strum('D'), 'utama'), bigButton(DEV_GUITAR.strumUp, strum('U'), 'utama')].map((b) => (b.classList.add('seg'), b)), 'segmented'),
     leftBtn,
-    bigButton(COMMON.back, () => ctx.navigate('#/')),
   );
   root.replaceChildren(main);
   sync();

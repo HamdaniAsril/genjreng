@@ -2,6 +2,7 @@ import type { ScreenMount } from '../app/router';
 import { CHORD_LIST, COMMON } from '../copy';
 import { CHORD_ORDER } from '../music/chords';
 import { bigButton } from '../ui/components';
+import { pageHead } from '../ui/pageHead';
 
 export const mount: ScreenMount = (root, ctx) => {
   if (!ctx.progress.isDone('pengantar')) {
@@ -10,8 +11,6 @@ export const mount: ScreenMount = (root, ctx) => {
   }
   const main = document.createElement('main');
   main.className = 'screen';
-  const h1 = document.createElement('h1');
-  h1.textContent = CHORD_LIST.title;
   const intro = document.createElement('p');
   intro.textContent = CHORD_LIST.intro;
   const list = document.createElement('div');
@@ -29,7 +28,7 @@ export const mount: ScreenMount = (root, ctx) => {
   again.className = 'link-btn';
   again.textContent = CHORD_LIST.introAgain;
   again.addEventListener('click', () => ctx.navigate('#/chord/pengantar'));
-  main.append(h1, intro, list, again, bigButton(COMMON.back, () => ctx.navigate('#/')));
+  main.append(pageHead({ title: CHORD_LIST.title, onBack: () => ctx.navigate('#/') }), intro, list, again);
   root.replaceChildren(main);
   return () => {};
 };

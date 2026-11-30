@@ -78,7 +78,7 @@ Aturan kontras (dicek tes):
 
 ## 7. Pola komponen
 
-- **Kepala halaman**: tombol kembali berupa ikon (48 px) · judul + pilihan di bawahnya, rata kiri · kontrol (mis. sakelar Auto) di kanan. Ketiganya sejajar tengah.
+- **Kepala halaman** (`src/ui/pageHead.ts`, semua layar kecuali layar utama): tombol kembali berupa ikon (48 px) · judul `md` rata kiri + baris kecil opsional di bawahnya (pilihan setem, "1 dari 4") · kontrol opsional di kanan (sakelar Auto, kunci sebelumnya/berikutnya). Sejajar tengah. **Tidak ada tombol "Kembali" di bawah halaman.**
 - **Tombol nada** (setem): lingkaran. `surface` = belum · isi `accent` = sedang disetem · cincin `ok` = sudah pas.
 - **Popup** (`.toast`): gelap (`ink`) dengan teks `onDark`, muncul **di atas layar**, hilang sendiri ±8 detik, bisa ditutup ×. Untuk pemberitahuan, bukan untuk pilihan.
 - **Panggung setem**: grid `grid`, garis target `accent` (jadi `ok` saat pas), gelembung selisih `accentInk` (jadi `ok` + ✓ saat pas), ♭/♯ redup `inkMuted` dan menyala `accent` di sisi nada.

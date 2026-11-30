@@ -3,13 +3,14 @@ import { onPageHidden } from '../app/pageHidden';
 import type { GuitarVoice } from '../audio/guitarVoice';
 import { scheduleTick } from '../audio/metronome';
 import { VisualQueue } from '../audio/scheduler';
-import { COMMON, STRUM_LESSON } from '../copy';
+import { STRUM_LESSON } from '../copy';
 import type { GuitarView } from '../guitar/view';
 import { MAX_BPM, MIN_BPM, PracticeController } from '../lesson/practice';
 import { CELLS_PER_BAR } from '../lesson/timeline';
 import { CHORDS, CHORD_ORDER, soundingNotes, type ChordName } from '../music/chords';
 import { PAIRS, PATTERNS, RANGKAIAN, type PatternId } from '../music/patterns';
 import { beatFlash, bigButton, countInOverlay } from '../ui/components';
+import { pageHead } from '../ui/pageHead';
 
 const TEMPO_STEP = 5;
 const DONE_AFTER_BARS = 8;
@@ -55,8 +56,10 @@ export const strumLessonScreen = (mode: StrumMode): ScreenMount => (root, ctx, p
 
   const main = document.createElement('main');
   main.className = 'screen strum-lesson';
-  const h1 = document.createElement('h1');
-  h1.textContent = mode === 'pola' ? STRUM_LESSON.title[patternId] : STRUM_LESSON.title[mode];
+  const head = pageHead({
+    title: mode === 'pola' ? STRUM_LESSON.title[patternId] : STRUM_LESSON.title[mode],
+    onBack: () => ctx.navigate('#/genjreng'),
+  });
   const chordName = document.createElement('p');
   chordName.className = 'strum-chord';
   const nextLabel = document.createElement('p');
@@ -145,9 +148,8 @@ export const strumLessonScreen = (mode: StrumMode): ScreenMount => (root, ctx, p
   const countIn = countInOverlay();
 
   main.append(
-    h1, chordName, nextLabel, holder, grid,
+    head, chordName, nextLabel, holder, grid,
     ...(mode === 'pola' ? [chordRow] : mode === 'pindah' ? [pairRow, patternRow] : [patternRow]), tempoRow, exampleBtn, startBtn,
-    bigButton(COMMON.back, () => ctx.navigate('#/genjreng')),
   );
   document.body.append(flash.el, countIn.el);
   root.replaceChildren(main);

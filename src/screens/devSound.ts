@@ -1,8 +1,9 @@
 import type { ScreenMount } from '../app/router';
-import { COMMON, DEV_SOUND } from '../copy';
+import { DEV_SOUND } from '../copy';
 import type { GuitarVoice } from '../audio/guitarVoice';
 import { CHORDS, CHORD_ORDER } from '../music/chords';
 import { bigButton } from '../ui/components';
+import { pageHead } from '../ui/pageHead';
 import { StepScheduler } from '../audio/scheduler';
 import { scheduleTick } from '../audio/metronome';
 import { onPageHidden } from '../app/pageHidden';
@@ -11,8 +12,6 @@ import { onPageHidden } from '../app/pageHidden';
 export const mount: ScreenMount = (root, ctx) => {
   const main = document.createElement('main');
   main.className = 'screen dev-sound';
-  const h1 = document.createElement('h1');
-  h1.textContent = DEV_SOUND.title;
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
 
@@ -65,7 +64,7 @@ export const mount: ScreenMount = (root, ctx) => {
   );
   const offHidden = onPageHidden(stopMetronome);
 
-  main.append(h1, ...buttons, metroBtn, ...tempoButtons, status, bigButton(COMMON.back, () => ctx.navigate('#/')));
+  main.append(pageHead({ title: DEV_SOUND.title, onBack: () => ctx.navigate('#/') }), ...buttons, metroBtn, ...tempoButtons, status);
   root.replaceChildren(main);
   render();
   return () => {

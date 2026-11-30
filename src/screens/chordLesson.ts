@@ -8,6 +8,7 @@ import { chromaFromSpectrum } from '../mic/chroma';
 import { detectPitch } from '../mic/yin';
 import { CHORDS, neighborChord, soundingNotes, type ChordName } from '../music/chords';
 import { stringNo, type StrIdx } from '../music/theory';
+import { iconButton, pageHead } from '../ui/pageHead';
 import { bigButton } from '../ui/components';
 
 const STRUM_GAP_S = 0.016;
@@ -61,17 +62,14 @@ export const mount: ScreenMount = (root, ctx, params) => {
   const main = document.createElement('main');
   main.className = 'screen chord-lesson';
 
-  const header = document.createElement('div');
-  header.className = 'lesson-header';
-  const prev = bigButton('←', () => ctx.navigate(`#/chord/${neighborChord(name, -1)}`));
-  prev.classList.add('icon-btn');
-  prev.setAttribute('aria-label', CHORD_LESSON.prev);
-  const next = bigButton('→', () => ctx.navigate(`#/chord/${neighborChord(name, 1)}`));
-  next.classList.add('icon-btn');
-  next.setAttribute('aria-label', CHORD_LESSON.next);
-  const h1 = document.createElement('h1');
-  h1.textContent = CHORD_LESSON.title(name);
-  header.append(prev, h1, next);
+  // Kembali ke daftar kunci; kunci sebelumnya/berikutnya di kanan.
+  const actions = document.createElement('div');
+  actions.className = 'page-actions';
+  actions.append(
+    iconButton('prev', CHORD_LESSON.prev, () => ctx.navigate(`#/chord/${neighborChord(name, -1)}`)),
+    iconButton('next', CHORD_LESSON.next, () => ctx.navigate(`#/chord/${neighborChord(name, 1)}`)),
+  );
+  const header = pageHead({ title: CHORD_LESSON.title(name), onBack: () => ctx.navigate('#/chord'), right: actions });
 
   const holder = document.createElement('div');
   const legend = document.createElement('p');
@@ -129,13 +127,7 @@ export const mount: ScreenMount = (root, ctx, params) => {
   again.className = 'link-btn';
   again.textContent = CHORD_LESSON.introAgain;
   again.addEventListener('click', () => ctx.navigate('#/chord/pengantar'));
-  const all = document.createElement('button');
-  all.type = 'button';
-  all.className = 'link-btn';
-  all.textContent = CHORD_LESSON.allChords;
-  all.addEventListener('click', () => ctx.navigate('#/chord'));
-
-  main.append(header, holder, legend, listen, label, slot, again, all);
+  main.append(header, holder, legend, listen, label, slot, again);
   root.replaceChildren(main);
 
   const micBusy = () => starting || mode !== 'diam';

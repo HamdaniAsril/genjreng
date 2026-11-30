@@ -7,6 +7,7 @@ import { detectPitch } from '../mic/yin';
 import { TunerModel, isClearPitch, type TunerReading } from '../mic/tuner';
 import { AutoStringPicker } from '../lesson/autoString';
 import { TunerStage } from '../ui/tunerStage';
+import { pageHead } from '../ui/pageHead';
 import { playTunedChime } from '../audio/chime';
 import type { StrIdx } from '../music/theory';
 import { TUNINGS, tuningById, tuningFretOffset, tuningHz, tuningLetters, type Tuning, type TuningId } from '../music/tunings';
@@ -24,9 +25,6 @@ const RESUME_MS = 2500;
 const AUTO_UNSURE_FRAMES = 12;
 /** Lama popup masalah mikrofon terlihat. */
 const TOAST_MS = 8000;
-
-const BACK_ICON =
-  '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -70,12 +68,6 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const main = el('main', 'screen tuner');
 
-  const head = el('header', 'page-head');
-  const back = el('button', 'icon-btn page-back');
-  back.type = 'button';
-  back.innerHTML = BACK_ICON;
-  back.setAttribute('aria-label', TUNER.backAria);
-  back.addEventListener('click', () => ctx.navigate('#/'));
   // Sakelar Auto: senar yang dipetik dikenali sendiri. Mati = senar dipilih lewat huruf di samping pasak.
   const autoBtn = el('button', 'auto-switch');
   autoBtn.type = 'button';
@@ -101,10 +93,8 @@ export const mount: ScreenMount = (root, ctx) => {
     changeTuning(select.value as TuningId);
     pickText.textContent = tuning.name;
   });
-  // Judul rata kiri di samping tombol kembali, pilihan jenis setem tepat di bawahnya.
-  const titles = el('div', 'page-titles');
-  titles.append(el('h1', '', TUNER.title), pick);
-  head.append(back, titles, autoBtn);
+  // Judul rata kiri di samping tombol kembali, pilihan jenis setem tepat di bawahnya, sakelar Auto di kanan.
+  const head = pageHead({ title: TUNER.title, onBack: () => ctx.navigate('#/'), below: pick, right: autoBtn });
 
   // Panggung setem (grid, ♭/♯, gelembung, jejak nada, lingkaran nada target) — lihat ui/tunerStage.
   const stage = new TunerStage();

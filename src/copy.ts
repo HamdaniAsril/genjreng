@@ -74,7 +74,6 @@ export const DEV_SOUND = {
 
 export const TUNER = {
   title: 'Setem Gitar',
-  backAria: 'Kembali',
   tuningAria: 'Jenis setem',
   autoLabel: 'Auto',
   autoAria: 'Auto: kenali senar yang dipetik',
@@ -177,7 +176,6 @@ export const CHORD_LESSON = {
   listen: 'Dengarkan',
   canDo: 'Saya sudah bisa',
   introAgain: 'Lihat pengantar lagi',
-  allChords: 'Semua kunci',
 } as const;
 
 function joinNumbers(ns: readonly number[]): string {

@@ -1,16 +1,14 @@
 import type { ScreenMount } from '../app/router';
 import type { Settings } from '../app/storage';
-import { COMMON, SETTINGS } from '../copy';
+import { SETTINGS } from '../copy';
 import { viewChoicePatch } from '../guitar/view';
-import { bigButton } from '../ui/components';
+import { pageHead } from '../ui/pageHead';
 
 const VIEWS: Settings['view'][] = ['otomatis', '3d', '2d'];
 
 export const mount: ScreenMount = (root, ctx) => {
   const main = document.createElement('main');
   main.className = 'screen settings';
-  const h1 = document.createElement('h1');
-  h1.textContent = SETTINGS.title;
 
   const leftLabel = document.createElement('h2');
   leftLabel.className = 'section-title';
@@ -58,7 +56,7 @@ export const mount: ScreenMount = (root, ctx) => {
   about.className = 'link-btn';
   about.textContent = SETTINGS.aboutLink;
   about.addEventListener('click', () => ctx.navigate('#/tentang'));
-  main.append(h1, leftLabel, leftBtn, viewLabel, group, about, bigButton(COMMON.back, () => ctx.navigate('#/')));
+  main.append(pageHead({ title: SETTINGS.title, onBack: () => ctx.navigate('#/') }), leftLabel, leftBtn, viewLabel, group, about);
   root.replaceChildren(main);
   return off;
 };

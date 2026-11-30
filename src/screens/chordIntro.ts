@@ -1,6 +1,7 @@
 import type { ScreenMount } from '../app/router';
 import { CHORD_INTRO } from '../copy';
 import { bigButton } from '../ui/components';
+import { pageHead, pageSubtitle } from '../ui/pageHead';
 
 export const mount: ScreenMount = (root, ctx) => {
   const cards = CHORD_INTRO.cards;
@@ -13,11 +14,16 @@ export const mount: ScreenMount = (root, ctx) => {
   const render = () => {
     const card = cards[index];
     const last = index === cards.length - 1;
-    const step = document.createElement('p');
-    step.className = 'tuner-note';
-    step.textContent = CHORD_INTRO.progress(index + 1, cards.length);
-    const h1 = document.createElement('h1');
-    h1.textContent = card.title;
+    // Kembali: ke kartu sebelumnya, atau ke layar utama dari kartu pertama.
+    const head = pageHead({
+      title: card.title,
+      below: pageSubtitle(CHORD_INTRO.progress(index + 1, cards.length)),
+      onBack: () => {
+        if (index === 0) return ctx.navigate('#/');
+        index--;
+        render();
+      },
+    });
     const body = document.createElement('p');
     body.className = 'intro-body';
     body.textContent = card.body;
@@ -35,7 +41,7 @@ export const mount: ScreenMount = (root, ctx) => {
       },
       'utama',
     );
-    main.replaceChildren(step, h1, body, btn);
+    main.replaceChildren(head, body, btn);
   };
   render();
 

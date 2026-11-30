@@ -2,6 +2,7 @@ import type { ScreenMount } from '../app/router';
 import type { ProgressKey } from '../app/storage';
 import { COMMON, STRUM_LIST } from '../copy';
 import { bigButton } from '../ui/components';
+import { pageHead } from '../ui/pageHead';
 
 const ITEMS: { key: ProgressKey; label: string; to: string }[] = [
   { key: 'genjreng:turun', label: STRUM_LIST.items.turun, to: '#/genjreng/pola/turun' },
@@ -13,8 +14,6 @@ const ITEMS: { key: ProgressKey; label: string; to: string }[] = [
 export const mount: ScreenMount = (root, ctx) => {
   const main = document.createElement('main');
   main.className = 'screen';
-  const h1 = document.createElement('h1');
-  h1.textContent = STRUM_LIST.title;
   const list = document.createElement('div');
   list.className = 'item-list';
   for (const it of ITEMS) {
@@ -25,7 +24,7 @@ export const mount: ScreenMount = (root, ctx) => {
     b.setAttribute('aria-label', STRUM_LIST.itemAria(it.label, done));
     list.append(b);
   }
-  main.append(h1, list, bigButton(COMMON.back, () => ctx.navigate('#/')));
+  main.append(pageHead({ title: STRUM_LIST.title, onBack: () => ctx.navigate('#/') }), list);
   root.replaceChildren(main);
   return () => {};
 };
