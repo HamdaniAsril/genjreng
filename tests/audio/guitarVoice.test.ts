@@ -177,3 +177,28 @@ test('stopAll inside the damp window does not bring a damped voice back up', asy
   // suara kedua (belum meredup) tetap diredam dengan ramp
   expect(gainOf(c.sources[1]).rampsTo(0).length).toBe(1);
 });
+
+test('stopAll before the scheduled damp starts gives a fresh ramp to 0 from now', async () => {
+  const { c, v } = await setup();
+  v.pluck(0, 0, 1, 1);
+  v.pluck(0, 2, 2, 1); // meredam suara pertama pada t=2 (terjadwal ke depan)
+  c.currentTime = 1.5;
+  const first = c.sources[0];
+  const g = gainOf(first);
+  v.stopAll();
+  const calls = g.calls.slice(-3);
+  expect(calls.map(k => k.fn)).toEqual(['cancelScheduledValues', 'setValueAtTime', 'linearRampToValueAtTime']);
+  expect(calls[0].args[0]).toBeCloseTo(1.5, 9);
+  expect(calls[2].args[0]).toBe(0);
+  expect(calls[2].args[1]).toBeCloseTo(1.52, 9);
+  expect(first.stops[first.stops.length - 1]).toBeCloseTo(1.53, 9);
+});
+
+test('stop is never pulled before an already running damp ramp reaches 0', async () => {
+  const { c, v } = await setup();
+  v.pluck(0, 0, 1, 1);
+  v.pluck(0, 2, 2, 1); // ramp 2.00 -> 2.04
+  c.currentTime = 2.001;
+  v.stopAll(); // t+0.03 = 2.031 < 2.04
+  expect(Math.min(...c.sources[0].stops.slice(1))).toBeGreaterThanOrEqual(2.04 - 1e-9);
+});

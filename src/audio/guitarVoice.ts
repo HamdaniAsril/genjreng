@@ -19,6 +19,9 @@ interface Voice {
   vel: number;
   /** Saat suara ini sudah pasti diam (Infinity selama masih berbunyi bebas). */
   endsAt: number;
+  /** Awal dan akhir ramp peredaman yang sudah dijadwalkan (Infinity/0 bila belum ada). */
+  fadeFrom: number;
+  rampEnd: number;
 }
 
 interface Chain {
@@ -137,7 +140,7 @@ export class GuitarVoice {
     src.connect(gain);
     gain.connect(chain.panners[i]);
     src.start(when, offset);
-    const v: Voice = { idx: i, src, gain, vel, endsAt: Infinity };
+    const v: Voice = { idx: i, src, gain, vel, endsAt: Infinity, fadeFrom: Infinity, rampEnd: 0 };
     this.voices.push(v);
     this.current[i] = v;
     src.onended = () => {
@@ -148,16 +151,20 @@ export class GuitarVoice {
   }
 
   /**
-   * Meredam dengan ramp gain ke 0 lalu hentikan sumbernya. Suara yang sudah meredup tidak disentuh
-   * gain-nya (supaya tidak melonjak kembali); stop hanya dimajukan, tidak pernah dimundurkan.
+   * Meredam dengan ramp gain ke 0 lalu hentikan sumbernya.
+   * - Belum ada ramp, atau ramp terjadwal baru mulai setelah `when`: ramp dijadwalkan ulang dari `when`
+   *   (aman, suara belum mulai meredup).
+   * - Ramp sudah berjalan: gain tidak disentuh; stop hanya dimajukan dan tidak pernah sebelum ramp mencapai 0.
    */
   private release(v: Voice, when: number, rampS: number, stopS: number): void {
-    const fading = v.endsAt !== Infinity;
-    const stopAt = when + stopS;
-    if (fading && stopAt >= v.endsAt) return;
+    const redo = when < v.fadeFrom;
+    const stopAt = redo ? when + stopS : Math.max(when + stopS, v.rampEnd);
+    if (!redo && stopAt >= v.endsAt) return;
     v.endsAt = stopAt;
     try {
-      if (!fading) {
+      if (redo) {
+        v.fadeFrom = when;
+        v.rampEnd = when + rampS;
         v.gain.gain.cancelScheduledValues(when);
         v.gain.gain.setValueAtTime(v.vel, when);
         v.gain.gain.linearRampToValueAtTime(0, when + rampS);
