@@ -7,6 +7,11 @@ import { MicInput } from './mic/input';
 import { VoiceProvider } from './audio/voiceProvider';
 import { SILENT_HINT } from './copy';
 import { banner } from './ui/components';
+import { createDiagram2D } from './guitar/diagram2d';
+import { detectWebGL } from './guitar/view';
+import { createViewManager, measureAvgFps, FPS_PROBE_MS } from './guitar/viewManager';
+import { onPageHidden } from './app/pageHidden';
+import type { GuitarView } from './guitar/view';
 import { ProgressStore, SettingsStore, type KV } from './app/storage';
 
 let kv: KV | null = null;
@@ -31,6 +36,8 @@ const voices = new VoiceProvider(engine);
 const md = navigator.mediaDevices;
 const mic = new MicInput(engine, md?.getUserMedia ? (c) => md.getUserMedia(c) : undefined);
 
+let viewPromise: Promise<GuitarView> | null = null;
+
 const ctx: AppContext = {
   navigate(hash) {
     location.hash = hash;
@@ -42,6 +49,24 @@ const ctx: AppContext = {
   getVoice: () => voices.getVoice(),
   sampleStatus: () => voices.sampleStatus(),
   onSampleStatus: (fn) => voices.onSampleStatus(fn),
+  getView: () =>
+    (viewPromise ??= createViewManager({
+      settings: ctx.settings,
+      webgl: detectWebGL(),
+      load3D: () => import('./guitar/scene3d').then((m) => m.getScene3D(engine)),
+      create2D: () => createDiagram2D(engine),
+      probe: (aborted) =>
+        measureAvgFps(
+          {
+            raf: (cb) => requestAnimationFrame(cb),
+            cancel: (id) => cancelAnimationFrame(id),
+            isHidden: () => document.visibilityState === 'hidden',
+            onHidden: onPageHidden,
+          },
+          FPS_PROBE_MS,
+          aborted,
+        ),
+    })),
 };
 
 // Petunjuk mode senyap: sekali, di kerangka aplikasi, saat bunyi pertama diputar.

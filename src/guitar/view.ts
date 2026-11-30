@@ -19,3 +19,38 @@ export interface GuitarView {
   highlightString(i: StrIdx | null, tone?: 'aktif' | 'masalah'): void;
   dispose(): void;
 }
+
+export type ViewMode = 'otomatis' | '3d' | '2d';
+
+/**
+ * Pilihan tampilan. `avgFps` null berarti belum diukur. Pada peluncuran, `autoFellBack: true`
+ * (hasil uji FPS sebelumnya) menang atas hitungan ini: pemanggil langsung memilih 2D tanpa memanggilnya.
+ */
+export function decideView(mode: ViewMode, webgl: boolean, avgFps: number | null): '3d' | '2d' {
+  if (mode !== 'otomatis') return mode;
+  if (!webgl) return '2d';
+  if (avgFps !== null && avgFps < 24) return '2d';
+  return '3d';
+}
+
+/** Pengaturan yang ditulis saat pemakai memilih "Tampilan gitar": pilihan baru selalu mereset jatuh-otomatis. */
+export function viewChoicePatch(mode: ViewMode): { view: ViewMode; autoFellBack: false } {
+  return { view: mode, autoFellBack: false };
+}
+
+interface ProbeCanvas {
+  getContext(id: string): unknown;
+}
+
+/** Mencoba membuat konteks WebGL di kanvas buangan. `create` bisa diganti di tes. */
+export function detectWebGL(create: () => ProbeCanvas = () => document.createElement('canvas')): boolean {
+  try {
+    const canvas = create();
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    if (!gl) return false;
+    (gl as { getExtension?(n: string): { loseContext(): void } | null }).getExtension?.('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch {
+    return false;
+  }
+}

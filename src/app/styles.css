@@ -98,3 +98,27 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .guitar-reset { position: absolute; right: 8px; bottom: 8px; padding: 8px 14px; font-size: 0.9375rem; background: rgba(239, 230, 214, 0.92); box-shadow: 0 1px 6px rgba(0, 0, 0, 0.15); }
 .guitar-reset[hidden] { display: none; }
 .dev-guitar .label { margin: 0; color: var(--muted); font-size: 0.875rem; }
+
+.diagram2d .d2-host, .diagram2d .d2 { display: block; width: 100%; height: 100%; }
+.d2 .str.hl-aktif { stroke: #0072b2; stroke-width: 5; }
+.d2 .str.hl-masalah { stroke: #7a1fa2; stroke-width: 6; stroke-dasharray: 9 5; }
+@keyframes d2-vib {
+  0%, 100% { transform: translateY(0); }
+  6% { transform: translateY(-3px); } 12% { transform: translateY(3px); }
+  20% { transform: translateY(-2.4px); } 28% { transform: translateY(2.4px); }
+  40% { transform: translateY(-1.6px); } 52% { transform: translateY(1.6px); }
+  66% { transform: translateY(-0.8px); } 80% { transform: translateY(0.8px); }
+}
+.d2 .str.vib { animation: d2-vib 0.8s linear; }
+.d2-arrow { position: absolute; top: 4%; left: 81%; width: 8%; height: 92%; opacity: 0; pointer-events: none; }
+.d2-arrow.lh { left: 11%; }
+.d2-arrow svg { display: block; width: 100%; height: 100%; }
+@keyframes d2-arrow-D { from { transform: translateY(-12%); opacity: 1; } to { transform: translateY(12%); opacity: 0; } }
+@keyframes d2-arrow-U { from { transform: translateY(12%); opacity: 1; } to { transform: translateY(-12%); opacity: 0; } }
+@keyframes d2-arrow-flash { from { opacity: 1; } to { opacity: 0; } }
+.d2-arrow.go[data-dir="D"] { animation: d2-arrow-D 0.5s ease-out; }
+.d2-arrow.go[data-dir="U"] { animation: d2-arrow-U 0.5s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .d2 .str.vib { animation: none; stroke: #ff7a1a; }
+  .d2-arrow.go[data-dir] { animation: d2-arrow-flash 0.5s linear; }
+}

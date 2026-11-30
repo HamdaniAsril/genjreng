@@ -1,7 +1,6 @@
 import type { ScreenMount } from '../app/router';
 import { COMMON, DEV_GUITAR } from '../copy';
 import type { GuitarVoice } from '../audio/guitarVoice';
-import { getScene3D } from '../guitar/scene3d';
 import type { CameraPreset, GuitarView } from '../guitar/view';
 import { CHORDS, CHORD_ORDER, type ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
@@ -97,7 +96,7 @@ export const mount: ScreenMount = (root, ctx) => {
   root.replaceChildren(main);
   sync();
 
-  getScene3D(ctx.engine).then(
+  ctx.getView().then(
     (v) => {
       if (!alive) return;
       view = v;

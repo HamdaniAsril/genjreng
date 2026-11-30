@@ -1,6 +1,7 @@
 import type { ScreenMount } from '../app/router';
 import type { Settings } from '../app/storage';
 import { COMMON, SETTINGS } from '../copy';
+import { viewChoicePatch } from '../guitar/view';
 import { bigButton } from '../ui/components';
 
 const VIEWS: Settings['view'][] = ['otomatis', '3d', '2d'];
@@ -33,7 +34,7 @@ export const mount: ScreenMount = (root, ctx) => {
     b.type = 'button';
     b.className = 'btn seg';
     b.setAttribute('role', 'radio');
-    b.addEventListener('click', () => ctx.settings.set({ view: v }));
+    b.addEventListener('click', () => ctx.settings.set(viewChoicePatch(v)));
     viewBtns.set(v, b);
     group.append(b);
   }
