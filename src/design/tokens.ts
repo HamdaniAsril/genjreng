@@ -60,6 +60,8 @@ export const guitar = {
   dotStroke: '#9a3412',
   markInk: 'rgba(43, 33, 24, 0.85)',
   markFill: '#fffaf0',
+  /** Bayangan senar, titik jari, dan pick di atas badan gitar (gitar layar utama). */
+  stringShadow: 'rgba(43, 33, 24, 0.16)',
   /** Emisi material 3D saat tidak disorot. */
   emissiveOff: '#000000',
 } as const;

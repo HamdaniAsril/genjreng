@@ -10,6 +10,15 @@ export const HOME = {
   chord: 'Belajar Chord',
   genjreng: 'Belajar Genjreng',
   settingsLabel: 'Pengaturan',
+  /** Gitar di layar utama: label untuk pembaca layar (Enter/Spasi = genjreng turun, panah = turun/naik). */
+  heroAria: 'Gitar dengan kunci Em. Usap senarnya untuk menggenjreng.',
+  /** Ajakan di bawah gitar, berganti setelah genjrengan turun dan naik. */
+  heroSteps: {
+    mulai: 'Usap senarnya ke bawah.',
+    sudahTurun: 'Itu bunyi kunci Em. Sekarang usap ke atas.',
+    sudahNaik: 'Itu genjreng naik. Sekarang usap ke bawah.',
+    selesai: 'Turun, lalu naik. Itu genjrengan pertamamu!',
+  },
 } as const;
 
 export const STRUM_LIST = {

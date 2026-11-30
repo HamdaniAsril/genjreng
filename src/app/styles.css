@@ -18,6 +18,9 @@ body {
   touch-action: manipulation;
 }
 
+::selection { background: var(--color-accent-soft); color: var(--color-ink); }
+.home-hero, .home-item { -webkit-tap-highlight-color: transparent; }
+
 #app {
   max-width: 480px;
   margin: 0 auto;
@@ -59,22 +62,42 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .screen h1 { margin: 0; }
 .icon-btn { width: var(--size-tap); padding: 0; font-size: var(--font-size-2xl); }
 .section { display: flex; flex-direction: column; gap: var(--space-2); }
-/* Layar utama: nama aplikasi + tombol pengaturan (ikon), lalu tiga baris menu dengan ikon garis oranye. */
+/* Layar utama: nama aplikasi + tombol pengaturan, gitar yang bisa digenjreng (src/ui/strumHero.ts), ajakan, tiga menu.
+   Satu layar penuh di HP: gitar mengisi sisa tinggi, menu di bawah (dekat jempol). */
+.screen.home { min-height: calc(100dvh - var(--pad-top) - var(--pad-bottom)); gap: 0; }
 .home-header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-right: calc(-1 * var(--space-3)); padding-top: var(--space-2); }
-.home-header h1 { font-size: var(--font-size-3xl); line-height: 1.1; letter-spacing: -0.01em; }
+.home-header h1 { font-size: var(--font-size-3xl); line-height: 1.1; letter-spacing: -0.025em; }
 .home-tagline { margin: var(--space-1) 0 0; color: var(--color-ink-muted); font: var(--font-weight-light) var(--font-size-base)/1.2 var(--font-sans); }
-.home-menu { display: flex; flex-direction: column; gap: var(--space-3); margin-top: var(--space-4); }
+/* Gitar selebar layar (keluar dari jarak tepi halaman), tinggi menyesuaikan sisa ruang. */
+.home-hero {
+  position: relative; flex: 1 1 280px; min-height: 200px; max-height: 520px; margin: var(--space-2) calc(-1 * var(--space-4)) 0;
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
+}
+.home-hero:active { cursor: grabbing; }
+.home-hero:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; border-radius: var(--radius-md); }
+.home-hero canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.home-caption { min-height: 2.6em; margin: 0; padding: 0 var(--space-4); text-align: center; color: var(--color-ink-muted); font: var(--font-weight-semibold) var(--font-size-sm)/1.3 var(--font-sans); }
+.home-caption.done { color: var(--color-accent-ink); }
+.home-menu { display: flex; flex-direction: column; gap: var(--space-3); margin-top: auto; padding-top: var(--space-3); }
 .home-item {
-  display: flex; align-items: center; gap: var(--space-4); min-height: 80px; padding: var(--space-3) var(--space-4);
+  display: flex; align-items: center; gap: var(--space-4); min-height: 76px; padding: var(--space-3) var(--space-4);
   border: 0; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink);
   font: var(--font-weight-semibold) var(--font-size-md)/1.25 var(--font-sans); text-align: left; cursor: pointer;
-  transition: transform var(--duration-press);
+  transition: transform var(--duration-press), background-color var(--duration-base);
 }
-.home-item:active { transform: scale(0.98); }
+.home-item:active { transform: scale(0.98); background: var(--color-accent-soft); }
 .home-item:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .home-item-icon { display: flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; border-radius: var(--radius-round); background: var(--color-accent-soft); color: var(--color-accent); }
+.home-item:active .home-item-icon { background: var(--color-bg); }
 .home-item-text { flex: 1; min-width: 0; }
 .home-item-go { display: flex; color: var(--color-ink-muted); }
+@media (max-height: 680px) {
+  .home-header h1 { font-size: var(--font-size-2xl); }
+  .home-hero { flex-basis: 180px; min-height: 172px; }
+  .home-item { min-height: 64px; padding-block: var(--space-2); }
+  .home-item-icon { width: 44px; height: 44px; }
+  .home-menu { gap: var(--space-2); }
+}
 @media (prefers-reduced-motion: reduce) { .home-item { transition: none; } .home-item:active { transform: none; } }
 .section-title { margin: 0; }
 .item-done { background: var(--color-accent-soft); }
