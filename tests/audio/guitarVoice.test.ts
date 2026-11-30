@@ -160,3 +160,20 @@ test('sample voices use the sample chain (16000 Hz), fallback the synth chain (4
   expect(lowpassOf(a.c.sources[0])).toBe(16000);
   expect(lowpassOf(b.c.sources[0])).toBe(4200);
 });
+
+test('stopAll inside the damp window does not bring a damped voice back up', async () => {
+  const { c, v } = await setup();
+  v.pluck(0, 0, 1, 1);
+  v.pluck(0, 2, 2, 1);
+  c.currentTime = 2.01;
+  const first = c.sources[0];
+  const g = gainOf(first);
+  const before = g.calls.length;
+  const lastStop = first.stops[first.stops.length - 1];
+  v.stopAll();
+  expect(g.calls.length).toBe(before);
+  expect(Math.min(...first.stops)).toBeLessThanOrEqual(lastStop); // stop hanya dimajukan
+  expect(first.stops.every(t => t <= lastStop)).toBe(true);
+  // suara kedua (belum meredup) tetap diredam dengan ramp
+  expect(gainOf(c.sources[1]).rampsTo(0).length).toBe(1);
+});

@@ -91,12 +91,12 @@ export class GuitarVoice {
     const v = this.current[i];
     if (!v) return;
     this.current[i] = null;
-    this.fade(v, when, DAMP_S, DAMP_S + 0.02);
+    this.release(v, when, DAMP_S, DAMP_S + 0.02);
   }
 
   stopAll(): void {
     const t = this.engine.ctx.currentTime;
-    for (const v of this.voices) this.fade(v, t, 0.02, 0.03);
+    for (const v of this.voices) this.release(v, t, 0.02, 0.03);
     this.voices = [];
     this.current = [null, null, null, null, null, null];
   }
@@ -113,7 +113,7 @@ export class GuitarVoice {
     while (this.voices.length >= MAX_VOICES) {
       const oldest = this.voices.shift()!;
       if (this.current[oldest.idx] === oldest) this.current[oldest.idx] = null;
-      this.evict(oldest, when);
+      this.release(oldest, when, EVICT_S - 0.01, EVICT_S);
     }
 
     const src = ctx.createBufferSource();
@@ -147,29 +147,22 @@ export class GuitarVoice {
     };
   }
 
-  /** Meredam dengan ramp gain ke 0 lalu hentikan sumbernya. */
-  private fade(v: Voice, when: number, rampS: number, stopS: number): void {
-    v.endsAt = Math.min(v.endsAt, when + stopS);
+  /**
+   * Meredam dengan ramp gain ke 0 lalu hentikan sumbernya. Suara yang sudah meredup tidak disentuh
+   * gain-nya (supaya tidak melonjak kembali); stop hanya dimajukan, tidak pernah dimundurkan.
+   */
+  private release(v: Voice, when: number, rampS: number, stopS: number): void {
+    const fading = v.endsAt !== Infinity;
+    const stopAt = when + stopS;
+    if (fading && stopAt >= v.endsAt) return;
+    v.endsAt = stopAt;
     try {
-      v.gain.gain.cancelScheduledValues(when);
-      v.gain.gain.setValueAtTime(v.vel, when);
-      v.gain.gain.linearRampToValueAtTime(0, when + rampS);
-      v.src.stop(when + stopS);
-    } catch {
-      // sudah berhenti
-    }
-  }
-
-  private evict(v: Voice, when: number): void {
-    const alreadyFading = v.endsAt !== Infinity;
-    v.endsAt = when + EVICT_S;
-    try {
-      if (!alreadyFading) {
+      if (!fading) {
         v.gain.gain.cancelScheduledValues(when);
         v.gain.gain.setValueAtTime(v.vel, when);
-        v.gain.gain.linearRampToValueAtTime(0, when + EVICT_S - 0.01);
+        v.gain.gain.linearRampToValueAtTime(0, when + rampS);
       }
-      v.src.stop(when + EVICT_S);
+      v.src.stop(stopAt);
     } catch {
       // sudah berhenti
     }
