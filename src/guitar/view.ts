@@ -11,6 +11,8 @@ export interface StringLabelOptions {
   onTap(i: StrIdx): void;
   /** Senar yang sudah selesai (diberi tanda). */
   done: readonly StrIdx[];
+  /** Nama nada tiap senar (urut StrIdx), sesuai jenis setem. */
+  letters: readonly string[];
 }
 
 export interface GuitarView {

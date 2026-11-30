@@ -1,18 +1,8 @@
 /**
- * Apa yang terjadi saat huruf nada di layar setem diketuk.
- * - select: senar itu jadi target setem (tidak lagi setelah semua senar selesai).
- * - play: nada senar dibunyikan sekali. Tidak saat mikrofon aktif atau sedang dibuka (aplikasi diam
- *   supaya mikrofon tidak mendengar suara HP), dan tidak saat nada contoh berulang menyala (sudah berbunyi).
- * - micNote: beri tahu pemakai kenapa tidak ada bunyi.
+ * Apa yang terjadi saat huruf nada di layar setem diketuk: senar itu selalu dipilih dan nadanya dibunyikan sekali.
+ * Kalau mikrofon sedang mendengarkan (atau sedang dibuka), mikrofon dijeda dulu: aplikasi tidak bersuara selama
+ * mikrofon aktif, supaya mikrofon tidak mendengar suara HP. Sesudah nada selesai, mikrofon menyala lagi.
  */
-export function tapAction(s: { finished: boolean; earOn: boolean; micBusy: boolean }): {
-  select: boolean;
-  play: boolean;
-  micNote: boolean;
-} {
-  return {
-    select: !s.finished,
-    play: !s.earOn && !s.micBusy,
-    micNote: !s.earOn && s.micBusy,
-  };
+export function tapAction(s: { micBusy: boolean; canListen: boolean }): { pauseMic: boolean; resumeMic: boolean } {
+  return { pauseMic: s.micBusy, resumeMic: s.canListen };
 }

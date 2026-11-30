@@ -39,7 +39,9 @@ test('manifest matches the app colors and scope', () => {
   const css = readFileSync('src/app/styles.css', 'utf8');
   const v = (n: string) => css.match(new RegExp(`--${n}:\\s*(#[0-9a-fA-F]{6})`))![1].toLowerCase();
   expect(m.background_color.toLowerCase()).toBe(v('bg'));
-  expect(m.theme_color.toLowerCase()).toBe(v('accent'));
+  // Tema putih-oranye: bilah status HP ikut putih seperti latar aplikasi.
+  expect(m.theme_color.toLowerCase()).toBe(v('bg'));
+  expect(readFileSync('index.html', 'utf8')).toContain(`<meta name="theme-color" content="${v('bg')}" />`);
   expect(m.start_url).toBe('./');
   expect(m.scope).toBe('./');
   expect(m.display).toBe('standalone');

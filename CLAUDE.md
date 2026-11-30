@@ -19,7 +19,8 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
   - mode pesawat setelah situs dibuka dua kali.
 - Keputusan user 2026-11-30:
   - Layar utama hanya tiga menu (Setem Gitar, Belajar Chord, Belajar Genjreng) tanpa rincian isi. Daftar latihan genjreng ada di `#/genjreng`. Tautan Tentang ada di Pengaturan.
-  - Layar setem meniru tata letak contoh dari user: bar setem bergaris di atas (garis tiap 5 sen, gelembung selisih), kepala gitar 3D dari depan di bawah, huruf nada di kiri/kanan sejajar pasaknya. Ketuk huruf = pilih senar + bunyikan nadanya (diam saat mic aktif).
+  - Layar setem meniru tata letak contoh dari user: satu layar penuh tanpa gulir; ikon kembali + judul di tengah; pilihan jenis setem (Standar, Drop D, Turun ½ nada, Open G, Open D, DADGAD); bar setem bergaris (tiap 5 sen); kepala gitar 3D dari depan dengan huruf nada di samping pasak. Tanpa tombol di bawah: mikrofon menyala sendiri; ketuk huruf = pilih senar, jeda mic, bunyikan nada, mic menyala lagi.
+  - Tema seluruh app: putih bersih dengan aksen oranye (#e8590c).
 - Definisi berhasil, pengantar, dan rangkaian G–D–Em–C masih usulan. User menilainya setelah mencoba.
 - Rute uji (tidak ditautkan): `#/uji-suara` dan `#/uji-gitar`.
 - Lisensi kode belum dipilih.

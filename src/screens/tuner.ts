@@ -1,19 +1,27 @@
 import type { ScreenMount } from '../app/router';
 import { onPageHidden } from '../app/pageHidden';
-import { COMMON, TUNER, tunerHint } from '../copy';
+import { TUNER, tunerHint } from '../copy';
 import type { GuitarView } from '../guitar/view';
-import { detectPitch } from '../mic/yin';
-import { TunerModel } from '../mic/tuner';
 import { tapAction } from '../lesson/tunerTap';
-import { OPEN_STRING_HZ, OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
-import { bigButton } from '../ui/components';
+import { detectPitch } from '../mic/yin';
+import { TunerModel, type TunerReading } from '../mic/tuner';
+import type { StrIdx } from '../music/theory';
+import { TUNINGS, tuningById, tuningFretOffset, tuningHz, tuningLetters, type Tuning, type TuningId } from '../music/tunings';
+
+// Layar setem, satu layar penuh tanpa gulir: kepala (kembali + judul), pilihan jenis setem, bar setem,
+// petunjuk, lalu kepala gitar dengan tombol nada di samping pasak. Mikrofon menyala sendiri; mengetuk
+// huruf menjeda mikrofon, membunyikan nadanya, lalu mikrofon menyala lagi.
 
 const STRINGS: StrIdx[] = [0, 1, 2, 3, 4, 5];
 const ADVANCE_MS = 1200;
-const EAR_INTERVAL_MS = 2500;
 const FRAME_MS = 40;
 const METER_RANGE = 50;
 const METER_STEP = 5;
+/** Lama mikrofon dijeda setelah nada contoh dibunyikan. */
+const RESUME_MS = 2500;
+
+const BACK_ICON =
+  '<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -24,90 +32,108 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?
 
 export const mount: ScreenMount = (root, ctx) => {
   const { engine, mic } = ctx;
-  const model = new TunerModel(OPEN_STRING_HZ[0]);
+  let tuning: Tuning = tuningById(ctx.settings.get().tuning);
+  let letters = tuningLetters(tuning);
+  const model = new TunerModel(tuningHz(tuning, 0));
   const done = new Set<StrIdx>();
   let target: StrIdx = 0;
   let disposed = false;
   let view: GuitarView | null = null;
   let listening = false;
+  let starting = false;
+  let canListen = true; // false setelah izin ditolak atau mikrofon tidak ada
+  let micProblem = ''; // keterangan saat mikrofon tidak bisa dipakai
+  let finished = false;
   let raf = 0;
   let lastFrameMs = 0;
   let advanceTimer = 0;
-  let earOn = false;
-  let session = 0; // naik setiap berhenti/telinga/tersembunyi: start mikrofon yang selesai belakangan dimatikan
-  let earTimer = 0;
+  let resumeTimer = 0;
+  let session = 0; // naik setiap mikrofon dihentikan: start yang selesai belakangan diabaikan
   let voiceUsed = false;
-  let finished = false;
   const buf = new Float32Array(4096);
 
+  // ---- tampilan ----
+
   const main = el('main', 'screen tuner');
-  const h1 = el('h1', '', TUNER.title);
-  const holder = el('div', 'tuner-guitar');
-  const loading = el('div', 'tuner-guitar-loading', TUNER.loadingGuitar);
-  holder.append(loading);
-  const intro = el('p', '', TUNER.intro);
+
+  const head = el('header', 'page-head');
+  const back = el('button', 'icon-btn page-back');
+  back.type = 'button';
+  back.innerHTML = BACK_ICON;
+  back.setAttribute('aria-label', TUNER.backAria);
+  back.addEventListener('click', () => ctx.navigate('#/'));
+  head.append(back, el('h1', '', TUNER.title), el('span', 'page-head-spacer'));
+
+  const pick = el('div', 'tuning-pick');
+  const select = el('select', 'tuning-select');
+  select.setAttribute('aria-label', TUNER.tuningAria);
+  for (const t of TUNINGS) {
+    const o = el('option', '', TUNER.tuningOption(t.name, tuningLetters(t)));
+    o.value = t.id;
+    select.append(o);
+  }
+  select.value = tuning.id;
+  select.addEventListener('change', () => changeTuning(select.value as TuningId));
+  pick.append(select);
 
   // Bar setem: garis tegak tiap 5 sen (−50…+50), garis tengah = pas. Gelembung menunjukkan selisihnya.
-  const needleTrack = el('div', 'meter');
-  needleTrack.setAttribute('role', 'img');
-  needleTrack.setAttribute('aria-label', TUNER.needleAria);
+  const meter = el('div', 'meter');
+  meter.setAttribute('role', 'img');
+  meter.setAttribute('aria-label', TUNER.needleAria);
   for (let c = -METER_RANGE; c <= METER_RANGE; c += METER_STEP) {
     const tick = el('span', c === 0 ? 'meter-tick meter-mid' : c % 10 === 0 ? 'meter-tick meter-major' : 'meter-tick');
     tick.style.left = `${50 + (c / METER_RANGE) * 50}%`;
-    needleTrack.append(tick);
+    meter.append(tick);
   }
-  const needle = el('div', 'meter-pointer');
+  const pointer = el('div', 'meter-pointer');
   const bubble = el('div', 'meter-bubble');
-  needle.append(bubble, el('div', 'meter-stem'));
-  needleTrack.append(needle);
+  pointer.append(bubble, el('div', 'meter-stem'));
+  meter.append(pointer);
 
   const hint = el('p', 'tuner-hint');
   hint.setAttribute('role', 'status');
   const note = el('p', 'tuner-note');
   note.setAttribute('role', 'status');
 
-  const startBtn = bigButton(TUNER.start, () => onStart(), 'utama');
-  const chordBtn = bigButton(TUNER.toChord, () => ctx.navigate('#/chord'), 'utama');
-  chordBtn.hidden = true;
+  const holder = el('div', 'tuner-guitar');
+  const loading = el('div', 'tuner-guitar-loading', TUNER.loadingGuitar);
+  holder.append(loading);
 
-  const earPanel = el('section', 'ear-panel');
-  earPanel.hidden = true;
-  const earHelp = el('p', '', TUNER.earHelp);
-  const earBtn = bigButton(TUNER.earPlay, () => void toggleEar());
-  earBtn.classList.add('toggle');
-  earPanel.append(el('h2', '', TUNER.earLink), earHelp, earBtn);
-  const earLink = el('button', 'link-btn', TUNER.earLink);
-  earLink.type = 'button';
-  earLink.addEventListener('click', () => {
-    earPanel.hidden = !earPanel.hidden;
-  });
-
-  const back = bigButton(COMMON.back, () => ctx.navigate('#/'));
-
-  main.append(h1, needleTrack, hint, note, holder, startBtn, chordBtn, intro, earLink, earPanel, back);
+  main.append(head, pick, meter, hint, note, holder);
   root.replaceChildren(main);
 
-  const renderStrings = () => {
-    view?.showStringLabels({ onTap: tapString, done: [...done] });
+  // Ketukan di mana saja membuka audio (aturan iOS); perlu kalau mikrofon sudah menyala tapi audio masih terkunci.
+  const onPointer = () => {
+    void engine.unlock().then(() => {
+      if (!disposed && note.textContent === TUNER.tapToStart) setNote(TUNER.tapHelp);
+    });
   };
+  main.addEventListener('pointerdown', onPointer);
 
   const setHint = (text: string) => {
     if (hint.textContent !== text) hint.textContent = text;
   };
+  const setNote = (text: string) => {
+    if (note.textContent !== text) note.textContent = text;
+  };
 
-  const showReading = (r: ReturnType<TunerModel['push']>) => {
-    needle.style.left = r.needle === null ? '50%' : `${50 + (r.needle / METER_RANGE) * 50}%`;
-    needle.classList.toggle('meter-off', r.needle === null);
-    needle.classList.toggle('meter-ok', r.state === 'pas');
-    const text = r.cents === null ? OPEN_STRING_LETTER[target] : TUNER.cents(r.cents);
+  const renderStrings = () => {
+    view?.showStringLabels({ onTap: tapString, done: [...done], letters });
+  };
+
+  const showReading = (r: TunerReading) => {
+    pointer.style.left = r.needle === null ? '50%' : `${50 + (r.needle / METER_RANGE) * 50}%`;
+    pointer.classList.toggle('meter-off', r.needle === null);
+    pointer.classList.toggle('meter-ok', r.state === 'pas');
+    const text = r.cents === null ? letters[target] : TUNER.cents(r.cents);
     if (bubble.textContent !== text) {
       bubble.textContent = text;
-      needleTrack.setAttribute('aria-label', r.cents === null ? TUNER.needleAria : `${TUNER.needleAria}: ${text} sen`);
+      meter.setAttribute('aria-label', r.cents === null ? TUNER.needleAria : `${TUNER.needleAria}: ${text} sen`);
     }
     // Di ujung bar, gelembung digeser ke dalam supaya tidak keluar layar.
     const edge = r.needle === null ? 0 : r.needle >= METER_RANGE * 0.8 ? 1 : r.needle <= -METER_RANGE * 0.8 ? -1 : 0;
     bubble.style.setProperty('--bubble-shift', edge === 1 ? 'calc(-100% + 12px)' : edge === -1 ? '-12px' : '-50%');
-    setHint(tunerHint(r, target));
+    if (!finished) setHint(tunerHint(r, target, letters[target]));
   };
 
   const idleReading = () => showReading({ state: 'menunggu', cents: null, needle: null, tuned: false });
@@ -115,62 +141,23 @@ export const mount: ScreenMount = (root, ctx) => {
   const setTarget = (i: StrIdx) => {
     target = i;
     view?.highlightString(i, 'aktif');
-    model.setTarget(OPEN_STRING_HZ[i]);
+    model.setTarget(tuningHz(tuning, i));
     window.clearTimeout(advanceTimer);
     advanceTimer = 0;
     renderStrings();
     idleReading();
   };
 
-  function selectString(i: StrIdx) {
-    if (finished) return;
-    setTarget(i);
-    if (earOn) restartEar();
+  function changeTuning(id: TuningId) {
+    tuning = tuningById(id);
+    letters = tuningLetters(tuning);
+    ctx.settings.set({ tuning: id });
+    done.clear();
+    finished = false;
+    setTarget(target);
   }
 
-  const micBusy = () => listening || startBtn.disabled || engine.micActive;
-
-  /** Ketukan huruf nada di gambar: pilih senar itu dan bunyikan nadanya sekali (lihat tapAction). */
-  function tapString(i: StrIdx) {
-    const unlocking = engine.unlock(); // dalam ketukan, supaya iOS mengizinkan suara
-    const act = tapAction({ finished, earOn, micBusy: micBusy() });
-    if (act.select) selectString(i);
-    else view?.highlightString(i, 'aktif'); // setelah selesai: sorot senar yang dibunyikan
-    if (act.micNote) note.textContent = TUNER.micNoTone;
-    if (!act.play) return;
-    void (async () => {
-      try {
-        await unlocking;
-      } catch {
-        return;
-      }
-      if (disposed || micBusy()) return;
-      const when = engine.ctx.currentTime + 0.05;
-      ctx.getVoice().pluck(i, 0, when, 0.8);
-      view?.vibrate(i, 0, when);
-      voiceUsed = true;
-    })();
-  }
-
-  const finish = () => {
-    finished = true;
-    stopListening();
-    ctx.progress.markDone('setem');
-    needleTrack.hidden = true;
-    startBtn.hidden = true;
-    note.textContent = '';
-    hint.textContent = TUNER.allDone;
-    chordBtn.hidden = false;
-  };
-
-  const advance = () => {
-    advanceTimer = 0;
-    if (done.size === STRINGS.length) return finish();
-    for (let k = 1; k <= STRINGS.length; k++) {
-      const next = STRINGS[(target + k) % STRINGS.length];
-      if (!done.has(next)) return setTarget(next);
-    }
-  };
+  // ---- mikrofon ----
 
   const frame = (nowMs: number) => {
     if (!listening) return;
@@ -189,107 +176,111 @@ export const mount: ScreenMount = (root, ctx) => {
     }
   };
 
+  function startListening() {
+    window.clearTimeout(resumeTimer);
+    resumeTimer = 0;
+    if (disposed || listening || starting || !canListen || finished || document.visibilityState === 'hidden') return;
+    // unlock() membuat AudioContext saat itu juga (tanpa ketukan bisa masih terkunci); tidak ditunggu.
+    void engine.unlock();
+    const opening = mic.start();
+    const mine = session;
+    starting = true;
+    setNote(TUNER.starting);
+    void (async () => {
+      const result = await opening;
+      starting = false;
+      const cancelled = !result.ok && result.error === 'dibatalkan';
+      if (disposed || cancelled || mine !== session) {
+        if (!disposed && !cancelled && result.ok) mic.stop();
+        return;
+      }
+      if (!result.ok) {
+        canListen = false;
+        micProblem = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
+        setNote(micProblem);
+        return;
+      }
+      listening = true;
+      lastFrameMs = 0;
+      model.setTarget(tuningHz(tuning, target));
+      raf = requestAnimationFrame(frame);
+      setNote(engine.running ? TUNER.tapHelp : TUNER.tapToStart);
+    })();
+  }
+
   function stopListening() {
     session++;
     listening = false;
+    starting = false;
     cancelAnimationFrame(raf);
     mic.stop();
     window.clearTimeout(advanceTimer);
     advanceTimer = 0;
   }
 
-  const stopEar = () => {
-    earOn = false;
-    window.clearInterval(earTimer);
-    earTimer = 0;
-    earBtn.textContent = TUNER.earPlay;
-    earBtn.classList.remove('on');
-    earBtn.setAttribute('aria-pressed', 'false');
-    if (voiceUsed) ctx.getVoice().stopAll();
-  };
-
-  const playEarTone = () => {
-    if (disposed || !earOn) return;
-    const when = engine.ctx.currentTime + 0.05;
-    ctx.getVoice().pluck(target, 0, when, 0.8);
-    view?.vibrate(target, 0, when);
-    voiceUsed = true;
-  };
-
-  function restartEar() {
-    window.clearInterval(earTimer);
-    playEarTone();
-    earTimer = window.setInterval(playEarTone, EAR_INTERVAL_MS);
-  }
-
-  async function toggleEar() {
-    if (earOn) return stopEar();
-    session++;
-    const unlocking = engine.unlock();
-    earOn = true;
-    earBtn.textContent = TUNER.earStop;
-    earBtn.classList.add('on');
-    earBtn.setAttribute('aria-pressed', 'true');
-    await unlocking;
-    if (disposed || !earOn) return;
-    // Mikrofon harus mati supaya pluck bersuara.
+  const finish = () => {
+    finished = true;
     stopListening();
-    startBtn.hidden = finished;
-    note.textContent = '';
-    restartEar();
-  }
+    ctx.progress.markDone('setem');
+    idleReading();
+    setHint(TUNER.allDone);
+    setNote(TUNER.againHelp);
+  };
 
-  function onStart() {
-    if (earOn) stopEar();
-    // unlock dan start dimulai tanpa await di antaranya, supaya iOS menganggap getUserMedia berasal dari ketukan.
-    const unlocking = engine.unlock();
-    const starting = mic.start();
-    const mine = session;
-    startBtn.disabled = true;
-    note.textContent = TUNER.starting;
+  const advance = () => {
+    advanceTimer = 0;
+    if (done.size === STRINGS.length) return finish();
+    for (let k = 1; k <= STRINGS.length; k++) {
+      const next = STRINGS[(target + k) % STRINGS.length];
+      if (!done.has(next)) return setTarget(next);
+    }
+  };
+
+  // ---- ketuk huruf nada ----
+
+  function tapString(i: StrIdx) {
+    const unlocking = engine.unlock(); // dalam ketukan, supaya iOS mengizinkan suara
+    const act = tapAction({ micBusy: listening || starting, canListen });
+    finished = false;
+    setTarget(i);
+    if (act.pauseMic) stopListening();
+    window.clearTimeout(resumeTimer);
+    resumeTimer = 0;
+    setNote(TUNER.playing);
     void (async () => {
       try {
         await unlocking;
       } catch {
-        // mic.start melaporkan kegagalannya sendiri
-      }
-      const result = await starting;
-      const cancelled = !result.ok && result.error === 'dibatalkan';
-      if (disposed) return;
-      if (cancelled || mine !== session || earOn || document.visibilityState === 'hidden') {
-        if (!cancelled) mic.stop();
-        startBtn.disabled = false;
-        if (note.textContent === TUNER.starting) note.textContent = '';
         return;
       }
-      startBtn.disabled = false;
-      if (!result.ok) {
-        note.textContent = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
-        earPanel.hidden = false;
-        return;
-      }
-      note.textContent = TUNER.listening;
-      startBtn.hidden = true;
-      listening = true;
-      lastFrameMs = 0;
-      model.setTarget(OPEN_STRING_HZ[target]);
-      raf = requestAnimationFrame(frame);
+      if (disposed || engine.micActive) return;
+      const when = engine.ctx.currentTime + 0.05;
+      ctx.getVoice().pluck(i, tuningFretOffset(tuning, i), when, 0.8);
+      view?.vibrate(i, 0, when);
+      voiceUsed = true;
+      if (act.resumeMic) resumeTimer = window.setTimeout(startListening, RESUME_MS);
+      else setNote(micProblem || TUNER.tapHelp);
     })();
   }
 
+  // ---- siklus hidup ----
+
   const offHidden = onPageHidden(() => {
-    session++;
-    stopEar();
-    if (listening) {
+    window.clearTimeout(resumeTimer);
+    resumeTimer = 0;
+    if (listening || starting) {
       stopListening();
-      startBtn.hidden = finished;
-      note.textContent = '';
       idleReading();
     }
   });
+  const onVisible = () => {
+    if (document.visibilityState === 'visible') startListening();
+  };
+  document.addEventListener('visibilitychange', onVisible);
 
-  renderStrings();
   idleReading();
+  setNote(TUNER.tapHelp);
+  startListening();
 
   void ctx.getView().then((v) => {
     if (disposed) return;
@@ -304,13 +295,16 @@ export const mount: ScreenMount = (root, ctx) => {
 
   return () => {
     disposed = true;
+    window.clearTimeout(resumeTimer);
+    main.removeEventListener('pointerdown', onPointer);
+    document.removeEventListener('visibilitychange', onVisible);
+    offHidden();
+    stopListening();
+    if (voiceUsed) ctx.getVoice().stopAll();
     if (view) {
       view.highlightString(null);
       view.showStringLabels(null);
       view.unmount();
     }
-    offHidden();
-    stopEar();
-    stopListening();
   };
 };

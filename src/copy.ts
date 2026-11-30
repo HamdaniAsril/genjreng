@@ -1,6 +1,6 @@
 import type { ChordName } from './music/chords';
 import type { TunerReading } from './mic/tuner';
-import { stringLabel, stringNo, type StrIdx } from './music/theory';
+import { stringNo, type StrIdx } from './music/theory';
 
 export const APP_NAME = 'Genjreng';
 export const TAGLINE = 'Your First Strum';
@@ -74,33 +74,37 @@ export const DEV_SOUND = {
 
 export const TUNER = {
   title: 'Setem Gitar',
-  intro: 'Ketuk huruf di samping pasak untuk memilih senar dan mendengar nadanya. Lalu petik senar itu terbuka (tanpa menekan fret).',
-  start: 'Mulai dengarkan',
+  backAria: 'Kembali',
+  tuningAria: 'Jenis setem',
+  tuningOption: (name: string, letters: readonly string[]) => `${name} (${letters.join(' ')})`,
   starting: 'Membuka mikrofon…',
-  listening: 'Mendengarkan…',
-  denied: 'Izin mikrofon ditolak. Kamu tetap bisa menyetem dengan telinga.',
-  unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa menyetem dengan telinga.',
-  allDone: 'Gitarmu sudah pas. Siap belajar chord!',
-  toChord: 'Belajar chord',
-  earLink: 'Setem dengan telinga',
-  earHelp: 'Petik senar yang sama, lalu putar pasaknya pelan-pelan sampai bunyinya sama dengan nada contoh.',
-  earPlay: 'Putar nada contoh',
-  earStop: 'Hentikan nada contoh',
+  tapHelp: 'Ketuk huruf untuk mendengar nadanya.',
+  tapToStart: 'Ketuk layar untuk mulai mendengarkan.',
+  playing: 'Dengarkan nadanya, lalu petik senarmu.',
+  denied: 'Izin mikrofon ditolak. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
+  unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
+  allDone: 'Gitarmu sudah pas!',
+  againHelp: 'Ketuk huruf untuk menyetem lagi.',
   needleAria: 'Jarum setem',
   /** Selisih dalam sen untuk gelembung bar setem: +12, −3, 0. */
   cents: (c: number) => {
     const n = Math.round(c);
     return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
   },
-  micNoTone: 'Selama mikrofon mendengarkan, nada contoh tidak dibunyikan.',
   loadingGuitar: 'Memuat gitar…',
 } as const;
 
-export function tunerHint(r: TunerReading, i: StrIdx): string {
+/** "Senar 6 (E, paling tebal)" dengan nama nada sesuai jenis setem. */
+export function stringWithNote(i: StrIdx, letter: string): string {
+  const extra = i === 0 ? ', paling tebal' : i === 5 ? ', paling tipis' : '';
+  return `Senar ${stringNo(i)} (${letter}${extra})`;
+}
+
+export function tunerHint(r: TunerReading, i: StrIdx, letter: string): string {
   if (r.tuned) return `Senar ${stringNo(i)} sudah pas.`;
   switch (r.state) {
     case 'menunggu':
-      return `Petik ${stringLabel(i)}.`;
+      return `Petik ${stringWithNote(i, letter)}.`;
     case 'pas':
       return 'Pas!';
     case 'rendah':
@@ -117,7 +121,8 @@ export function tunerHint(r: TunerReading, i: StrIdx): string {
 export const GUITAR_VIEW = {
   reset: 'Kembali ke awal',
   aria: (chord: ChordName | null) => (chord ? `Gitar, posisi jari kunci ${chord}` : 'Gitar'),
-  labelAria: (i: StrIdx, done: boolean) => `${stringLabel(i)}${done ? ', sudah pas' : ''}. Ketuk untuk mendengar nadanya.`,
+  labelAria: (i: StrIdx, letter: string, done: boolean) =>
+    `${stringWithNote(i, letter)}${done ? ', sudah pas' : ''}. Ketuk untuk mendengar nadanya.`,
 } as const;
 
 export const DEV_GUITAR = {

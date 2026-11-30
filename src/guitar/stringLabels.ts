@@ -23,7 +23,6 @@ export class StringLabelButtons {
       b.dataset.i = String(i);
       const dot = document.createElement('span');
       dot.className = 'str-label-dot';
-      dot.textContent = OPEN_STRING_LETTER[i];
       b.append(dot);
       b.addEventListener('click', () => this.opts?.onTap(i));
       return b;
@@ -70,10 +69,13 @@ export class StringLabelButtons {
     this.buttons.forEach((b, k) => {
       const i = k as StrIdx;
       const isDone = done.includes(i);
+      const letter = this.opts?.letters[i] ?? OPEN_STRING_LETTER[i];
+      const dot = b.firstElementChild!;
+      if (dot.textContent !== letter) dot.textContent = letter;
       b.classList.toggle('aktif', this.active === i);
       b.classList.toggle('selesai', isDone);
       b.setAttribute('aria-pressed', String(this.active === i));
-      b.setAttribute('aria-label', GUITAR_VIEW.labelAria(i, isDone));
+      b.setAttribute('aria-label', GUITAR_VIEW.labelAria(i, letter, isDone));
     });
   }
 }

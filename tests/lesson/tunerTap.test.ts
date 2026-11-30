@@ -1,14 +1,11 @@
 import { tapAction } from '../../src/lesson/tunerTap';
 
-test('idle: select and play once', () => {
-  expect(tapAction({ finished: false, earOn: false, micBusy: false })).toEqual({ select: true, play: true, micNote: false });
+test('mic listening: pause it for the tone, then listen again', () => {
+  expect(tapAction({ micBusy: true, canListen: true })).toEqual({ pauseMic: true, resumeMic: true });
 });
-test('mic listening or opening: select only, silent, explain why', () => {
-  expect(tapAction({ finished: false, earOn: false, micBusy: true })).toEqual({ select: true, play: false, micNote: true });
+test('mic idle but allowed (e.g. after all strings were done): play, then start listening', () => {
+  expect(tapAction({ micBusy: false, canListen: true })).toEqual({ pauseMic: false, resumeMic: true });
 });
-test('ear tone on: select only (the repeating tone already plays the new string)', () => {
-  expect(tapAction({ finished: false, earOn: true, micBusy: false })).toEqual({ select: true, play: false, micNote: false });
-});
-test('all strings done: still plays the tapped string, target no longer moves', () => {
-  expect(tapAction({ finished: true, earOn: false, micBusy: false })).toEqual({ select: false, play: true, micNote: false });
+test('mic denied or unavailable: just play the tone', () => {
+  expect(tapAction({ micBusy: false, canListen: false })).toEqual({ pauseMic: false, resumeMic: false });
 });

@@ -38,6 +38,11 @@ export class AudioEngine {
     return this.send!;
   }
 
+  /** AudioContext sudah dibuat dan berjalan (sudah dibuka lewat ketukan). */
+  get running(): boolean {
+    return this.context?.state === 'running';
+  }
+
   get micActive(): boolean {
     return this.mic;
   }

@@ -112,7 +112,7 @@ describe('view facade', () => {
     const t = setup();
     const v = await createViewManager(t.deps);
     v.mount(el);
-    const opts = { onTap: () => {}, done: [2] as StrIdx[] };
+    const opts = { onTap: () => {}, done: [2] as StrIdx[], letters: ['E', 'A', 'D', 'G', 'B', 'E'] };
     v.showStringLabels(opts);
     t.settings.set({ view: '2d' });
     expect(t.twos[0].log).toContain('labels:true');
@@ -123,7 +123,7 @@ describe('view facade', () => {
     const t = setup();
     const v = await createViewManager(t.deps);
     v.mount(el);
-    v.showStringLabels({ onTap: () => {}, done: [] });
+    v.showStringLabels({ onTap: () => {}, done: [], letters: [] });
     t.settings.set({ view: '2d' });
     v.showStringLabels(null);
     t.v3.log.length = 0;

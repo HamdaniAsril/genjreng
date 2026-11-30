@@ -1,3 +1,4 @@
+import { DEFAULT_TUNING, isTuningId, type TuningId } from '../music/tunings';
 import type { ChordName } from '../music/chords';
 
 export interface KV {
@@ -21,6 +22,8 @@ export interface Settings {
   tempo: number;
   exampleSound: boolean;
   silentHintSeen: boolean;
+  /** Jenis setem terakhir di layar setem. */
+  tuning: TuningId;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   tempo: 60,
   exampleSound: true,
   silentHintSeen: false,
+  tuning: DEFAULT_TUNING,
 };
 
 const PROGRESS_KEY = 'genjreng.v1.progress';
@@ -95,6 +99,7 @@ function sanitize(raw: unknown): Settings {
   if (typeof r.tempo === 'number' && Number.isFinite(r.tempo)) out.tempo = clampTempo(r.tempo);
   if (typeof r.exampleSound === 'boolean') out.exampleSound = r.exampleSound;
   if (typeof r.silentHintSeen === 'boolean') out.silentHintSeen = r.silentHintSeen;
+  if (isTuningId(r.tuning)) out.tuning = r.tuning;
   return out;
 }
 

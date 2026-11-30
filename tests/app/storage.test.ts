@@ -22,3 +22,11 @@ test('subscribe notifies and unsubscribes', () => {
   expect(seen).toEqual([true]);
 });
 test('settings persist across instances', () => { const kv = memKV(); new SettingsStore(kv).set({ view: '2d' }); expect(new SettingsStore(kv).get().view).toBe('2d'); });
+test('tuning: defaults to standar, keeps a valid id, rejects unknown ones', () => {
+  const kv = memKV();
+  expect(new SettingsStore(kv).get().tuning).toBe('standar');
+  new SettingsStore(kv).set({ tuning: 'dropD' });
+  expect(new SettingsStore(kv).get().tuning).toBe('dropD');
+  kv.setItem('genjreng.v1.settings', JSON.stringify({ tuning: 'openX' }));
+  expect(new SettingsStore(kv).get().tuning).toBe('standar');
+});

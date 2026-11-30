@@ -139,8 +139,8 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
 }
 
 const ARROW_SVG: Record<'D' | 'U', string> = {
-  D: '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 4V90M2 78L10 94L18 78" fill="none" stroke="#b5532a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-  U: '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 96V10M2 22L10 6L18 22" fill="none" stroke="#b5532a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  D: '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 4V90M2 78L10 94L18 78" fill="none" stroke="#e8590c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  U: '<svg viewBox="0 0 20 100" aria-hidden="true"><path d="M10 96V10M2 22L10 6L18 22" fill="none" stroke="#e8590c" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 const VIB_MS = 800;
 const ARROW_MS = 500;

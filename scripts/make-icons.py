@@ -6,7 +6,7 @@ import os
 import struct
 import zlib
 
-ACCENT = (0xB5, 0x53, 0x2A)  # --accent di src/app/styles.css
+ACCENT = (0xE8, 0x59, 0x0C)  # --accent di src/app/styles.css
 WHITE = (255, 255, 255)
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'icons')
 
