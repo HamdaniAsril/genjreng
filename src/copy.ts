@@ -6,9 +6,9 @@ export const APP_NAME = 'Genjreng';
 export const TAGLINE = 'Your First Strum';
 
 export const HOME = {
-  setem: '🎵 1. Setem Gitar',
-  chord: '✋ 2. Belajar Chord',
-  genjreng: '🎸 3. Belajar Genjreng',
+  setem: 'Setem Gitar',
+  chord: 'Belajar Chord',
+  genjreng: 'Belajar Genjreng',
   settingsLabel: 'Pengaturan',
 } as const;
 

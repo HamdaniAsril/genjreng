@@ -1,21 +1,16 @@
 import { COMMON } from '../copy';
+import { iconSvg, type IconName } from './icons';
 
 // Kepala halaman bersama (docs/design/aturan-desain.md §7): tombol kembali berupa ikon di kiri, judul rata kiri
 // di sampingnya dengan baris kecil opsional tepat di bawah judul, dan kontrol opsional di kanan. Sejajar tengah.
 
-const ICONS = {
-  back: '<path d="M15 5l-7 7 7 7"/>',
-  prev: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
-  next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
-} as const;
-
 /** Tombol ikon 48 px (ikon garis, warna mengikuti teks). */
-export function iconButton(icon: keyof typeof ICONS, ariaLabel: string, onTap: () => void): HTMLButtonElement {
+export function iconButton(icon: IconName, ariaLabel: string, onTap: () => void): HTMLButtonElement {
   const b = document.createElement('button');
   b.type = 'button';
   b.className = 'icon-only';
   b.setAttribute('aria-label', ariaLabel);
-  b.innerHTML = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ICONS[icon]}</svg>`;
+  b.innerHTML = iconSvg(icon);
   b.addEventListener('click', onTap);
   return b;
 }

@@ -79,6 +79,8 @@ Aturan kontras (dicek tes):
 ## 7. Pola komponen
 
 - **Kepala halaman** (`src/ui/pageHead.ts`, semua layar kecuali layar utama): tombol kembali berupa ikon (48 px) · judul `md` rata kiri + baris kecil opsional di bawahnya (pilihan setem, "1 dari 4") · kontrol opsional di kanan (sakelar Auto, kunci sebelumnya/berikutnya). Sejajar tengah. **Tidak ada tombol "Kembali" di bawah halaman.**
+- **Layar utama** (`src/screens/home.ts`): nama aplikasi `3xl` + tagline `base light` di kiri, tombol pengaturan (ikon) di kanan, lalu tiga baris menu: isi `surface`, ikon oranye dalam lingkaran `accentSoft`, nama menu `md semibold`, panah › `inkMuted`. Tanpa emoji, tanpa nomor, tanpa rincian isi.
+- **Ikon** (`src/ui/icons.ts`): ikon garis 24×24 buatan sendiri, garis bulat, warna `currentColor`. Tidak memakai emoji sebagai ikon dan tidak mengunduh pustaka ikon.
 - **Tombol nada** (setem): lingkaran. `surface` = belum · isi `accent` = sedang disetem · cincin `ok` = sudah pas.
 - **Popup** (`.toast`): gelap (`ink`) dengan teks `onDark`, muncul **di atas layar**, hilang sendiri ±8 detik, bisa ditutup ×. Untuk pemberitahuan, bukan untuk pilihan.
 - **Panggung setem**: grid `grid`, garis target `accent` (jadi `ok` saat pas), gelembung selisih `accentInk` (jadi `ok` + ✓ saat pas), ♭/♯ redup `inkMuted` dan menyala `accent` di sisi nada.
