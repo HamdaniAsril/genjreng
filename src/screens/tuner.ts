@@ -90,10 +90,19 @@ export const mount: ScreenMount = (root, ctx) => {
     select.append(o);
   }
   select.value = tuning.id;
-  select.addEventListener('change', () => changeTuning(select.value as TuningId));
+  // Teks yang terlihat + panah kecil tepat di sampingnya; <select> asli transparan di atasnya untuk dipilih.
+  // (Lebar <select> asli selalu selebar pilihan terpanjang, sehingga panahnya jauh dari teks.)
+  const pickText = el('span', 'tuning-text', tuning.name);
+  pickText.setAttribute('aria-hidden', 'true');
+  const pick = el('label', 'tuning-pick');
+  pick.append(pickText, select);
+  select.addEventListener('change', () => {
+    changeTuning(select.value as TuningId);
+    pickText.textContent = tuning.name;
+  });
   // Judul rata kiri di samping tombol kembali, pilihan jenis setem tepat di bawahnya.
   const titles = el('div', 'page-titles');
-  titles.append(el('h1', '', TUNER.title), select);
+  titles.append(el('h1', '', TUNER.title), pick);
   head.append(back, titles, autoBtn);
 
   // Panggung setem (grid, ♭/♯, gelembung, jejak nada, lingkaran nada target) — lihat ui/tunerStage.

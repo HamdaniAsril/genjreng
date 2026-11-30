@@ -97,8 +97,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 
 /* Kepala halaman: tombol kembali (ikon) di kiri, judul di tengah. */
 .page-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 4px; margin-left: -12px; }
-.page-head .page-back { align-self: start; }
-.page-titles { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding-top: 8px; }
+.page-titles { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
 /* Sakelar Auto di kanan kepala halaman. */
 .auto-switch {
   justify-self: end; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 2px; border: 0; background: none;
@@ -116,13 +115,12 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 @media (prefers-reduced-motion: reduce) { .auto-switch-track, .auto-switch-track::after { transition: none; } }
 /* Layar sempit (≤ 360 px): judul dan sakelar dirapatkan supaya tidak bertabrakan. */
 @media (max-width: 360px) {
-  .page-head h1 { font-size: 1.25rem; }
   .auto-switch { gap: 6px; font-size: 0.75rem; }
   .auto-switch-track { width: 40px; height: 24px; }
   .auto-switch-track::after { width: 18px; height: 18px; }
   .auto-switch.on .auto-switch-track::after { transform: translateX(16px); }
 }
-.page-head h1 { margin: 0; text-align: left; font-size: 1.5rem; line-height: 1.2; }
+.page-head h1 { margin: 0; text-align: left; font-size: 1.125rem; line-height: 1.25; }
 .page-back {
   display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; padding: 0;
   border: 0; border-radius: 12px; background: none; color: var(--fg); cursor: pointer;
@@ -133,15 +131,15 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 /* Layar setem: tepat satu layar, tanpa gulir. Gambar gitar mengisi sisa tinggi. */
 /* Tanpa jarak bawah: gambar gitar sampai ke tepi bawah layar. */
 .screen.tuner { height: calc(100vh - var(--pad-top)); height: calc(100dvh - var(--pad-top)); gap: 8px; overflow: hidden; }
-.tuning-select {
-  /* Tanpa kartu: teks tipis rata kiri tepat di bawah judul, panah kecil di kanan teks. */
-  -webkit-appearance: none; appearance: none; max-width: 100%; min-height: 36px; margin: -2px 0 0; padding: 2px 22px 2px 0;
-  border: 0; border-radius: 6px; background-color: transparent; color: var(--muted);
-  font: 300 1.0625rem/1.2 system-ui, -apple-system, sans-serif; text-align: left; cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%236b6b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: right 0 center; background-size: 16px;
+.tuning-pick { position: relative; display: inline-flex; align-items: center; gap: 4px; min-height: 28px; border-radius: 6px; color: var(--muted); cursor: pointer; }
+.tuning-text {
+  font: 300 0.9375rem/1.2 system-ui, -apple-system, sans-serif; white-space: nowrap;
+  padding-right: 18px; /* panah kecil tepat di samping teks */
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%236b6b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right center / 14px;
 }
-.tuning-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+/* <select> asli menutupi teks tapi tidak terlihat; font 16 px supaya iOS tidak memperbesar halaman saat dipilih. */
+.tuning-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; cursor: pointer; }
+.tuning-pick:has(.tuning-select:focus-visible) { outline: 3px solid var(--accent); outline-offset: 2px; }
 .toast {
   position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 20; transform: translateX(-50%);
   width: min(calc(100% - 32px), 448px); display: flex; align-items: center; gap: 4px; padding: 8px 4px 8px 14px;
