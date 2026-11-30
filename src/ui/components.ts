@@ -1,3 +1,5 @@
+import { COMMON } from '../copy';
+
 export function bigButton(
   label: string,
   onTap: () => void,
@@ -20,7 +22,7 @@ export function banner(text: string, onClose: () => void): HTMLElement {
   const close = document.createElement('button');
   close.type = 'button';
   close.className = 'banner-close';
-  close.setAttribute('aria-label', 'Tutup');
+  close.setAttribute('aria-label', COMMON.close);
   close.textContent = '×';
   close.addEventListener('click', onClose);
   el.append(p, close);

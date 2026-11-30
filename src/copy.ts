@@ -20,6 +20,7 @@ export const HOME = {
 
 export const COMMON = {
   back: 'Kembali',
+  close: 'Tutup',
   done: '✓',
   notDone: '○',
 } as const;
