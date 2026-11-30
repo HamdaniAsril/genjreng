@@ -17,6 +17,11 @@ const KEEP_GAP_RATIO = 0.75;
  * bukan senar lain. Satu oktaf di bawah tidak dicurigai: Drop D dan DADGAD punya senar 6 tepat satu oktaf di bawah senar 4.
  */
 const OCTAVE_TOLERANCE_CENTS = 100;
+/**
+ * Kalau memang ada senar tepat satu oktaf di atas target (D2→D3 di Drop D, A2→A3 di DADGAD), pindah tetap boleh,
+ * tapi harus terdengar jauh lebih lama (±1 detik) supaya salah baca oktaf sesaat tidak memindahkan target.
+ */
+export const AUTO_OCTAVE_FRAME_FACTOR = 3;
 
 const centsBetween = (hz: number, ref: number) => 1200 * Math.log2(hz / ref);
 
@@ -70,21 +75,19 @@ export class AutoStringPicker {
       this.reset();
       return { switchTo: null, fits: true };
     }
-    if (Math.abs(toCurrent - 1200) <= OCTAVE_TOLERANCE_CENTS) {
-      this.reset();
-      return { switchTo: null, fits: false };
-    }
+    const octaveUp = Math.abs(toCurrent - 1200) <= OCTAVE_TOLERANCE_CENTS;
     const best = nearestString(hz, targetsHz);
     if (best.i === current || Math.abs(best.cents) > switchLimit(best.i, targetsHz)) {
       this.reset();
       return { switchTo: null, fits: false };
     }
+    const needed = octaveUp ? this.frames * AUTO_OCTAVE_FRAME_FACTOR : this.frames;
     if (best.i === this.cand) this.count++;
     else {
       this.cand = best.i;
       this.count = 1;
     }
-    if (this.count < this.frames) return { switchTo: null, fits: false };
+    if (this.count < needed) return { switchTo: null, fits: false };
     this.reset();
     return { switchTo: best.i, fits: true };
   }

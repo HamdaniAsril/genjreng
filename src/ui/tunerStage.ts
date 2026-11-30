@@ -61,6 +61,8 @@ export class TunerStage {
     this.g = this.canvas.getContext('2d');
     this.resize = new ResizeObserver(() => this.onResize());
     this.resize.observe(this.track);
+    // Media query (layar pendek) bisa menggeser gelembung tanpa mengubah ukuran jalur.
+    window.addEventListener('resize', this.onResize);
   }
 
   setHint(text: string): void {
@@ -101,9 +103,10 @@ export class TunerStage {
 
   dispose(): void {
     this.resize.disconnect();
+    window.removeEventListener('resize', this.onResize);
   }
 
-  private onResize(): void {
+  private readonly onResize = (): void => {
     const w = this.track.clientWidth;
     const h = this.track.clientHeight;
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -113,7 +116,7 @@ export class TunerStage {
     this.canvas.width = Math.round(w * dpr);
     this.canvas.height = Math.round(h * dpr);
     this.draw();
-  }
+  };
 
   /** Jejak: sampel terbaru di tinggi gelembung, makin tua makin ke bawah dan makin pudar, berhenti di lingkaran nada. */
   private draw(): void {

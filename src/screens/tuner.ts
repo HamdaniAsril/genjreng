@@ -61,6 +61,7 @@ export const mount: ScreenMount = (root, ctx) => {
   const picker = new AutoStringPicker();
   const targetsHz = () => STRINGS.map((i) => tuningHz(tuning, i));
   let unfit = 0; // frame jelas berturut-turut yang tidak cocok dengan senar mana pun (mode Auto)
+  let quiet = 0; // frame tanpa nada jelas berturut-turut: setelah hening, saran 'ketuk huruf' hilang
   let toneUntil = 0; // performance.now() sampai nada contoh selesai: mic jangan dinyalakan dulu
   const buf = new Float32Array(4096);
 
@@ -206,6 +207,8 @@ export const mount: ScreenMount = (root, ctx) => {
     mic.readTimeDomain(buf);
     const p = detectPitch(buf, mic.sampleRate);
     const clear = isClearPitch(p);
+    quiet = clear ? 0 : quiet + 1;
+    if (quiet >= AUTO_UNSURE_FRAMES) unfit = 0;
     let heard = p;
     if (auto) {
       if (advanceTimer) picker.reset();

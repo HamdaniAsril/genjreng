@@ -1,4 +1,4 @@
-import { AUTO_STABLE_FRAMES, AutoStringPicker, nearestString, neighbourGap } from '../../src/lesson/autoString';
+import { AUTO_OCTAVE_FRAME_FACTOR, AUTO_STABLE_FRAMES, AutoStringPicker, nearestString, neighbourGap } from '../../src/lesson/autoString';
 import { tuningById, tuningHz, type TuningId } from '../../src/music/tunings';
 
 const hzOf = (id: TuningId) => ([0, 1, 2, 3, 4, 5] as const).map((i) => tuningHz(tuningById(id), i));
@@ -43,8 +43,18 @@ test('octave-up misreads never move the target to another string', () => {
   expect(feed(p, T[0] * 2, 0, T, 40)).toEqual({ switchTo: null, fits: false }); // E2 terbaca E3
   expect(feed(p, T[1] * 2, 1, T, 40)).toEqual({ switchTo: null, fits: false }); // A2 terbaca A3
   expect(feed(p, T[2] * 2, 2, T, 40)).toEqual({ switchTo: null, fits: false }); // D3 terbaca D4
+});
+
+test('a real string one octave above the target is reachable, but only after a much longer run', () => {
   const dadgad = hzOf('dadgad');
-  expect(feed(p, dadgad[1] * 2, 1, dadgad, 40)).toEqual({ switchTo: null, fits: false }); // A2→A3 = senar 2 DADGAD
+  const p = new AutoStringPicker();
+  // A2 (senar 5) → A3 (senar 2): sesaat (mis. salah baca oktaf) tidak memindahkan target.
+  expect(feed(p, dadgad[4], 1, dadgad, AUTO_STABLE_FRAMES * 2)).toEqual({ switchTo: null, fits: false });
+  p.reset();
+  expect(feed(p, dadgad[4], 1, dadgad, AUTO_STABLE_FRAMES * AUTO_OCTAVE_FRAME_FACTOR).switchTo).toBe(4);
+  // Drop D: mulai di senar 6 (D2), petik senar 4 (D3).
+  const d = hzOf('dropD');
+  expect(feed(new AutoStringPicker(), d[2], 0, d, AUTO_STABLE_FRAMES * AUTO_OCTAVE_FRAME_FACTOR).switchTo).toBe(2);
 });
 
 test('near a boundary there is no flapping: in-between pitches neither switch nor get judged', () => {
