@@ -122,3 +122,9 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
   .d2 .str.vib { animation: none; stroke: #ff7a1a; }
   .d2-arrow.go[data-dir] { animation: d2-arrow-flash 0.5s linear; }
 }
+
+.intro-body { font-size: 1.25rem; line-height: 1.5; margin: 0; }
+.lesson-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lesson-header h1 { flex: 1; text-align: center; }
+.check-row { display: flex; align-items: center; gap: 12px; min-height: 56px; font-size: 1.125rem; cursor: pointer; }
+.check-row input { width: 32px; height: 32px; margin: 8px; flex: none; accent-color: var(--accent); }

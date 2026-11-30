@@ -121,3 +121,45 @@ export const DEV_GUITAR = {
   strumUp: 'Genjreng ↑',
   leftHanded: 'Mode kidal',
 } as const;
+
+export const CHORD_INTRO = {
+  next: 'Lanjut',
+  finish: 'Mulai belajar chord',
+  progress: (n: number, total: number) => `${n} dari ${total}`,
+  cards: [
+    {
+      title: 'Kenalan dengan gitar',
+      body: 'Bagian yang kamu pegang di kiri disebut leher. Di atasnya ada pasak, tempat memutar senar. Lubang besar di badan gitar tempat tangan kananmu memetik.',
+    },
+    {
+      title: 'Cara memegang',
+      body: 'Duduk tegak, badan gitar bertumpu di paha. Leher gitar mengarah sedikit ke atas. Tangan kiri menekan senar, tangan kanan memetik.',
+    },
+    {
+      title: 'Nomor jari',
+      body: 'Jari tangan yang menekan diberi nomor: 1 = telunjuk, 2 = tengah, 3 = manis, 4 = kelingking. Ibu jari tidak dihitung. Nomor ini muncul di bulatan pada gambar gitar.',
+    },
+    {
+      title: 'Jari sakit itu wajar',
+      body: 'Di awal, ujung jarimu akan terasa sakit. Itu hal biasa bagi semua pemula. Berlatih sebentar saja tiap hari, biasanya sakitnya hilang setelah dua minggu.',
+    },
+  ],
+} as const;
+
+export const CHORD_LIST = {
+  title: 'Belajar Chord',
+  intro: 'Mulai dari Em, lalu lanjut satu per satu.',
+  introAgain: 'Lihat pengantar lagi',
+  itemAria: (name: ChordName, done: boolean) => `Kunci ${name}, ${done ? 'sudah bisa' : 'belum bisa'}`,
+} as const;
+
+export const CHORD_LESSON = {
+  title: (name: ChordName) => `Kunci ${name}`,
+  prev: 'Kunci sebelumnya',
+  next: 'Kunci berikutnya',
+  legend: 'Angka = jari: 1 telunjuk, 2 tengah, 3 manis, 4 kelingking. ✕ jangan dipetik, ○ dipetik tanpa ditekan.',
+  listen: 'Dengarkan',
+  canDo: 'Saya sudah bisa',
+  introAgain: 'Lihat pengantar lagi',
+  allChords: 'Semua kunci',
+} as const;
