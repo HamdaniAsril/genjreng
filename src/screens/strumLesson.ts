@@ -147,7 +147,7 @@ export const strumLessonScreen = (mode: StrumMode): ScreenMount => (root, ctx, p
   main.append(
     h1, chordName, nextLabel, holder, grid,
     ...(mode === 'pola' ? [chordRow] : mode === 'pindah' ? [pairRow, patternRow] : [patternRow]), tempoRow, exampleBtn, startBtn,
-    bigButton(COMMON.back, () => ctx.navigate('#/')),
+    bigButton(COMMON.back, () => ctx.navigate('#/genjreng')),
   );
   document.body.append(flash.el, countIn.el);
   root.replaceChildren(main);

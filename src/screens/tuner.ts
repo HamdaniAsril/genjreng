@@ -4,6 +4,7 @@ import { COMMON, TUNER, tunerHint } from '../copy';
 import type { GuitarView } from '../guitar/view';
 import { detectPitch } from '../mic/yin';
 import { TunerModel } from '../mic/tuner';
+import { tapAction } from '../lesson/tunerTap';
 import { OPEN_STRING_HZ, type StrIdx } from '../music/theory';
 import { bigButton } from '../ui/components';
 
@@ -40,6 +41,8 @@ export const mount: ScreenMount = (root, ctx) => {
   const main = el('main', 'screen tuner');
   const h1 = el('h1', '', TUNER.title);
   const holder = el('div', 'tuner-guitar');
+  const loading = el('div', 'tuner-guitar-loading', TUNER.loadingGuitar);
+  holder.append(loading);
   const intro = el('p', '', TUNER.intro);
 
   const needleTrack = el('div', 'needle-track');
@@ -107,19 +110,23 @@ export const mount: ScreenMount = (root, ctx) => {
     if (earOn) restartEar();
   }
 
-  /** Ketukan huruf nada di gambar: pilih senar itu dan bunyikan nadanya sekali. */
+  const micBusy = () => listening || startBtn.disabled || engine.micActive;
+
+  /** Ketukan huruf nada di gambar: pilih senar itu dan bunyikan nadanya sekali (lihat tapAction). */
   function tapString(i: StrIdx) {
     const unlocking = engine.unlock(); // dalam ketukan, supaya iOS mengizinkan suara
-    selectString(i);
-    if (earOn) return; // nada contoh berulang sudah berbunyi dari selectString
+    const act = tapAction({ finished, earOn, micBusy: micBusy() });
+    if (act.select) selectString(i);
+    else view?.highlightString(i, 'aktif'); // setelah selesai: sorot senar yang dibunyikan
+    if (act.micNote) note.textContent = TUNER.micNoTone;
+    if (!act.play) return;
     void (async () => {
       try {
         await unlocking;
       } catch {
         return;
       }
-      // Saat mikrofon mendengarkan (atau sedang dibuka) aplikasi tidak bersuara.
-      if (disposed || listening || startBtn.disabled || engine.micActive) return;
+      if (disposed || micBusy()) return;
       const when = engine.ctx.currentTime + 0.05;
       ctx.getVoice().pluck(i, 0, when, 0.8);
       view?.vibrate(i, 0, when);
@@ -270,6 +277,7 @@ export const mount: ScreenMount = (root, ctx) => {
     if (disposed) return;
     view = v;
     v.setPreset('hole');
+    loading.remove();
     v.mount(holder);
     v.showChord(null);
     renderStrings();

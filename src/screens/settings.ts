@@ -53,7 +53,12 @@ export const mount: ScreenMount = (root, ctx) => {
   render(ctx.settings.get());
   const off = ctx.settings.subscribe(render);
 
-  main.append(h1, leftLabel, leftBtn, viewLabel, group, bigButton(COMMON.back, () => ctx.navigate('#/')));
+  const about = document.createElement('button');
+  about.type = 'button';
+  about.className = 'link-btn';
+  about.textContent = SETTINGS.aboutLink;
+  about.addEventListener('click', () => ctx.navigate('#/tentang'));
+  main.append(h1, leftLabel, leftBtn, viewLabel, group, about, bigButton(COMMON.back, () => ctx.navigate('#/')));
   root.replaceChildren(main);
   return off;
 };

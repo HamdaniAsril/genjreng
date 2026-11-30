@@ -8,16 +8,19 @@ export const TAGLINE = 'Your First Strum';
 export const HOME = {
   setem: '🎵 1. Setem Gitar',
   chord: '✋ 2. Belajar Chord',
-  genjreng: '🎸 3. Belajar Genjrengan',
+  genjreng: '🎸 3. Belajar Genjreng',
   settingsLabel: 'Pengaturan',
-  aboutLink: 'Tentang',
-  chordAria: (name: ChordName, done: boolean) => `Chord ${name}, ${done ? 'sudah' : 'belum'} dipelajari`,
+} as const;
+
+export const STRUM_LIST = {
+  title: 'Belajar Genjreng',
   items: {
     turun: 'Ketukan turun',
     pola: 'Pola turun-naik',
     pindah: 'Pindah kunci',
     rangkaian: 'Rangkaian G–D–Em–C',
   },
+  itemAria: (label: string, done: boolean) => `${label}, ${done ? 'sudah selesai' : 'belum selesai'}`,
 } as const;
 
 export const COMMON = {
@@ -40,6 +43,7 @@ export const SETTINGS = {
   view: 'Tampilan gitar',
   viewOptions: { otomatis: 'Otomatis', '3d': '3D', '2d': '2D' },
   autoFellBack: 'Otomatis (sekarang 2D)',
+  aboutLink: 'Tentang Genjreng',
 } as const;
 
 export const ABOUT = {
@@ -83,6 +87,8 @@ export const TUNER = {
   earPlay: 'Putar nada contoh',
   earStop: 'Hentikan nada contoh',
   needleAria: 'Jarum setem',
+  micNoTone: 'Selama mikrofon mendengarkan, nada contoh tidak dibunyikan.',
+  loadingGuitar: 'Memuat gitar…',
 } as const;
 
 export function tunerHint(r: TunerReading, i: StrIdx): string {

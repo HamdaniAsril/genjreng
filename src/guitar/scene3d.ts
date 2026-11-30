@@ -139,6 +139,8 @@ class Scene3DView implements GuitarView {
   private highlight: { i: StrIdx; tone: 'aktif' | 'masalah' } | null = null;
   private cam: CamParams;
   private dotSize = 0.9 * this.spacing;
+  /** Ukuran wadah dari onResize (dibaca di sini, bukan tiap frame, supaya tidak memaksa tata letak). */
+  private size = { w: 0, h: 0 };
 
   private mounted = false;
   private raf = 0;
@@ -421,8 +423,7 @@ class Scene3DView implements GuitarView {
 
   /** Menaruh tombol nama nada di titik senar di atas lubang suara, sesuai posisi kamera saat ini. */
   private placeLabels(): void {
-    const w = this.wrap.clientWidth;
-    const h = this.wrap.clientHeight;
+    const { w, h } = this.size;
     const pts = ([0, 1, 2, 3, 4, 5] as const).map((i) => {
       const p = this.display(holeLabelPoint(C, i)).project(this.camera);
       return { x: ((p.x + 1) / 2) * w, y: ((1 - p.y) / 2) * h };
@@ -525,6 +526,7 @@ class Scene3DView implements GuitarView {
     const w = this.wrap.clientWidth;
     const h = this.wrap.clientHeight;
     if (!w || !h) return;
+    this.size = { w, h };
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     const neck = presetFrame(C, 'neck', this.leftHanded);

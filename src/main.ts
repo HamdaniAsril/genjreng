@@ -90,6 +90,7 @@ const routes: Route[] = [
   { pattern: '#/chord', load: () => import('./screens/chordList') },
   { pattern: '#/chord/pengantar', load: () => import('./screens/chordIntro') },
   { pattern: '#/chord/:name', load: () => import('./screens/chordLesson') },
+  { pattern: '#/genjreng', load: () => import('./screens/strumList') },
   { pattern: '#/genjreng/pola/:pattern', load: () => import('./screens/strumLesson') },
   { pattern: '#/genjreng/pindah', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.strumLessonScreen('pindah') })) },
   { pattern: '#/genjreng/rangkaian', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.strumLessonScreen('rangkaian') })) },

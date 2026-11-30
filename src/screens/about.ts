@@ -30,7 +30,7 @@ export const mount: ScreenMount = (root, ctx) => {
     credit(ABOUT.creditSound, ABOUT.soundSourceUrl),
     credit(ABOUT.creditModel, ABOUT.modelSourceUrl),
     privacy,
-    bigButton(COMMON.back, () => ctx.navigate('#/')),
+    bigButton(COMMON.back, () => ctx.navigate('#/pengaturan')),
   );
   root.replaceChildren(main);
   return () => {};

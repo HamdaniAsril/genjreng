@@ -17,7 +17,10 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
   - setem dan cek kunci dengan gitar sungguhan, termasuk saat ada orang bicara;
   - layar latihan dan wake lock;
   - mode pesawat setelah situs dibuka dua kali.
-- Definisi berhasil, layar utama, pengantar, dan rangkaian G–D–Em–C masih usulan. User menilainya setelah mencoba.
+- Keputusan user 2026-11-30:
+  - Layar utama hanya tiga menu (Setem Gitar, Belajar Chord, Belajar Genjreng) tanpa rincian isi. Daftar latihan genjreng ada di `#/genjreng`. Tautan Tentang ada di Pengaturan.
+  - Layar setem hanya menampilkan lubang suara. Huruf nada di tengah tiap senar bisa diketuk untuk memilih senar dan membunyikan nadanya, tanpa tombol senar terpisah.
+- Definisi berhasil, pengantar, dan rangkaian G–D–Em–C masih usulan. User menilainya setelah mencoba.
 - Rute uji (tidak ditautkan): `#/uji-suara` dan `#/uji-gitar`.
 - Lisensi kode belum dipilih.
 

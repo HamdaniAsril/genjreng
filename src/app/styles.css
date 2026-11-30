@@ -62,10 +62,10 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .icon-btn { width: 48px; padding: 0; font-size: 1.5rem; }
 .section { display: flex; flex-direction: column; gap: 8px; }
 .section-btn { text-align: left; }
+.home-menu { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.home-menu .section-btn { min-height: 72px; font-size: 1.25rem; }
 .section-title { margin: 0; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip { min-width: 56px; padding: 8px 12px; }
-.chip-done, .item-done { background: #dfe9d3; }
+.item-done { background: #dfe9d3; }
 .item-list { display: flex; flex-direction: column; gap: 8px; }
 .list-item { text-align: left; }
 .link-btn { align-self: flex-start; min-height: 48px; padding: 0 4px; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
@@ -79,6 +79,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .shell-banner { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 10; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); }
 
 .tuner-guitar { min-height: 0; }
+.tuner-guitar-loading { aspect-ratio: 3 / 2; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: var(--surface); color: var(--muted); }
 .tuner-guitar .guitar-view, .diagram2d.hole { aspect-ratio: 3 / 2; }
 .needle-track { position: relative; height: 48px; border-radius: 12px; background: var(--surface); }
 .needle-mid { position: absolute; left: 50%; top: 8px; bottom: 8px; width: 2px; background: var(--muted); }
@@ -102,7 +103,7 @@ h2 { font-size: 1.125rem; margin: 0 0 8px; }
 .diagram2d .d2-host, .diagram2d .d2 { display: block; width: 100%; height: 100%; }
 
 /* Tombol nama nada di atas lubang suara. Bidang ketuk selebar 112 px setinggi jarak antarsenar; bulatan di tengahnya. */
-.str-labels { position: absolute; inset: 0; pointer-events: none; }
+.str-labels { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
 .str-labels[hidden] { display: none; }
 .str-label {
   position: absolute; transform: translate(-50%, -50%); width: 112px; height: var(--lbl-h, 36px); min-height: 28px;
