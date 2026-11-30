@@ -53,6 +53,11 @@ export class StringLabelButtons {
     s.top = `${y}px`;
   }
 
+  /** Ukuran tombol dalam piksel (jarak baris pasak di layar); CSS membatasinya paling besar 56 px. */
+  setSize(px: number): void {
+    this.el.style.setProperty('--lbl-size', `${Math.max(36, px)}px`);
+  }
+
   /** Sama seperti place, dalam persen ukuran wadah. */
   placePct(i: StrIdx, xPct: number, yPct: number): void {
     const s = this.buttons[i].style;

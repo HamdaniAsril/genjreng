@@ -69,6 +69,16 @@ test('label buttons: strings 6-4 in the left column, 3-1 on the right, level wit
   const posts = [...s.matchAll(/class="post" cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => Number(m[2]));
   expect(posts.map((y) => ((y - HEAD_TOP) / (300 - HEAD_TOP)) * 100).sort()).toEqual(p.map((q) => q.y).sort());
 });
+test.each([false, true])('label buttons (kidal=%s): each one on the same side and at the same height as its own post', (lh) => {
+  const s = renderDiagramSvg(null, { leftHanded: lh, labels: true });
+  const posts = [...s.matchAll(/class="post" cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+  expect(posts).toHaveLength(6);
+  posts.forEach((p, i) => {
+    const l = headLabelPct(i as 0 | 1 | 2 | 3 | 4 | 5, lh);
+    expect(l.x < 50).toBe(p.x < 150);
+    expect(l.y).toBeCloseTo(((p.y - HEAD_TOP) / (300 - HEAD_TOP)) * 100, 9);
+  });
+});
 test('label buttons: left-handed mirrors the columns', () => {
   expect(headLabelPct(0, true).x).toBeGreaterThan(50);
   expect(headLabelPct(5, true).x).toBeLessThan(50);

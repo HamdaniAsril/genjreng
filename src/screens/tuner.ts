@@ -84,7 +84,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const back = bigButton(COMMON.back, () => ctx.navigate('#/'));
 
-  main.append(h1, needleTrack, hint, holder, startBtn, chordBtn, note, intro, earLink, earPanel, back);
+  main.append(h1, needleTrack, hint, note, holder, startBtn, chordBtn, intro, earLink, earPanel, back);
   root.replaceChildren(main);
 
   const renderStrings = () => {
@@ -100,7 +100,13 @@ export const mount: ScreenMount = (root, ctx) => {
     needle.classList.toggle('meter-off', r.needle === null);
     needle.classList.toggle('meter-ok', r.state === 'pas');
     const text = r.cents === null ? OPEN_STRING_LETTER[target] : TUNER.cents(r.cents);
-    if (bubble.textContent !== text) bubble.textContent = text;
+    if (bubble.textContent !== text) {
+      bubble.textContent = text;
+      needleTrack.setAttribute('aria-label', r.cents === null ? TUNER.needleAria : `${TUNER.needleAria}: ${text} sen`);
+    }
+    // Di ujung bar, gelembung digeser ke dalam supaya tidak keluar layar.
+    const edge = r.needle === null ? 0 : r.needle >= METER_RANGE * 0.8 ? 1 : r.needle <= -METER_RANGE * 0.8 ? -1 : 0;
+    bubble.style.setProperty('--bubble-shift', edge === 1 ? 'calc(-100% + 12px)' : edge === -1 ? '-12px' : '-50%');
     setHint(tunerHint(r, target));
   };
 

@@ -238,6 +238,8 @@ class Scene3DView implements GuitarView {
     if (p === this.preset) return;
     const flipped = presetFlip(p, this.leftHanded) !== this.flip;
     this.preset = p;
+    // Kepala gitar tidak diputar: geser jari di atasnya menggulir halaman.
+    this.renderer.domElement.style.touchAction = p === 'head' ? 'pan-y' : '';
     if (flipped || p === 'head') {
       // Kepala gitar dilihat tanpa cermin dan dari arah lain: pindah langsung, tanpa animasi.
       this.applyOrientation();
@@ -459,12 +461,15 @@ class Scene3DView implements GuitarView {
   /** Menaruh tombol nama nada sejajar tiang pasaknya: di kolom kiri atau kanan, sesuai sisi pasak di layar. */
   private placeLabels(): void {
     const { w, h } = this.size;
+    const ys: number[] = [];
     C.posts.forEach((post, i) => {
       const p = this.display(post).project(this.camera);
       const x = ((p.x + 1) / 2) * w;
       const y = ((1 - p.y) / 2) * h;
+      ys.push(y);
       this.labelBtns.place(i as StrIdx, x < w / 2 ? LABEL_INSET_PX : w - LABEL_INSET_PX, y);
     });
+    this.labelBtns.setSize(Math.min(Math.abs(ys[0] - ys[1]), Math.abs(ys[1] - ys[2])) - 4);
   }
 
   private updateAria(): void {
