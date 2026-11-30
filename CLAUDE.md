@@ -8,18 +8,18 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
 
 ## Status (2026-11-30)
 
-- Desain **DISETUJUI** user pada 2026-11-30. Belum ada kode.
-- Pendekatan teknis sudah dipilih: A, web app.
-- Suara gitar sudah diputuskan: rekaman nilon asli (bagian 11 dokumen desain).
-- 2026-11-30: user menetapkan isi versi pertama: hanya setem gitar, belajar chord, dan belajar genjrengan. Lagu bawaan, Lagu Pilihanku (tempel chord), dan fitur mencari chord dihapus. Aturan anti-scraping tetap berlaku untuk versi berikutnya.
-- Definisi berhasil yang baru (bagian 3), layar utama, dan langkah terakhir "rangkaian G–D–Em–C" masih usulan Claude. User ragu, tapi memilih membuatnya dulu dan menilainya setelah dicoba.
-- Rekaman nilon dan hasil ukurnya disimpan di `aset/nilon-asli/`, dan halaman tes bunyi di `docs/spike/` (rujukan, bukan kode produk).
-- Langkah berikutnya, berurutan:
-  1. Baca dokumen desain. Brainstorming (skill `superpowers:brainstorming`) sudah melewati tahap pendekatan teknis dan isi versi pertama.
-  2. Pemeriksaan builder selesai, dan user sudah menanggapi daftar keputusan Claude (2026-11-30, bagian 10 dokumen desain). Gitar 3D sekarang memakai aset siap pakai, dan hosting di GitHub Pages dengan repo publik.
-  3. Model gitar 3D sudah dipilih: DD Acoustic Guitar oleh piscopancer (bagian 11.4). User mengunduh sendiri file .glb-nya dari Sketchfab. Ambil dari folder Downloads ke `aset/gitar-3d/` setelah user bilang sudah.
-  4. Dokumen sudah disetujui. Rencana pembangunan sudah ditulis (2026-11-30): [docs/superpowers/plans/2026-11-30-genjreng-v1.md](docs/superpowers/plans/2026-11-30-genjreng-v1.md), berisi 17 tugas. Tunggu tinjauan user dan pilihan cara eksekusi: subagent-driven (disarankan) atau native.
-  5. Folder ini belum menjadi repo git. Langkah 1 Tugas 1 adalah meminta izin user sekali untuk git init, commit, membuat repo publik, push, dan menyalakan Pages. Tugas 9 butuh file GLB yang diunduh sendiri oleh user.
+- Versi pertama **sudah dibangun** lewat rencana 17 tugas ([docs/superpowers/plans/2026-11-30-genjreng-v1.md](docs/superpowers/plans/2026-11-30-genjreng-v1.md)), dengan eksekusi subagent-driven. Setiap tugas ditinjau, lalu ada tinjauan akhir seluruh cabang.
+- Situs: https://hamdaniasril.github.io/genjreng/ (GitHub Pages, repo publik `genjreng`). Push ke `main` menjalankan tes, build, tes build, lalu pasang.
+- Isi versi pertama: setem gitar (mic dan telinga), belajar chord (pengantar, lima kunci di gitar 3D atau diagram 2D, cek lewat mic), belajar genjrengan (ketukan turun, pola turun-naik, pindah kunci, rangkaian G–D–Em–C), Pengaturan, Tentang, dan mode tanpa internet.
+- Masih menunggu penilaian user di iPhone:
+  - suara rekaman dan metronom;
+  - tampilan gitar 3D: orientasi kepala gitar di kiri dan senar 6 di atas, ukuran bulatan, bingkai leher sampai sekitar fret 3½;
+  - setem dan cek kunci dengan gitar sungguhan, termasuk saat ada orang bicara;
+  - layar latihan dan wake lock;
+  - mode pesawat setelah situs dibuka dua kali.
+- Definisi berhasil, layar utama, pengantar, dan rangkaian G–D–Em–C masih usulan. User menilainya setelah mencoba.
+- Rute uji (tidak ditautkan): `#/uji-suara` dan `#/uji-gitar`.
+- Lisensi kode belum dipilih.
 
 ## Cara kerja
 
