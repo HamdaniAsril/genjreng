@@ -76,6 +76,8 @@ export const TUNER = {
   title: 'Setem Gitar',
   backAria: 'Kembali',
   tuningAria: 'Jenis setem',
+  autoLabel: 'Auto',
+  autoAria: 'Auto: kenali senar yang dipetik',
   tapToStart: 'Ketuk layar untuk mulai mendengarkan.',
   denied: 'Izin mikrofon ditolak. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',

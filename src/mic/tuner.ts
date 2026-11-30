@@ -21,6 +21,11 @@ const TOO_HIGH_HOLD_S = 0.6;
 const TUNED_HOLD_S = 1.0;
 const NEEDLE_MAX = 50;
 
+/** Frame nada yang cukup jelas untuk dipakai (sama dengan saringan TunerModel). */
+export function isClearPitch(f: PitchResult): f is PitchResult & { hz: number } {
+  return f.hz !== null && f.clarity >= MIN_CLARITY && f.rms >= MIN_RMS;
+}
+
 const WAITING: TunerReading = { state: 'menunggu', cents: null, needle: null, tuned: false };
 
 /** Mengubah frame nada menjadi status setem. Frame yang meragukan diabaikan: lebih baik diam daripada menyalahkan. */
@@ -45,7 +50,7 @@ export class TunerModel {
 
   push(f: { t: number } & PitchResult): TunerReading {
     const cents = f.hz === null ? NaN : 1200 * Math.log2(f.hz / this.targetHz);
-    const valid = f.hz !== null && f.clarity >= MIN_CLARITY && f.rms >= MIN_RMS && Math.abs(cents) <= MAX_ABS_CENTS;
+    const valid = isClearPitch(f) && Math.abs(cents) <= MAX_ABS_CENTS;
     if (!valid) {
       if (f.t - this.lastValidT > WAIT_AFTER_S) this.reset();
       return this.last;

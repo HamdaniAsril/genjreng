@@ -4,7 +4,9 @@ import { COMMON, TUNER, tunerHint } from '../copy';
 import type { GuitarView } from '../guitar/view';
 import { tapAction } from '../lesson/tunerTap';
 import { detectPitch } from '../mic/yin';
-import { TunerModel, type TunerReading } from '../mic/tuner';
+import { TunerModel, isClearPitch, type TunerReading } from '../mic/tuner';
+import { AutoStringPicker } from '../lesson/autoString';
+import { TunerStage } from '../ui/tunerStage';
 import type { StrIdx } from '../music/theory';
 import { TUNINGS, tuningById, tuningFretOffset, tuningHz, tuningLetters, type Tuning, type TuningId } from '../music/tunings';
 
@@ -15,8 +17,6 @@ import { TUNINGS, tuningById, tuningFretOffset, tuningHz, tuningLetters, type Tu
 const STRINGS: StrIdx[] = [0, 1, 2, 3, 4, 5];
 const ADVANCE_MS = 1200;
 const FRAME_MS = 40;
-const METER_RANGE = 50;
-const METER_STEP = 5;
 /** Lama mikrofon dijeda setelah nada contoh dibunyikan. */
 const RESUME_MS = 2500;
 /** Lama popup masalah mikrofon terlihat. */
@@ -55,6 +55,11 @@ export const mount: ScreenMount = (root, ctx) => {
   let voiceUsed = false;
   let tapSeq = 0; // ketukan huruf terakhir: ketukan lama yang selesai belakangan diabaikan
   let watchedCtx: AudioContext | null = null;
+  let auto = ctx.settings.get().tunerAuto;
+  const picker = new AutoStringPicker();
+  const targetsHz = () => STRINGS.map((i) => tuningHz(tuning, i));
+  /** Selisih (sen) nada `hz` terhadap senar i, dibatasi ±rentang panggung untuk jejak. */
+  const centsTo = (hz: number, i: StrIdx) => 1200 * Math.log2(hz / tuningHz(tuning, i));
   const buf = new Float32Array(4096);
 
   // ---- tampilan ----
@@ -67,7 +72,14 @@ export const mount: ScreenMount = (root, ctx) => {
   back.innerHTML = BACK_ICON;
   back.setAttribute('aria-label', TUNER.backAria);
   back.addEventListener('click', () => ctx.navigate('#/'));
-  head.append(back, el('h1', '', TUNER.title), el('span', 'page-head-spacer'));
+  // Sakelar Auto: senar yang dipetik dikenali sendiri. Mati = senar dipilih lewat huruf di samping pasak.
+  const autoBtn = el('button', 'auto-switch');
+  autoBtn.type = 'button';
+  autoBtn.setAttribute('role', 'switch');
+  autoBtn.setAttribute('aria-label', TUNER.autoAria);
+  autoBtn.append(el('span', 'auto-switch-label', TUNER.autoLabel), el('span', 'auto-switch-track'));
+  autoBtn.addEventListener('click', () => setAuto(!auto));
+  head.append(back, el('h1', '', TUNER.title), autoBtn);
 
   const pick = el('div', 'tuning-pick');
   const select = el('select', 'tuning-select');
@@ -81,22 +93,8 @@ export const mount: ScreenMount = (root, ctx) => {
   select.addEventListener('change', () => changeTuning(select.value as TuningId));
   pick.append(select);
 
-  // Bar setem: garis tegak tiap 5 sen (−50…+50), garis tengah = pas. Gelembung menunjukkan selisihnya.
-  const meter = el('div', 'meter');
-  meter.setAttribute('role', 'img');
-  meter.setAttribute('aria-label', TUNER.needleAria);
-  for (let c = -METER_RANGE; c <= METER_RANGE; c += METER_STEP) {
-    const tick = el('span', c === 0 ? 'meter-tick meter-mid' : c % 10 === 0 ? 'meter-tick meter-major' : 'meter-tick');
-    tick.style.left = `${50 + (c / METER_RANGE) * 50}%`;
-    meter.append(tick);
-  }
-  const pointer = el('div', 'meter-pointer');
-  const bubble = el('div', 'meter-bubble');
-  pointer.append(bubble, el('div', 'meter-stem'));
-  meter.append(pointer);
-
-  const hint = el('p', 'tuner-hint');
-  hint.setAttribute('role', 'status');
+  // Panggung setem (grid, ♭/♯, gelembung, jejak nada, lingkaran nada target) — lihat ui/tunerStage.
+  const stage = new TunerStage();
 
   const holder = el('div', 'tuner-guitar');
   const loading = el('div', 'tuner-guitar-loading', TUNER.loadingGuitar);
@@ -124,7 +122,7 @@ export const mount: ScreenMount = (root, ctx) => {
     if (!sticky) toastTimer = window.setTimeout(hideToast, TOAST_MS);
   };
 
-  main.append(head, pick, meter, hint, holder, toast);
+  main.append(head, pick, stage.el, holder, toast);
   root.replaceChildren(main);
 
   document.documentElement.classList.add('no-scroll');
@@ -150,26 +148,23 @@ export const mount: ScreenMount = (root, ctx) => {
     c.addEventListener('statechange', syncAudioNote);
   };
 
-  const setHint = (text: string) => {
-    if (hint.textContent !== text) hint.textContent = text;
-  };
+  const setHint = (text: string) => stage.setHint(text);
+
+  function setAuto(on: boolean) {
+    auto = on;
+    autoBtn.setAttribute('aria-checked', String(on));
+    autoBtn.classList.toggle('on', on);
+    picker.reset();
+    if (ctx.settings.get().tunerAuto !== on) ctx.settings.set({ tunerAuto: on });
+    if (on) startListening(); // tidak berbuat apa-apa kalau sudah mendengarkan, selesai, atau mic ditolak
+  }
 
   const renderStrings = () => {
     view?.showStringLabels({ onTap: tapString, done: [...done], letters });
   };
 
   const showReading = (r: TunerReading) => {
-    pointer.style.left = r.needle === null ? '50%' : `${50 + (r.needle / METER_RANGE) * 50}%`;
-    pointer.classList.toggle('meter-off', r.needle === null);
-    pointer.classList.toggle('meter-ok', r.state === 'pas');
-    const text = r.cents === null ? letters[target] : TUNER.cents(r.cents);
-    if (bubble.textContent !== text) {
-      bubble.textContent = text;
-      meter.setAttribute('aria-label', r.cents === null ? TUNER.needleAria : `${TUNER.needleAria}: ${text} sen`);
-    }
-    // Di ujung bar, gelembung digeser ke dalam supaya tidak keluar layar.
-    const edge = r.needle === null ? 0 : r.needle >= METER_RANGE * 0.8 ? 1 : r.needle <= -METER_RANGE * 0.8 ? -1 : 0;
-    bubble.style.setProperty('--bubble-shift', edge === 1 ? 'calc(-100% + 12px)' : edge === -1 ? '-12px' : '-50%');
+    stage.show(r, letters[target]);
     if (!finished) setHint(tunerHint(r, target));
   };
 
@@ -177,6 +172,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const setTarget = (i: StrIdx) => {
     target = i;
+    stage.clearTrace(); // jejak lama diukur terhadap senar sebelumnya
     view?.highlightString(i, 'aktif');
     model.setTarget(tuningHz(tuning, i));
     window.clearTimeout(advanceTimer);
@@ -204,10 +200,16 @@ export const mount: ScreenMount = (root, ctx) => {
     lastFrameMs = nowMs;
     mic.readTimeDomain(buf);
     const p = detectPitch(buf, mic.sampleRate);
+    const clear = isClearPitch(p);
+    if (auto && !advanceTimer) {
+      const next = picker.push(clear ? p.hz : null, target, targetsHz());
+      if (next !== null) setTarget(next);
+    }
     const r = model.push({ t: nowMs / 1000, ...p });
+    stage.pushTrace(clear && r.needle !== null ? centsTo(p.hz!, target) : null);
     if (advanceTimer) return;
     showReading(r);
-    if (r.tuned) {
+    if (r.tuned && !done.has(target)) {
       done.add(target);
       renderStrings();
       advanceTimer = window.setTimeout(advance, ADVANCE_MS);
@@ -271,6 +273,8 @@ export const mount: ScreenMount = (root, ctx) => {
   const advance = () => {
     advanceTimer = 0;
     if (done.size === STRINGS.length) return finish();
+    if (auto) return; // Auto: tunggu senar berikutnya dipetik
+
     for (let k = 1; k <= STRINGS.length; k++) {
       const next = STRINGS[(target + k) % STRINGS.length];
       if (!done.has(next)) return setTarget(next);
@@ -283,6 +287,7 @@ export const mount: ScreenMount = (root, ctx) => {
     const unlocking = engine.unlock(); // dalam ketukan, supaya iOS mengizinkan suara
     const mine = ++tapSeq;
     const act = tapAction({ micBusy: listening || starting, canListen });
+    if (auto) setAuto(false); // memilih senar sendiri = mode manual
     finished = false;
     setTarget(i);
     if (act.pauseMic) stopListening();
@@ -319,6 +324,8 @@ export const mount: ScreenMount = (root, ctx) => {
   };
   document.addEventListener('visibilitychange', onVisible);
 
+  autoBtn.setAttribute('aria-checked', String(auto));
+  autoBtn.classList.toggle('on', auto);
   idleReading();
   startListening();
 
@@ -335,6 +342,7 @@ export const mount: ScreenMount = (root, ctx) => {
 
   return () => {
     disposed = true;
+    stage.dispose();
     window.clearTimeout(resumeTimer);
     window.clearTimeout(toastTimer);
     main.removeEventListener('click', onTap);

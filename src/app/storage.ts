@@ -24,6 +24,8 @@ export interface Settings {
   silentHintSeen: boolean;
   /** Jenis setem terakhir di layar setem. */
   tuning: TuningId;
+  /** Layar setem mengenali senar yang dipetik sendiri. */
+  tunerAuto: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +36,7 @@ export const DEFAULT_SETTINGS: Settings = {
   exampleSound: true,
   silentHintSeen: false,
   tuning: DEFAULT_TUNING,
+  tunerAuto: true,
 };
 
 const PROGRESS_KEY = 'genjreng.v1.progress';
@@ -100,6 +103,7 @@ function sanitize(raw: unknown): Settings {
   if (typeof r.exampleSound === 'boolean') out.exampleSound = r.exampleSound;
   if (typeof r.silentHintSeen === 'boolean') out.silentHintSeen = r.silentHintSeen;
   if (isTuningId(r.tuning)) out.tuning = r.tuning;
+  if (typeof r.tunerAuto === 'boolean') out.tunerAuto = r.tunerAuto;
   return out;
 }
 
