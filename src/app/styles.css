@@ -103,6 +103,26 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .item-done { background: var(--color-accent-soft); }
 .item-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .list-item { text-align: left; }
+/* Belajar Chord: grid kartu kunci (src/guitar/chordCard.ts). 2 kolom di HP (juga 320 px), 3 di layar lebar. */
+.page-lead { margin: 0; color: var(--color-ink-muted); }
+.chord-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.chord-card {
+  display: flex; flex-direction: column; gap: var(--space-2); width: 100%; padding: var(--space-3) var(--space-3) var(--space-2);
+  border: 0; border-radius: var(--radius-md); background: var(--color-surface); color: var(--color-ink); text-align: left; cursor: pointer;
+  font: inherit; -webkit-tap-highlight-color: transparent; transition: transform var(--duration-press), background-color var(--duration-base);
+}
+.chord-card:active { transform: scale(0.97); }
+.chord-card:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.chord-card.done { background: var(--color-accent-soft); }
+/* Kunci berikutnya untuk dipelajari: garis oranye di tepi kartu. */
+.chord-card.next { outline: 2px solid var(--color-accent); outline-offset: -2px; }
+.chord-card.next:focus-visible { outline-width: 3px; outline-offset: 2px; }
+.chord-card-top { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
+.chord-card-name { font: var(--font-weight-bold) var(--font-size-2xl)/1 var(--font-sans); letter-spacing: -0.02em; }
+.chord-card-check { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-round); background: var(--color-accent-ink); color: var(--color-on-accent); }
+.chord-card-svg { display: block; width: 100%; height: auto; }
+.chord-legend { margin: 0; color: var(--color-ink-muted); font: var(--font-weight-regular) var(--font-size-sm)/1.4 var(--font-sans); }
+@media (prefers-reduced-motion: reduce) { .chord-card { transition: none; } .chord-card:active { transform: none; } }
 .link-btn { align-self: flex-start; min-height: var(--size-tap); padding: 0 var(--space-1); border: 0; background: none; color: var(--color-accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .toggle.on, .seg.on { background: var(--color-accent-ink); color: var(--color-on-accent); font-weight: var(--font-weight-bold); }
 .segmented { display: flex; gap: var(--space-2); }
@@ -294,6 +314,8 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .checker h2, .checker p { margin: 0; }
 .checker-buttons { display: flex; gap: var(--space-2); }
 .checker-buttons .btn { flex: 1; min-width: 0; }
+/* Pilihan kunci di latihan genjreng: 9 kunci dalam dua baris. */
+.chord-picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
 .strum-chord { margin: 0; text-align: center; font-size: var(--font-size-4xl); font-weight: var(--font-weight-bold); line-height: 1; }
 .strum-next { margin: 0; min-height: 1.5em; text-align: center; color: var(--color-ink-muted); font-size: var(--font-size-lg); }

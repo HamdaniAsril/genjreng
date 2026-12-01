@@ -88,7 +88,7 @@ export const strumLessonScreen = (mode: StrumMode): ScreenMount => (root, ctx, p
   renderArrows();
 
   const chordRow = document.createElement('div');
-  chordRow.className = 'checker-buttons';
+  chordRow.className = 'checker-buttons chord-picks';
   chordRow.setAttribute('role', 'group');
   chordRow.setAttribute('aria-label', STRUM_LESSON.chordLabel);
   const chordBtns = CHORD_ORDER.map((n) => {

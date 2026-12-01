@@ -174,6 +174,7 @@ export const CHORD_LIST = {
   title: 'Belajar Chord',
   intro: 'Mulai dari Em, lalu lanjut satu per satu.',
   introAgain: 'Lihat pengantar lagi',
+  legend: 'Angka = jari: 1 telunjuk, 2 tengah, 3 manis. ○ dipetik tanpa ditekan, ✕ jangan dipetik.',
   itemAria: (name: ChordName, done: boolean) => `Kunci ${name}, ${done ? 'sudah bisa' : 'belum bisa'}`,
 } as const;
 
