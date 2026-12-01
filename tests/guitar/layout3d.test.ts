@@ -12,6 +12,7 @@ import {
   presetFlip,
   presetView,
   presetFrame,
+  neckLastFret,
   stringDisplacement,
   strumArrowPath,
   toDisplay,
@@ -59,6 +60,16 @@ describe('preset kamera', () => {
     expect(f.target.x + f.halfWidth).toBeCloseTo(to, 6);
     expect(f.halfHeight * 2).toBeGreaterThan(5 * stringSpacingAtNut(C) * 1.15);
     expect(presetFrame(C, 'neck', true).target.x).toBeCloseTo(-f.target.x, 9);
+  });
+  test("'neck' untuk kunci sampai fret 4 (B, Bm): bingkai sampai fret 4½, mulainya sama", () => {
+    expect(neckLastFret(0)).toBe(3);
+    expect(neckLastFret(3)).toBe(3);
+    expect(neckLastFret(4)).toBe(4);
+    const a = presetFrame(C, 'neck', false);
+    const b = presetFrame(C, 'neck', false, 4);
+    const to = fretDistance(C, 4) + 0.5 * (fretDistance(C, 5) - fretDistance(C, 4));
+    expect(b.target.x + b.halfWidth).toBeCloseTo(to, 6);
+    expect(b.target.x - b.halfWidth).toBeCloseTo(a.target.x - a.halfWidth, 6);
   });
   test("'body': di pusat lubang suara, lebar 4.4 × jari-jari", () => {
     const f = presetFrame(C, 'body', false);

@@ -1,19 +1,20 @@
 import { color, guitar } from '../design/tokens';
-import type { ChordShape } from '../music/chords';
+import { barres, type ChordShape } from '../music/chords';
 
 // Diagram kunci kecil untuk kartu di grid Belajar Chord. Bahasa gambarnya sama dengan diagram 2D pelajaran
-// (src/guitar/diagram2d.ts): dilihat dari mata pemain, kepala gitar di kiri, senar 6 di atas, ○ dipetik tanpa
+// (src/guitar/diagram2d.ts): dilihat dari mata pemain, kepala gitar di kiri, senar 6 di atas, empat fret, ○ dipetik tanpa
 // ditekan, ✕ jangan dipetik, bulatan bernomor = jari. Ukurannya dibuat untuk ±120–170 px lebar, jadi bulatan dan
 // angkanya lebih besar dibanding lehernya. Telunjuk yang menekan beberapa senar di fret yang sama digambar
-// sebagai satu batang (barre kecil, misalnya F).
+// sebagai satu batang (barre, misalnya F, B).
 
 export const CARD_VB_W = 150;
 export const CARD_VB_H = 104;
 const MARK_X = 10;
 const MARK_R = 4.5;
 const NUT_X = 22;
-export const CARD_FRET_W = 40;
-const FRETS_SHOWN = 3;
+export const CARD_FRET_W = 31;
+/** Empat fret, sama dengan diagram pelajaran: semua kunci ada di fret 1–4. */
+export const CARD_FRETS_SHOWN = 4;
 const TOP = 12;
 export const CARD_STRING_GAP = 16;
 export const CARD_DOT_R = 7.5;
@@ -21,32 +22,15 @@ export const CARD_DOT_R = 7.5;
 const f = (n: number): string => String(Math.round(n * 10) / 10);
 const stringY = (i: number): number => TOP + i * CARD_STRING_GAP;
 
-/** Batang barre: jari sama, fret sama, di lebih dari satu senar. */
-export function barres(c: ChordShape): { finger: number; fret: number; from: number; to: number }[] {
-  const groups = new Map<string, number[]>();
-  c.frets.forEach((fret, i) => {
-    const finger = c.fingers[i];
-    if (!fret || !finger) return;
-    const key = `${finger}:${fret}`;
-    groups.set(key, [...(groups.get(key) ?? []), i]);
-  });
-  return [...groups.entries()]
-    .filter(([, idx]) => idx.length > 1)
-    .map(([key, idx]) => {
-      const [finger, fret] = key.split(':').map(Number);
-      return { finger, fret, from: Math.min(...idx), to: Math.max(...idx) };
-    });
-}
-
 export function renderChordCardSvg(c: ChordShape, o: { leftHanded: boolean }): string {
   const x = (px: number): number => (o.leftHanded ? CARD_VB_W - px : px);
-  const lastX = NUT_X + FRETS_SHOWN * CARD_FRET_W;
+  const lastX = NUT_X + CARD_FRETS_SHOWN * CARD_FRET_W;
   const top = stringY(0);
   const bottom = stringY(5);
   const ink = guitar.woodInk;
   const parts: string[] = [];
 
-  for (let k = 1; k <= FRETS_SHOWN; k++) {
+  for (let k = 1; k <= CARD_FRETS_SHOWN; k++) {
     const fx = f(x(NUT_X + k * CARD_FRET_W));
     parts.push(`<line class="fret" x1="${fx}" y1="${top - 5}" x2="${fx}" y2="${bottom + 5}" stroke="${guitar.fret}" stroke-width="2"/>`);
   }
@@ -84,7 +68,7 @@ export function renderChordCardSvg(c: ChordShape, o: { leftHanded: boolean }): s
       );
     } else if (fret === 0) {
       parts.push(`<circle class="open" cx="${f(x(MARK_X))}" cy="${y}" r="${MARK_R}" fill="none" stroke="${ink}" stroke-width="1.8"/>`);
-    } else if (fret <= FRETS_SHOWN) {
+    } else if (fret <= CARD_FRETS_SHOWN) {
       const cx = f(dotX(fret));
       const finger = c.fingers[i];
       parts.push(

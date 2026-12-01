@@ -19,8 +19,8 @@ export const CAMERA_TILT_DEG = 12;
 export const DOT_MIN_PX = 22;
 const DOT_DIAMETER = 0.9;
 const NECK_BEFORE_NUT = 0.8;
-/** Bingkai leher berakhir di fret 3 + setengah jarak ke fret 4: semua kunci v1 ada di fret 1–3. */
-const NECK_LAST_FRET = 3;
+/** Bingkai leher berakhir di fret 3 + setengah jarak ke fret 4: hampir semua kunci ada di fret 1–3. */
+export const NECK_LAST_FRET = 3;
 const NECK_PAST_LAST = 0.5;
 const NECK_MARGIN = 1.15;
 const BODY_WIDTH_RADII = 4.4;
@@ -66,14 +66,19 @@ export function toDisplay(c: GuitarCalibration, p: Vec3, leftHanded: boolean): V
   return { x: dot(rx, d), y: dot(ry, d), z: dot(rz, d) };
 }
 
-function neckEnd(c: GuitarCalibration): number {
-  const last = fretDistance(c, NECK_LAST_FRET);
-  return last + NECK_PAST_LAST * (fretDistance(c, NECK_LAST_FRET + 1) - last);
+/** Fret terakhir bingkai leher untuk sebuah kunci: minimal 3, lebih jauh hanya kalau kuncinya butuh (B, Bm: fret 4). */
+export function neckLastFret(chordMaxFret: number): number {
+  return Math.max(NECK_LAST_FRET, chordMaxFret);
+}
+
+function neckEnd(c: GuitarCalibration, lastFret = NECK_LAST_FRET): number {
+  const last = fretDistance(c, lastFret);
+  return last + NECK_PAST_LAST * (fretDistance(c, lastFret + 1) - last);
 }
 
 /** Lebar papan fret di ujung bingkai leher: rentang senar + satu jarak antarsenar. */
-function fretboardWidth(c: GuitarCalibration): number {
-  const d = neckEnd(c);
+function fretboardWidth(c: GuitarCalibration, lastFret = NECK_LAST_FRET): number {
+  const d = neckEnd(c, lastFret);
   return length(sub(pointOnString(c, 5, d), pointOnString(c, 0, d))) + stringSpacingAtNut(c);
 }
 
@@ -82,15 +87,16 @@ export function presetFrame(
   c: GuitarCalibration,
   preset: CameraPreset,
   leftHanded: boolean,
+  lastFret = NECK_LAST_FRET,
 ): { target: Vec3; halfWidth: number; halfHeight: number } {
   if (preset === 'neck') {
     const from = -NECK_BEFORE_NUT * fretDistance(c, 1);
-    const to = neckEnd(c);
+    const to = neckEnd(c, lastFret);
     const center = (from + to) / 2;
     return {
       target: { x: leftHanded ? -center : center, y: 0, z: 0 },
       halfWidth: (to - from) / 2,
-      halfHeight: (fretboardWidth(c) * NECK_MARGIN) / 2,
+      halfHeight: (fretboardWidth(c, lastFret) * NECK_MARGIN) / 2,
     };
   }
   if (preset === 'head') {

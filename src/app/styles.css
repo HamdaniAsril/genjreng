@@ -314,8 +314,9 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .checker h2, .checker p { margin: 0; }
 .checker-buttons { display: flex; gap: var(--space-2); }
 .checker-buttons .btn { flex: 1; min-width: 0; }
-/* Pilihan kunci di latihan genjreng: 9 kunci dalam dua baris. */
-.chord-picks { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
+/* Pilihan kunci di latihan genjreng: 14 kunci (urut abjad) dalam dua baris berisi 7. Lebar tombol ≥ 37 px di HP 320 px. */
+.chord-picks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.chord-picks .btn { padding: 0; }
 
 .strum-chord { margin: 0; text-align: center; font-size: var(--font-size-4xl); font-weight: var(--font-weight-bold); line-height: 1; }
 .strum-next { margin: 0; min-height: 1.5em; text-align: center; color: var(--color-ink-muted); font-size: var(--font-size-lg); }

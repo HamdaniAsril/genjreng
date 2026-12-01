@@ -2,7 +2,7 @@ import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
 import { color, duration, guitar, ms } from '../design/tokens';
-import type { ChordShape } from '../music/chords';
+import { barres, type ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
 import { StringLabelButtons } from './stringLabels';
 import type { CameraPreset, GuitarView, StringLabelOptions } from './view';
@@ -116,6 +116,14 @@ export function renderDiagramSvg(c: ChordShape | null, o: { leftHanded: boolean;
   }
 
   if (c) {
+    // Barre: telunjuk menekan beberapa senar di fret yang sama, digambar sebagai batang di belakang bulatannya.
+    const dotR = (DOT_RATIO * STRING_GAP) / 2;
+    for (const b of barres(c)) {
+      const cx = x(NUT_X + (b.fret - 0.5) * FRET_W);
+      parts.push(
+        `<rect class="barre" x="${f(cx - dotR)}" y="${f(stringY(b.from) - dotR)}" width="${f(dotR * 2)}" height="${f(stringY(b.to) - stringY(b.from) + dotR * 2)}" rx="${f(dotR)}" fill="${ORANGE}" stroke="${guitar.dotStroke}" stroke-width="1.5"/>`,
+      );
+    }
     for (let i = 0; i < 6; i++) {
       const fret = c.frets[i];
       const y = stringY(i);

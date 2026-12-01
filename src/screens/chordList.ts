@@ -1,11 +1,11 @@
 import type { ScreenMount } from '../app/router';
 import { CHORD_LIST } from '../copy';
 import { renderChordCardSvg } from '../guitar/chordCard';
-import { CHORDS, CHORD_ORDER } from '../music/chords';
+import { CHORDS, CHORD_ORDER, LEARN_ORDER } from '../music/chords';
 import { iconSvg } from '../ui/icons';
 import { pageHead } from '../ui/pageHead';
 
-/** Belajar Chord: semua kunci dalam grid, tiap kartu dengan gambar posisi jarinya. Ketuk kartu = buka pelajarannya. */
+/** Belajar Chord: semua kunci dalam grid urut abjad (A, Am, B, Bm, …), tiap kartu dengan gambar posisi jarinya. Ketuk kartu = buka pelajarannya. */
 export const mount: ScreenMount = (root, ctx) => {
   if (!ctx.progress.isDone('pengantar')) {
     location.replace('#/chord/pengantar');
@@ -20,8 +20,8 @@ export const mount: ScreenMount = (root, ctx) => {
 
   const grid = document.createElement('ul');
   grid.className = 'chord-grid';
-  // Kunci pertama yang belum bisa ditandai sebagai "berikutnya".
-  const next = CHORD_ORDER.find((n) => !ctx.progress.isDone(`chord:${n}`));
+  // Grid urut abjad supaya mudah dicari; kunci "berikutnya" mengikuti urutan belajar (Em dulu).
+  const next = LEARN_ORDER.find((n) => !ctx.progress.isDone(`chord:${n}`));
   for (const name of CHORD_ORDER) {
     const done = ctx.progress.isDone(`chord:${name}`);
     const li = document.createElement('li');

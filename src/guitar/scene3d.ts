@@ -24,7 +24,7 @@ import type { AudioEngine } from '../audio/engine';
 import { VisualQueue } from '../audio/scheduler';
 import { GUITAR_VIEW } from '../copy';
 import { color, guitar } from '../design/tokens';
-import type { ChordShape } from '../music/chords';
+import { maxFret, type ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
 import { CALIBRATION as C, type Vec3 } from './calibration';
 import { fingerDotPosition, markerPosition, stringSpacingAtNut } from './geometry';
@@ -40,6 +40,7 @@ import {
   headStrings,
   presetFlip,
   presetFrame,
+  neckLastFret,
   presetView,
   stringDisplacement,
   strumArrowPath,
@@ -152,6 +153,8 @@ class Scene3DView implements GuitarView {
   private highlight: { i: StrIdx; tone: 'aktif' | 'masalah' } | null = null;
   private cam: CamParams;
   private dotSize = 0.9 * this.spacing;
+  /** Fret terakhir bingkai leher (ikut kunci yang tampil; lihat layout3d.neckLastFret). */
+  private lastFret = neckLastFret(0);
   /** Ukuran wadah dari onResize (dibaca di sini, bukan tiap frame, supaya tidak memaksa tata letak). */
   private size = { w: 0, h: 0 };
 
@@ -261,6 +264,13 @@ class Scene3DView implements GuitarView {
 
   showChord(c: ChordShape | null): void {
     this.chord = c;
+    const last = neckLastFret(c ? maxFret(c) : 0);
+    if (last !== this.lastFret) {
+      // Kunci sampai fret 4 (B, Bm): leher dibingkai sedikit lebih jauh, kamera bergeser halus.
+      this.lastFret = last;
+      this.updateDotSize();
+      if (this.preset === 'neck') this.startTween(() => ({ ...this.presetParams(this.preset), orbit: { ...this.cam.orbit } }));
+    }
     this.layoutOverlay();
     this.updateAria();
     this.invalidate();
@@ -480,7 +490,7 @@ class Scene3DView implements GuitarView {
   // ---- kamera ----
 
   private presetParams(p: CameraPreset): { target: Vector3; dist: number } {
-    const f = presetFrame(C, p, this.leftHanded);
+    const f = presetFrame(C, p, this.leftHanded, this.lastFret);
     const dist = frameDistance(f, FOV, this.camera.aspect);
     const target = new Vector3(f.target.x, f.target.y, f.target.z);
     if (p === 'head') {
@@ -581,6 +591,16 @@ class Scene3DView implements GuitarView {
     canvas.addEventListener('pointercancel', end);
   }
 
+  /** Ukuran bulatan jari menurut bingkai leher sekarang (minimal DOT_MIN_PX di layar). */
+  private updateDotSize(): void {
+    const h = this.size.h;
+    if (!h) return;
+    const neck = presetFrame(C, 'neck', this.leftHanded, this.lastFret);
+    const neckDist = frameDistance(neck, FOV, this.camera.aspect);
+    const pxPerUnit = h / (2 * neckDist * Math.tan((FOV * Math.PI) / 360));
+    this.dotSize = dotDiameter(C, pxPerUnit);
+  }
+
   private onResize(): void {
     const w = this.wrap.clientWidth;
     const h = this.wrap.clientHeight;
@@ -588,10 +608,7 @@ class Scene3DView implements GuitarView {
     this.size = { w, h };
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
-    const neck = presetFrame(C, 'neck', this.leftHanded);
-    const neckDist = frameDistance(neck, FOV, this.camera.aspect);
-    const pxPerUnit = h / (2 * neckDist * Math.tan((FOV * Math.PI) / 360));
-    this.dotSize = dotDiameter(C, pxPerUnit);
+    this.updateDotSize();
     if (!this.tween) this.cam = { ...this.cam, ...this.presetParams(this.preset) };
     this.layoutOverlay();
     this.invalidate();

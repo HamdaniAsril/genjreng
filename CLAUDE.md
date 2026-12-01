@@ -10,7 +10,7 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
 
 - Versi pertama **sudah dibangun** lewat rencana 17 tugas ([docs/superpowers/plans/2026-11-30-genjreng-v1.md](docs/superpowers/plans/2026-11-30-genjreng-v1.md)), dengan eksekusi subagent-driven. Setiap tugas ditinjau, lalu ada tinjauan akhir seluruh cabang.
 - Situs: https://hamdaniasril.github.io/genjreng/ (GitHub Pages, repo publik `genjreng`). Push ke `main` menjalankan tes, build, tes build, lalu pasang.
-- Isi versi pertama: setem gitar (mic dan telinga), belajar chord (pengantar, sembilan kunci dalam grid bergambar posisi jari, tiap kunci di gitar 3D atau diagram 2D, cek lewat mic), belajar genjrengan (ketukan turun, pola turun-naik, pindah kunci, rangkaian G–D–Em–C), Pengaturan, Tentang, dan mode tanpa internet.
+- Isi versi pertama: setem gitar (mic dan telinga), belajar chord (pengantar, 14 kunci A–G mayor dan minor dalam grid urut abjad bergambar posisi jari, tiap kunci di gitar 3D atau diagram 2D, cek lewat mic), belajar genjrengan (ketukan turun, pola turun-naik, pindah kunci, rangkaian G–D–Em–C), Pengaturan, Tentang, dan mode tanpa internet.
 - Masih menunggu penilaian user di iPhone:
   - suara rekaman dan metronom;
   - tampilan gitar 3D: orientasi kepala gitar di kiri dan senar 6 di atas, ukuran bulatan, bingkai leher sampai sekitar fret 3½;
@@ -22,7 +22,7 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
   - Layar setem mengikuti referensi kedua dari user (gaya sendiri, tema putih-oranye): kepala halaman (ikon kembali, judul rata kiri dengan pilihan jenis setem tipis tepat di bawahnya, sakelar Auto di kanan), panggung setem (grid, ♭/♯, gelembung selisih yang jadi ✓ tosca saat pas, jejak nada mengalir turun, lingkaran nada target), lalu kepala gitar 3D sampai tepi bawah dengan tombol nada bulat (cincin tosca = sudah pas). Auto = senar dikenali dari nadanya; ketuk huruf = mode manual + bunyikan nada (mic dijeda).
   - Tema seluruh app: putih bersih dengan aksen oranye (#e8590c); tanda "pas" tosca (#0d9488, "sementara" kata user 2026-11-30).
   - Semua nilai desain lewat token: `src/design/tokens.ts` → `npm run tokens` → `src/app/tokens.css`. Aturan dan peran warna: [docs/design/aturan-desain.md](docs/design/aturan-desain.md). Tes melarang warna/ukuran mentah di luar token.
-- Keputusan user 2026-12-01: Belajar Chord menampilkan semua kunci dasar dalam grid beserta gambar pola jarinya. Usulan isi (belum dinilai user): 5 kunci awal Em, Am, C, G, D lalu E, A, Dm, dan F versi mudah (xx3211); tanpa barre penuh (B, Bm, F penuh ditunda).
+- Keputusan user 2026-12-01: Belajar Chord menampilkan semua kunci dasar dalam grid bergambar pola jari, **urut abjad** (A, Am, B, Bm, C, Cm, D, Dm, E, Em, F, Fm, G, Gm) supaya mudah dicari; panah ← → di pelajaran juga urut abjad. Kunci "berikutnya" (garis oranye) tetap mengikuti urutan belajar Em, Am, C, G, D, E, A, Dm, F, Gm, Fm, Cm, Bm, B. Bentuk kunci = versi termudah di fret 1–4 (usulan, belum dinilai user): F, Fm, Gm versi 4 senar; Cm tanpa barre (x3101x); B dan Bm barre di fret 2. Gitar 3D membingkai sampai fret 4½ hanya untuk B dan Bm.
 - Definisi berhasil, pengantar, dan rangkaian G–D–Em–C masih usulan. User menilainya setelah mencoba.
 - Rute uji (tidak ditautkan): `#/uji-suara` dan `#/uji-gitar`.
 - Lisensi kode belum dipilih.
