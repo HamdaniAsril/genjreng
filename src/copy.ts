@@ -13,12 +13,6 @@ export const HOME = {
   /** Gitar di layar utama: label untuk pembaca layar (Enter/Spasi = genjreng turun, panah = turun/naik). */
   heroAria: 'Gitar dengan kunci Em. Usap senarnya untuk menggenjreng.',
   /** Ajakan di bawah gitar, berganti setelah genjrengan turun dan naik. */
-  heroSteps: {
-    mulai: 'Usap senarnya ke bawah.',
-    sudahTurun: 'Itu bunyi kunci Em. Sekarang usap ke atas.',
-    sudahNaik: 'Itu genjreng naik. Sekarang usap ke bawah.',
-    selesai: 'Turun, lalu naik. Itu genjrengan pertamamu!',
-  },
 } as const;
 
 
@@ -44,20 +38,17 @@ export const SETTINGS = {
   leftHanded: 'Mode kidal',
   on: 'Nyala',
   off: 'Mati',
-  view: 'Tampilan gitar',
-  viewOptions: { otomatis: 'Otomatis', '3d': '3D', '2d': '2D' },
-  autoFellBack: 'Otomatis (sekarang 2D)',
+  leftHandedHint: 'Kepala gitar pindah ke kanan, untuk yang memetik dengan tangan kiri.',
   aboutLink: 'Tentang Genjreng',
 } as const;
 
 export const ABOUT = {
   title: 'Tentang',
   creditSound: 'Rekaman gitar nilon oleh quartertone (Freesound), lisensi Creative Commons Attribution.',
-  creditModel: "Model gitar 3D 'DD Acoustic Guitar' oleh piscopancer (Sketchfab), lisensi Creative Commons Attribution.",
+  creditArt: 'Gambar gitar, ikon, dan semua ilustrasi dibuat dengan kode oleh Genjreng.',
   sourceLink: 'Halaman sumber',
   licenseLink: 'Lisensi CC BY',
   soundSourceUrl: 'https://freesound.org/people/quartertone/packs/11573/',
-  modelSourceUrl: 'https://sketchfab.com/3d-models/dd-acoustic-guitar-4eeb8f55c0de4521af948a343094baa4',
   licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
   privacy: 'Genjreng tidak mengumpulkan data apa pun. Kemajuanmu hanya tersimpan di HP ini.',
 } as const;
@@ -141,7 +132,7 @@ export const GUITAR_VIEW = {
 export const DEV_GUITAR = {
   title: 'Uji gitar',
   loading: 'Memuat gitar…',
-  failed: 'Gitar 3D tidak bisa dimuat di HP ini.',
+  failed: 'Gitar tidak bisa dimuat di HP ini.',
   chord: 'Kunci',
   none: 'Kosong',
   preset: 'Kamera',
@@ -149,6 +140,16 @@ export const DEV_GUITAR = {
   strumDown: 'Genjreng ↓',
   strumUp: 'Genjreng ↑',
   leftHanded: 'Mode kidal',
+} as const;
+
+export const DEV_CUTE = {
+  title: 'Uji gitar lucu',
+  full: 'Gitar utuh (layar utama)',
+  sing: 'Saat digenjreng: senar menyala (ketuk gitar di atas untuk mencoba)',
+  neckA: 'Leher, kunci A (halaman kunci)',
+  neckB: 'Leher, kunci B dengan barre (bingkai sampai fret 4½)',
+  body: 'Badan (Belajar Genjreng)',
+  head: 'Kepala tegak (Setem)',
 } as const;
 
 export const CHORD_INTRO = {
@@ -165,8 +166,8 @@ export const CHORD_INTRO = {
       body: 'Duduk tegak, badan gitar bertumpu di paha. Leher gitar mengarah sedikit ke atas. Tangan kiri menekan senar, tangan kanan memetik.',
     },
     {
-      title: 'Nomor jari',
-      body: 'Jari tangan yang menekan diberi nomor: 1 = telunjuk, 2 = tengah, 3 = manis, 4 = kelingking. Ibu jari tidak dihitung. Nomor ini muncul di bulatan pada gambar gitar.',
+      title: 'Warna jari',
+      body: 'Tiap jari tangan yang menekan punya warna: telunjuk jingga, tengah emas, manis ungu, kelingking merah muda. Warna bulatan di gambar gitar menunjukkan jari mana yang menekan. Angka di atas papan adalah nomor fret.',
     },
     {
       title: 'Jari sakit itu wajar',
@@ -176,12 +177,15 @@ export const CHORD_INTRO = {
 } as const;
 
 export const CHORD_LIST = {
-  title: 'Belajar Chord',
+  /** Buku Chord: semua kunci dalam satu halaman (dibuka dari halaman kunci). */
+  title: 'Buku Chord',
   introAgain: 'Lihat pengantar',
   /** Legenda di atas grid; tanda digambar sama dengan di diagram kunci. */
   legend: {
     aria: 'Arti tanda pada gambar kunci',
     fingers: ['telunjuk', 'tengah', 'manis', 'kelingking'],
+    /** Warna tiap jari (urut sama), untuk pembaca layar. */
+    fingerColors: ['jingga', 'emas', 'ungu', 'merah muda'],
     open: 'dipetik tanpa ditekan',
     mute: 'jangan dipetik',
     /** Nama tanda untuk pembaca layar. */
@@ -192,25 +196,19 @@ export const CHORD_LIST = {
 } as const;
 
 export const CHORD_LESSON = {
-  title: (name: ChordName) => `Kunci ${name}`,
+  title: 'Belajar Chord',
+  rootLabel: 'Pilih nada dasar kunci',
+  kindLabel: 'Pilih variasi kunci',
+  /** Nama variasi di bawah nama kunci pada slider kedua. */
+  kinds: { mayor: 'mayor', minor: 'minor', '7': 'dominan', m7: 'minor 7', sus2: 'sus 2', sus4: 'sus 4' },
+  /** Tautan kecil di bawah judul ke Buku Chord. */
+  library: 'Buku Chord',
+  libraryAria: 'Buka Buku Chord: semua kunci',
   prev: 'Kunci sebelumnya',
   next: 'Kunci berikutnya',
   listen: 'Dengarkan',
   /** Muncul kalau setelah Dengarkan diketuk, suara HP belum bisa dinyalakan. */
   noSound: 'Suara belum keluar? Matikan mode senyap, naikkan volume, lalu ketuk Dengarkan sekali lagi.',
-} as const;
-
-export const CHORD_CHECK = {
-  strum: 'Cek genjreng',
-  stop: 'Berhenti',
-  starting: 'Membuka mikrofon…',
-  /** Saat mendengarkan: menyuruh pemakai menggenjreng. */
-  listening: (name: ChordName) => `Genjreng kunci ${name} sekarang. Aplikasi mendengarkan…`,
-  heardMatch: (name: ChordName) => `Pas, ini kunci ${name}!`,
-  heardOther: (target: ChordName) => `Bukan ${target}. Cek posisi jarimu, lalu genjreng lagi.`,
-  heardAria: (heard: ChordName) => `Kunci yang terdengar: ${heard}`,
-  denied: 'Izin mikrofon ditolak. Kamu tetap bisa melihat posisi jari dan mendengarkan contohnya.',
-  unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa melihat posisi jari dan mendengarkan contohnya.',
 } as const;
 
 export const STRUM_LESSON = {
@@ -224,13 +222,19 @@ export const STRUM_LESSON = {
     folk: { name: 'Pola Folk', notation: 'D-DU-D-DU' },
     waltz: { name: 'Pola Waltz', notation: 'D-DU-DU' },
   },
-  /** Teks di daftar pilihan pola: "Pola Pop · D-DU-UDU". */
-  patternOption: (name: string, notation: string) => `${name} · ${notation}`,
   chordLabel: 'Kunci',
-  /** Penjelasan tab Pindah kunci. */
+  comboLabel: 'Kombinasi kunci',
+  /** Keterangan di bawah kartu kombinasi. */
+  comboHint: 'Ketuk kunci untuk menggantinya',
+  /** Nama kartu kombinasi untuk pembaca layar. */
+  comboName: (i: number) => `Kombinasi ${i + 1}`,
+  /** Tombol kunci di kartu kombinasi terpilih. */
+  chipAria: (slot: number, name: string) => `Kunci ke-${slot + 1}: ${name}. Ketuk untuk mengganti`,
+  /** Judul lembar pilih kunci. */
+  sheetTitle: (slot: number, name: string) => `Ganti ${name} (kunci ke-${slot + 1})`,
+  /** Contekan posisi jari yang ditempel di gitar. */
+  stickerAria: (name: string) => `Posisi jari kunci ${name}`,
   tempoUnit: 'ketukan/menit',
-  /** Urutan ketukan untuk pembaca layar (jalur tangan tidak menampilkan angka). */
-  gridAria: (cells: number) => ['1', 'dan', '2', 'dan', '3', 'dan', '4', 'dan'].slice(0, cells).join(' '),
   tempo: (bpm: number) => `${bpm} ketukan per menit`,
   slower: 'Lebih pelan',
   faster: 'Lebih cepat',

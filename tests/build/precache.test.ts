@@ -3,10 +3,10 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const p = JSON.parse(readFileSync('dist/precache.json', 'utf8'));
 
-test('precache lists the app, audio, and model', () => {
+test('precache lists the app and audio (no 3D model any more)', () => {
   expect(p.version).toMatch(/^[0-9a-f]{12}$/);
   expect(p.files).toContain('index.html');
-  expect(p.files).toContain('models/gitar.glb');
+  expect(p.files.some((f: string) => f.endsWith('.glb'))).toBe(false);
   expect(p.files.filter((f: string) => f.startsWith('audio/nilon/'))).toHaveLength(27);
   expect(p.files.some((f: string) => /^assets\/.+\.js$/.test(f))).toBe(true);
   expect(p.files).not.toContain('sw.js');

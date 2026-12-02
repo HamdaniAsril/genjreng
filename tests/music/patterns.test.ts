@@ -25,9 +25,11 @@ test('waltz has 3 beats, the rest 4', () => {
   expect(PATTERN_ORDER.map((id) => beatsPerBar(PATTERNS[id]))).toEqual([4, 4, 4, 4, 3]);
 });
 
-test('every pattern has a name, and the picker list shows it with its written form', () => {
-  for (const id of PATTERN_ORDER) expect(STRUM_LESSON.patterns[id].name.length).toBeGreaterThan(0);
-  expect(STRUM_LESSON.patternOption('Pola Pop', 'D-DU-UDU')).toBe('Pola Pop · D-DU-UDU');
+test('every pattern card has a name, and its written form matches the strokes on its hand lane', () => {
+  for (const id of PATTERN_ORDER) {
+    expect(STRUM_LESSON.patterns[id].name.length).toBeGreaterThan(0);
+    expect(STRUM_LESSON.patterns[id].notation.replaceAll('-', '')).toBe(strokes(PATTERNS[id]));
+  }
   expect(isPatternId('pop')).toBe(true);
   expect(isPatternId('pola')).toBe(false);
 });

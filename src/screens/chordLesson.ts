@@ -1,112 +1,130 @@
 import type { ScreenMount } from '../app/router';
-import { onPageHidden } from '../app/pageHidden';
-import { playTunedChime } from '../audio/chime';
+import { playTick, tickNoteHz } from '../audio/tick';
 import type { GuitarVoice } from '../audio/guitarVoice';
 import type { GuitarView } from '../guitar/view';
-import { CHORD_CHECK, CHORD_LESSON } from '../copy';
-import { StrumListener } from '../mic/chordCheck';
-import { chromaFromSpectrum } from '../mic/chroma';
-import { CHORDS, CHORD_ORDER, neighborChord, soundingNotes, type ChordName, type ChordShape, chordHash } from '../music/chords';
+import { CHORD_LESSON } from '../copy';
+import { CHORDS, CHORD_KINDS, CHORD_ROOTS, chordOf, soundingNotes, splitChord, type ChordKind, type ChordName, type ChordRoot, chordHash } from '../music/chords';
 import { chordLegend } from '../ui/chordLegend';
-import { iconButton, pageHead } from '../ui/pageHead';
-import { bigButton } from '../ui/components';
+import { iconSvg } from '../ui/icons';
+import { introPopup } from '../ui/introPopup';
+import { pageHead } from '../ui/pageHead';
+import { ScrollPicker } from '../ui/scrollPicker';
+import { attachGuitarTouch } from '../ui/guitarTouch';
 
 const STRUM_GAP_S = 0.016;
 const STRUM_AT_S = 0.05;
 const ARPEGGIO_AT_S = 1.4;
 const ARPEGGIO_STEP_S = 0.38;
 
-const FRAME_MS = 40;
-/** fftSize analyser spektrum di MicInput; getFloatFrequencyData mengisi fftSize/2 bin. */
-const SPECTRUM_FFT = 8192;
-/** Semua kunci yang bisa dikenali dari genjrengan. */
-const ALL_CHORDS: readonly ChordShape[] = CHORD_ORDER.map((n) => CHORDS[n]);
-
-function rmsOf(buf: Float32Array): number {
-  let s = 0;
-  for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
-  return Math.sqrt(s / buf.length);
-}
+/** Menu Belajar Chord (`#/chord`): langsung membuka kunci terakhir yang dipelajari (pertama kali: Em). */
+export const mountLast: ScreenMount = (_root, ctx) => {
+  location.replace(chordHash(ctx.settings.get().lastChord));
+  return () => {};
+};
 
 /**
- * Halaman satu kunci: legenda, gitar dengan posisi jari, lalu [Dengarkan] [Cek genjreng] berdampingan.
- * Cek genjreng = mikrofon mendengarkan terus sampai Berhenti; tiap genjrengan, kunci yang terdengar tampil besar di
- * bawahnya. Cocok dengan kunci halaman ini → tosca + tanda sudah bisa di grid. Tidak yakin → diam.
+ * Belajar Chord, tepat satu layar tanpa gulir: judul (+ tautan Buku Chord), dua slider (nada dasar A–G#, lalu
+ * variasinya) dalam satu pita dengan satu pil penanda, gitar (leher) yang ukurannya menyesuaikan sisa tinggi layar
+ * dengan tombol putar bulat di pojok kanan bawahnya, lalu legenda di dasar layar. Ganti kunci lewat slider terjadi di
+ * tempat (alamat ikut berganti tanpa memuat ulang halaman). Kembali = layar utama.
  */
 export const mount: ScreenMount = (root, ctx, params) => {
   if (!Object.prototype.hasOwnProperty.call(CHORDS, params.name)) {
     location.replace('#/chord/Em');
     return () => {};
   }
-  const name = params.name as ChordName;
-  const chord = CHORDS[name];
-  const { mic } = ctx;
+  let name = params.name as ChordName;
+  let chord = CHORDS[name];
+  if (ctx.settings.get().lastChord !== name) ctx.settings.set({ lastChord: name });
 
   let alive = true;
   let view: GuitarView | null = null;
   let voice: GuitarVoice | null = null;
 
-  let listening = false;
-  let starting = false; // mic.start() belum selesai
-  let session = 0; // naik setiap Berhenti/halaman tersembunyi/keluar: start yang selesai belakangan dimatikan
-  let strum: StrumListener | null = null;
-  let raf = 0;
-  let lastFrameMs = 0;
-  const timeBuf = new Float32Array(4096);
-  const specBuf = new Float32Array(SPECTRUM_FFT / 2);
-  const chromaBuf = new Float64Array(12);
-  const noChroma = new Float64Array(12);
-
   const main = document.createElement('main');
   main.className = 'screen chord-lesson';
+  document.documentElement.classList.add('no-scroll');
 
-  // Kembali ke daftar kunci; kunci sebelumnya/berikutnya di kanan.
-  const actions = document.createElement('div');
-  actions.className = 'page-actions';
-  actions.append(
-    iconButton('prev', CHORD_LESSON.prev, () => ctx.navigate(chordHash(neighborChord(name, -1)))),
-    iconButton('next', CHORD_LESSON.next, () => ctx.navigate(chordHash(neighborChord(name, 1)))),
-  );
-  const header = pageHead({ title: CHORD_LESSON.title(name), onBack: () => ctx.navigate('#/chord'), right: actions });
+  // Tautan kecil ke Buku Chord tepat di bawah judul.
+  const library = document.createElement('button');
+  library.type = 'button';
+  library.className = 'title-link';
+  library.setAttribute('aria-label', CHORD_LESSON.libraryAria);
+  library.innerHTML = `<span>${CHORD_LESSON.library}</span>${iconSvg('chevron', 14, 2.6)}`;
+  library.addEventListener('click', () => ctx.navigate('#/buku-chord'));
+  const header = pageHead({ title: CHORD_LESSON.title, onBack: () => ctx.navigate('#/'), below: library });
 
-  const holder = document.createElement('div');
-  // Legenda tanda, sama dengan di Belajar Chord, tepat di bawah judul.
-  const legend = chordLegend();
-
-  // [Dengarkan] [Cek genjreng] berdampingan.
-  const listen = bigButton(
-    CHORD_LESSON.listen,
-    () => {
-      // Mendengarkan contoh menghentikan mikrofon dulu (aplikasi tidak bersuara selama mikrofon menyala).
-      if (listening || starting) stopCheck();
-      const unlocking = ctx.engine.unlock();
-      void play(unlocking);
+  // Dua slider: nada dasar (A, A#, …, G#), lalu variasinya. Yang masuk pil di tengah = terpilih.
+  // Bunyi klik tiap pilihan lewat di tengah; slider nada dasar ikut membunyikan nada kecil setinggi nada itu.
+  const unlockSound = () => void ctx.engine.unlock().catch(() => {});
+  const kindItems = (r: ChordRoot) =>
+    CHORD_KINDS.map((k) => ({ value: k.id, label: chordOf(r, k.id), sub: CHORD_LESSON.kinds[k.id] }));
+  let { root: noteRoot, kind } = splitChord(name);
+  const rootPicker = new ScrollPicker<ChordRoot>({
+    items: CHORD_ROOTS.map((r) => ({ value: r, label: r })),
+    value: noteRoot,
+    ariaLabel: CHORD_LESSON.rootLabel,
+    className: 'picker-roots',
+    onTouch: unlockSound,
+    onTick: (r) => playTick(ctx.engine, tickNoteHz(CHORD_ROOTS.indexOf(r))),
+    onChange: (r) => {
+      noteRoot = r;
+      kindPicker.setItems(kindItems(noteRoot), kind);
+      selectChord(chordOf(noteRoot, kind));
     },
-    'utama',
-  );
-  const checkBtn = bigButton(CHORD_CHECK.strum, () => (listening || starting ? stopCheck() : begin()));
-  checkBtn.classList.add('toggle');
-  const buttons = document.createElement('div');
-  buttons.className = 'lesson-actions';
-  buttons.append(listen, checkBtn);
+  });
+  const kindPicker = new ScrollPicker<ChordKind>({
+    items: kindItems(noteRoot),
+    value: kind,
+    ariaLabel: CHORD_LESSON.kindLabel,
+    className: 'picker-kinds',
+    onTouch: unlockSound,
+    onTick: () => playTick(ctx.engine),
+    onChange: (k) => {
+      kind = k;
+      selectChord(chordOf(noteRoot, kind));
+    },
+  });
+  const pickers = document.createElement('div');
+  pickers.className = 'picker-panel';
+  pickers.append(rootPicker.el, kindPicker.el);
 
-  // Pesan di bawah tombol: suara belum keluar, membuka mikrofon, "genjreng sekarang", atau masalah mikrofon.
+  // Gitar mengisi sisa tinggi layar; tombol putar (Dengarkan) bulat di pojok kanan bawah leher.
+  const holder = document.createElement('div');
+  holder.className = 'lesson-guitar';
+  const neck = document.createElement('div');
+  neck.className = 'lesson-neck';
+  const listen = document.createElement('button');
+  listen.type = 'button';
+  listen.className = 'listen-btn';
+  listen.setAttribute('aria-label', CHORD_LESSON.listen);
+  listen.innerHTML = iconSvg('play', 30, 2);
+  listen.addEventListener('click', () => {
+    const unlocking = ctx.engine.unlock();
+    void play(unlocking);
+  });
+  neck.append(listen);
+  holder.append(neck);
+
+  // Petunjuk kalau suara belum keluar (kosong = tidak memakan tempat).
   const note = document.createElement('p');
   note.className = 'listen-note';
   note.setAttribute('role', 'status');
 
-  // Kunci yang terdengar dari genjrengan terakhir.
-  const heard = document.createElement('div');
-  heard.className = 'heard';
-  heard.setAttribute('role', 'status');
-  heard.hidden = true;
-  const heardName = document.createElement('span');
-  heardName.className = 'heard-name';
-  const heardText = document.createElement('span');
-  heardText.className = 'heard-text';
-  heard.append(heardName, heardText);
+  const legend = chordLegend({ leftHanded: ctx.settings.get().leftHanded });
 
-  main.append(header, legend, holder, buttons, note, heard);
+  // Genjreng dan petik manual di gambar leher (src/ui/guitarTouch.ts): usap = genjreng, ketuk = petik satu senar.
+  const detachTouch = attachGuitarTouch({
+    el: neck,
+    engine: ctx.engine,
+    leftHanded: () => ctx.settings.get().leftHanded,
+    chord: () => chord,
+    getVoice: () => (voice = ctx.getVoice()),
+    view: () => view,
+    ignore: (t) => !!t.closest('.listen-btn'),
+  });
+
+  main.append(header, pickers, holder, note, legend);
   root.replaceChildren(main);
 
   async function play(unlocking: Promise<unknown>): Promise<void> {
@@ -116,8 +134,6 @@ export const mount: ScreenMount = (root, ctx, params) => {
       return;
     }
     if (!alive) return;
-    // Aplikasi tidak bersuara saat mikrofon mendengarkan (atau sedang dibuka).
-    if (ctx.engine.micActive || listening || starting) return;
     note.textContent = ctx.engine.running ? '' : CHORD_LESSON.noSound;
     if (!ctx.engine.running) {
       const c = ctx.engine.ctx;
@@ -129,6 +145,7 @@ export const mount: ScreenMount = (root, ctx, params) => {
       c.addEventListener('statechange', clear);
     }
     const v = (voice = ctx.getVoice());
+    v.stopAll();
     const t = ctx.engine.ctx.currentTime;
     const strumAt = t + STRUM_AT_S;
     const arpAt = t + ARPEGGIO_AT_S;
@@ -142,133 +159,43 @@ export const mount: ScreenMount = (root, ctx, params) => {
     });
   }
 
-  function renderControls() {
-    const on = listening || starting;
-    checkBtn.textContent = on ? CHORD_CHECK.stop : CHORD_CHECK.strum;
-    checkBtn.classList.toggle('on', on);
-    checkBtn.setAttribute('aria-pressed', String(on));
-  }
-
-  function stopListening() {
-    listening = false;
-    starting = false;
-    strum = null;
-    cancelAnimationFrame(raf);
-    raf = 0;
-    mic.stop();
-  }
-
-  /** Berhenti, halaman tersembunyi, atau keluar: hentikan semuanya dan batalkan start yang belum selesai. */
-  function stopCheck() {
-    session++;
-    stopListening();
-    if (alive) {
-      if (note.textContent !== CHORD_LESSON.noSound) note.textContent = '';
-      renderControls();
-    }
-  }
-
-  function begin() {
-    if (starting) return;
-    // unlock dan start dimulai tanpa await di antaranya, supaya iOS menganggap getUserMedia berasal dari ketukan.
-    const unlocking = ctx.engine.unlock();
-    const opening = mic.start();
+  /** Ganti kunci di tempat (dari slider): gambar, alamat, kunci terakhir. */
+  function selectChord(n: ChordName) {
+    if (n === name) return;
+    name = n;
+    chord = CHORDS[n];
+    ctx.settings.set({ lastChord: n });
+    history.replaceState(null, '', chordHash(n));
     voice?.stopAll();
-    starting = true;
-    note.textContent = CHORD_CHECK.starting;
-    renderControls();
-    const mine = session;
-    void (async () => {
-      try {
-        await unlocking;
-      } catch {
-        // mic.start melaporkan kegagalannya sendiri
-      }
-      const result = await opening;
-      if (!alive || mine !== session) {
-        if (result.ok) mic.stop();
-        return;
-      }
-      starting = false;
-      if (!result.ok && result.error === 'dibatalkan') return renderControls();
-      if (document.visibilityState === 'hidden') return stopCheck();
-      if (!result.ok) {
-        stopListening();
-        note.textContent = result.error === 'ditolak' ? CHORD_CHECK.denied : CHORD_CHECK.unavailable;
-        return renderControls();
-      }
-      voice?.stopAll();
-      listening = true;
-      strum = new StrumListener(ALL_CHORDS);
-      note.textContent = CHORD_CHECK.listening(name);
-      renderControls();
-      if (!raf) {
-        lastFrameMs = 0;
-        raf = requestAnimationFrame(frame);
-      }
-    })();
+    view?.showChord(chord);
   }
-
-  /** Satu genjrengan dikenali: tampilkan kuncinya; cocok dengan halaman ini → tosca dan tanda sudah bisa. */
-  function onHeard(c: ChordShape) {
-    const match = c.name === name;
-    heard.hidden = false;
-    heard.classList.toggle('match', match);
-    heardName.textContent = c.name;
-    heardText.textContent = match ? CHORD_CHECK.heardMatch(name) : CHORD_CHECK.heardOther(name);
-    heard.setAttribute('aria-label', `${CHORD_CHECK.heardAria(c.name)}. ${heardText.textContent}`);
-    // Tampil ulang dengan sedikit gerak supaya genjrengan berikutnya yang hasilnya sama tetap terasa.
-    // Cocok: loncatan + gelombang tosca + lonceng "pas" (sama dengan setem). Kunci lain: tanpa bunyi.
-    heard.classList.remove('pop', 'celebrate');
-    void heard.offsetWidth;
-    heard.classList.add(match ? 'celebrate' : 'pop');
-    if (match) {
-      playTunedChime(ctx.engine);
-      ctx.progress.markDone(`chord:${name}`);
-    }
-  }
-
-  function frame(nowMs: number) {
-    if (!listening || !strum) {
-      raf = 0;
-      return;
-    }
-    raf = requestAnimationFrame(frame);
-    if (nowMs - lastFrameMs < FRAME_MS) return;
-    lastFrameMs = nowMs;
-    const t = nowMs / 1000;
-    mic.readTimeDomain(timeBuf);
-    let chroma: Float64Array = noChroma;
-    if (strum.wantsChroma(t)) {
-      mic.readSpectrumDb(specBuf);
-      chroma = chromaFromSpectrum(specBuf, mic.sampleRate, SPECTRUM_FFT, undefined, undefined, chromaBuf);
-    }
-    const wasTriggered = strum.triggered;
-    const c = strum.push({ t, rms: rmsOf(timeBuf), chroma });
-    // Analyser spektrum menghaluskan antar-pembacaan: baca sekali saat genjrengan terdeteksi supaya jendela
-    // penilaian tidak membawa sisa spektrum genjrengan sebelumnya.
-    if (!wasTriggered && strum.triggered) mic.readSpectrumDb(specBuf);
-    if (c) onHeard(c);
-  }
-
-  const offHidden = onPageHidden(() => {
-    if (listening || starting) stopCheck();
-  });
-
-  renderControls();
 
   void ctx.getView().then((v) => {
     if (!alive) return;
     view = v;
     v.setPreset('neck');
-    v.mount(holder);
+    v.mount(neck);
+    neck.append(listen); // tombol di atas gambar
     v.showChord(chord);
   });
 
+  // Pengantar cara membaca gambar kunci: sekali, saat pertama kali membuka Belajar Chord.
+  let pop: ReturnType<typeof introPopup> | null = null;
+  if (!ctx.progress.isDone('pengantar')) {
+    pop = introPopup(() => {
+      ctx.progress.markDone('pengantar');
+      pop = null;
+    });
+    main.append(pop.el);
+  }
+
   return () => {
     alive = false;
-    offHidden();
-    stopCheck();
+    document.documentElement.classList.remove('no-scroll');
+    detachTouch();
+    rootPicker.dispose();
+    kindPicker.dispose();
+    pop?.close();
     if (view) {
       view.showChord(null);
       view.unmount();

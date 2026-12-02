@@ -21,7 +21,7 @@ test('subscribe notifies and unsubscribes', () => {
   s.set({ leftHanded: true }); off(); s.set({ leftHanded: false });
   expect(seen).toEqual([true]);
 });
-test('settings persist across instances', () => { const kv = memKV(); new SettingsStore(kv).set({ view: '2d' }); expect(new SettingsStore(kv).get().view).toBe('2d'); });
+test('settings persist across instances', () => { const kv = memKV(); new SettingsStore(kv).set({ leftHanded: true }); expect(new SettingsStore(kv).get().leftHanded).toBe(true); });
 test('tuning: defaults to standar, keeps a valid id, rejects unknown ones', () => {
   const kv = memKV();
   expect(new SettingsStore(kv).get().tuning).toBe('standar');
@@ -39,4 +39,30 @@ test('strum pattern: remembered when valid, old or unknown ids fall back to the 
   expect(new SettingsStore(kv).get().strumPattern).toBe('waltz');
   kv.setItem('genjreng.v1.settings', JSON.stringify({ strumPattern: 'pola' }));
   expect(new SettingsStore(kv).get().strumPattern).toBe('turun');
+});
+
+test('last opened chord is remembered (first time: Em), unknown names are ignored', () => {
+  const kv = memKV();
+  expect(new SettingsStore(kv).get().lastChord).toBe('Em');
+  new SettingsStore(kv).set({ lastChord: 'A#m' });
+  expect(new SettingsStore(kv).get().lastChord).toBe('A#m');
+  kv.setItem('genjreng.v1.settings', JSON.stringify({ lastChord: 'H7' }));
+  expect(new SettingsStore(kv).get().lastChord).toBe('Em');
+});
+test('strum combinations: ready-made by default, edits persist, a broken card is restored', () => {
+  const kv = memKV();
+  const s = new SettingsStore(kv);
+  expect(s.get().strumCombo).toBe(0);
+  expect(s.get().strumCombos[2]).toEqual(['G', 'D', 'Em', 'C']);
+  const combos = s.get().strumCombos;
+  combos[2] = ['G', 'A', 'Em', 'C'];
+  s.set({ strumCombo: 2, strumCombos: combos });
+  expect(new SettingsStore(kv).get().strumCombo).toBe(2);
+  expect(new SettingsStore(kv).get().strumCombos[2]).toEqual(['G', 'A', 'Em', 'C']);
+  // Mengubah salinan hasil get() tidak mengubah isi penyimpanan.
+  new SettingsStore(kv).get().strumCombos[2][0] = 'C';
+  expect(new SettingsStore(kv).get().strumCombos[2][0]).toBe('G');
+  kv.setItem('genjreng.v1.settings', JSON.stringify({ strumCombo: 99, strumCombos: [['X']] }));
+  expect(new SettingsStore(kv).get().strumCombo).toBe(0);
+  expect(new SettingsStore(kv).get().strumCombos[0]).toEqual(['Em', 'Am']);
 });

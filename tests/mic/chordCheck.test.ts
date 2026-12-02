@@ -1,6 +1,6 @@
 import { chromaFromSpectrum } from '../../src/mic/chroma';
-import { detectChord, judgeStrum, StrumListener } from '../../src/mic/chordCheck';
-import { CHORDS, CHORD_ORDER, soundingNotes, type ChordName } from '../../src/music/chords';
+import { detectChord, distinctChords, judgeStrum, StrumListener } from '../../src/mic/chordCheck';
+import { CHORDS, CHORD_ORDER, soundingNotes, type ChordName, type ChordShape } from '../../src/music/chords';
 import { noiseDb, spectrumDb } from '../helpers/spectrum';
 
 const hz = (n: ChordName) => soundingNotes(CHORDS[n]).map((s) => s.hz);
@@ -33,10 +33,18 @@ test('noise and silence are unsure', () => {
 });
 
 const ALL = CHORD_ORDER.map((n) => CHORDS[n]);
-const heard = (freqs: number[]) => detectChord(chromaFromSpectrum(spectrumDb(freqs), 48000, 8192), ALL)?.name ?? null;
+const heard = (freqs: number[], among: readonly ChordShape[] = distinctChords(ALL)) =>
+  detectChord(chromaFromSpectrum(spectrumDb(freqs), 48000, 8192), among)?.name ?? null;
 
-test('every chord strummed is recognised as itself among all 24', () => {
-  for (const name of CHORD_ORDER) expect(heard(hz(name)), name).toBe(name);
+test('every chord strummed is recognised as itself among all 72 (chords that sound the same: the one being learned)', () => {
+  for (const name of CHORD_ORDER) expect(heard(hz(name), distinctChords(ALL, CHORDS[name])), name).toBe(name);
+});
+test('chords with exactly the same notes keep only one, preferring the chord being learned', () => {
+  const kept = distinctChords(ALL);
+  expect(kept.length).toBeLessThan(ALL.length);
+  expect(kept.map((c) => c.name)).toContain('Asus2');
+  expect(kept.map((c) => c.name)).not.toContain('Esus4'); // Esus4 = E A B = Asus2
+  expect(distinctChords(ALL, CHORDS.Esus4).map((c) => c.name)).toContain('Esus4');
 });
 test('a different chord is recognised as that chord (Em page, E strummed → E)', () => {
   expect(heard(hz('E'))).toBe('E');

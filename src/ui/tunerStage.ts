@@ -11,7 +11,7 @@ export const STAGE_RANGE = 50;
 const TRACE_MAX = 140;
 /** Jarak vertikal antarsampel jejak (piksel CSS). */
 const TRACE_STEP = 3;
-/** Jejak tosca (pas) sampai selisih ini (sen); sama dengan ambang keluar "pas" di TunerModel supaya tidak berkedip. */
+/** Jejak hijau (pas) sampai selisih ini (sen); sama dengan ambang keluar "pas" di TunerModel supaya tidak berkedip. */
 const TRACE_OK_CENTS = 8;
 
 
@@ -88,7 +88,7 @@ export class TunerStage {
     if (aria !== this.aria) this.track.setAttribute('aria-label', (this.aria = aria));
   }
 
-  /** Perayaan "pas": loncatan kecil dan gelombang tosca dari lingkaran nada (bersama lonceng). */
+  /** Perayaan "pas": loncatan kecil dan gelombang hijau dari lingkaran nada (bersama lonceng). */
   celebrate(): void {
     this.el.classList.remove('celebrate');
     void this.el.offsetWidth; // mulai ulang animasi kalau dipanggil lagi
@@ -145,7 +145,7 @@ export class TunerStage {
       if (a === null || b === null) continue;
       const fade = 1 - (y0 - top) / (bottom - top);
       g.globalAlpha = 0.15 + 0.75 * fade;
-      g.strokeStyle = Math.abs(a) <= TRACE_OK_CENTS ? color.ok : color.accent;
+      g.strokeStyle = Math.abs(a) <= TRACE_OK_CENTS ? color.ok : color.violet;
       g.beginPath();
       g.moveTo(needleX(a) * w, y0);
       g.lineTo(needleX(b) * w, y1);

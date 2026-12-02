@@ -1,5 +1,5 @@
 import { CHORDS } from '../../src/music/chords';
-import { STRUM_MIN_STRINGS, fretX, heroLayout, nextHeroStep, stepGrab, strumVelocity } from '../../src/ui/strumHero';
+import { STRUM_MIN_STRINGS, fretX, heroLayout, stepGrab, strumVelocity } from '../../src/ui/strumHero';
 
 describe('heroLayout', () => {
   for (const [w, h] of [[390, 420], [375, 300], [320, 180], [480, 520]] as const) {
@@ -19,7 +19,9 @@ describe('heroLayout', () => {
       expect(L.fretXs[2] - L.fretXs[1]).toBeLessThan(L.fretXs[1] - L.fretXs[0]);
       expect(L.boardEnd).toBeGreaterThan(L.fretXs[2]);
       expect(L.boardEnd).toBeLessThan(L.hole.x - L.hole.r * 1.27);
-      expect(L.bridgeX).toBeGreaterThan(w);
+      // Jembatan terlihat di dekat tepi kanan (badan gitar utuh seperti gitar lucu).
+      expect(L.bridgeX).toBeGreaterThan(L.hole.x + L.hole.r * 1.27);
+      expect(L.bridgeX).toBeLessThan(w);
     });
   }
 
@@ -90,11 +92,3 @@ test('a strum needs at least three strings in one direction', () => {
   expect(STRUM_MIN_STRINGS).toBe(3);
 });
 
-test('the invitation under the guitar: down and up in either order, then done', () => {
-  expect(nextHeroStep('mulai', 'D')).toBe('sudahTurun');
-  expect(nextHeroStep('mulai', 'U')).toBe('sudahNaik');
-  expect(nextHeroStep('sudahTurun', 'D')).toBe('sudahTurun');
-  expect(nextHeroStep('sudahTurun', 'U')).toBe('selesai');
-  expect(nextHeroStep('sudahNaik', 'D')).toBe('selesai');
-  expect(nextHeroStep('selesai', 'D')).toBe('selesai');
-});

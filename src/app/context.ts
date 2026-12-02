@@ -16,8 +16,8 @@ export interface AppContext {
   sampleStatus(): SampleStatus;
   onSampleStatus(fn: (s: SampleStatus) => void): () => void;
   /**
-   * Satu GuitarView untuk seluruh aplikasi (3D atau 2D, berganti sendiri menurut Pengaturan dan uji FPS).
-   * Tidak pernah gagal: tanpa WebGL atau model tak termuat, hasilnya tampilan 2D. Layar cukup mount/unmount,
+   * Satu GuitarView untuk seluruh aplikasi: gitar lucu 2D (src/guitar/cuteView.ts), mengikuti mode kidal.
+   * Tidak pernah gagal. Layar cukup mount/unmount,
    * jangan dispose.
    */
   getView(): Promise<GuitarView>;

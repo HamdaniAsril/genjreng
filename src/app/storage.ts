@@ -1,6 +1,7 @@
 import { DEFAULT_TUNING, isTuningId, type TuningId } from '../music/tunings';
-import type { ChordName } from '../music/chords';
+import { CHORDS, type ChordName } from '../music/chords';
 import { isPatternId, type PatternId } from '../music/patterns';
+import { COMBO_PRESETS, sanitizeComboIndex, sanitizeCombos } from '../music/combos';
 
 export interface KV {
   getItem(k: string): string | null;
@@ -16,8 +17,6 @@ export type ProgressKey =
 
 export interface Settings {
   leftHanded: boolean;
-  view: 'otomatis' | '3d' | '2d';
-  autoFellBack: boolean;
   tempo: number;
   exampleSound: boolean;
   silentHintSeen: boolean;
@@ -27,18 +26,25 @@ export interface Settings {
   tunerAuto: boolean;
   /** Pola genjreng terakhir di Belajar Genjreng. */
   strumPattern: PatternId;
+  /** Kunci terakhir yang dibuka: menu Belajar Chord langsung membukanya (pertama kali: Em, kunci termudah). */
+  lastChord: ChordName;
+  /** Kartu kombinasi kunci yang dipilih di Belajar Genjreng. */
+  strumCombo: number;
+  /** Isi tiap kartu kombinasi (kartu siap pakai, termasuk kunci yang sudah diganti pemakai). */
+  strumCombos: ChordName[][];
 }
 
 export const DEFAULT_SETTINGS: Settings = {
   leftHanded: false,
-  view: 'otomatis',
-  autoFellBack: false,
   tempo: 60,
   exampleSound: true,
   silentHintSeen: false,
   tuning: DEFAULT_TUNING,
   tunerAuto: true,
   strumPattern: 'turun',
+  lastChord: 'Em',
+  strumCombo: 0,
+  strumCombos: COMBO_PRESETS.map((c) => [...c]),
 };
 
 const PROGRESS_KEY = 'genjreng.v1.progress';
@@ -99,14 +105,15 @@ function sanitize(raw: unknown): Settings {
   if (!raw || typeof raw !== 'object') return out;
   const r = raw as Record<string, unknown>;
   if (typeof r.leftHanded === 'boolean') out.leftHanded = r.leftHanded;
-  if (r.view === 'otomatis' || r.view === '3d' || r.view === '2d') out.view = r.view;
-  if (typeof r.autoFellBack === 'boolean') out.autoFellBack = r.autoFellBack;
   if (typeof r.tempo === 'number' && Number.isFinite(r.tempo)) out.tempo = clampTempo(r.tempo);
   if (typeof r.exampleSound === 'boolean') out.exampleSound = r.exampleSound;
   if (typeof r.silentHintSeen === 'boolean') out.silentHintSeen = r.silentHintSeen;
   if (isTuningId(r.tuning)) out.tuning = r.tuning;
   if (typeof r.tunerAuto === 'boolean') out.tunerAuto = r.tunerAuto;
   if (isPatternId(r.strumPattern)) out.strumPattern = r.strumPattern;
+  if (typeof r.lastChord === 'string' && Object.hasOwn(CHORDS, r.lastChord)) out.lastChord = r.lastChord as ChordName;
+  out.strumCombo = sanitizeComboIndex(r.strumCombo);
+  out.strumCombos = sanitizeCombos(r.strumCombos);
   return out;
 }
 
@@ -119,7 +126,7 @@ export class SettingsStore {
   }
 
   get(): Settings {
-    return { ...this.value };
+    return { ...this.value, strumCombos: this.value.strumCombos.map((c) => [...c]) };
   }
 
   set(p: Partial<Settings>): Settings {

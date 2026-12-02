@@ -1,7 +1,11 @@
 # Aturan Desain Genjreng
 
-Nuansa: **bersih, putih, dengan aksen oranye**. Satu warna kedua, **tosca**, khusus untuk tanda "pas/berhasil".
-Aplikasi dipakai pemula total di HP sambil memegang gitar: semua harus terbaca sekilas dan mudah disentuh.
+Revamp 2026-12-03 (rencana kerja: [revamp-2026-12-03.md](revamp-2026-12-03.md)).
+
+Nuansa: **terang tapi penuh warna** — tidak menyilaukan, tidak pucat. Latar **krem hangat bertekstur butiran halus**,
+tinta **ungu gelap**, keluarga warna **ungu – jingga – emas**, bentuk lembut membulat seperti tanah liat. Hijau
+daun khusus untuk tanda "pas/berhasil". Gitar digambar kode dalam gaya lucu yang lembut, **tanpa wajah dan tanpa
+animasi bernyanyi** (keputusan user 2026-12-03). Aplikasi dipakai pemula total di HP sambil memegang gitar: semua harus terbaca sekilas dan mudah disentuh.
 
 ## 1. Token adalah satu-satunya sumber nilai desain
 
@@ -9,21 +13,22 @@ Aplikasi dipakai pemula total di HP sambil memegang gitar: semua harus terbaca s
   warna, huruf, ukuran huruf, jarak, sudut, bayangan, durasi, ukuran sentuh, lapisan (z-index).
 - CSS memakai variabel dari [`src/app/tokens.css`](../../src/app/tokens.css). File itu **dibuat otomatis**:
   ubah `tokens.ts`, lalu jalankan `npm run tokens`. Jangan menyunting `tokens.css` dengan tangan.
-- Nama variabel CSS: `--{kelompok}-{nama}`, misalnya `--color-accent-ink`, `--font-size-lg`, `--space-3`,
-  `--radius-md`, `--shadow-lg`, `--duration-base`, `--size-tap`, `--z-toast`.
-- Kode kanvas, Three.js, dan SVG **mengimpor** dari `tokens.ts` (`color`, `guitar`, `duration` + `ms()`), tidak menulis warna sendiri.
-- Ikon aplikasi (`scripts/make-icons.py`) memakai `color.accent`; ganti aksen = jalankan ulang skrip itu.
+- Nama variabel CSS: `--{kelompok}-{nama}`, misalnya `--color-violet-ink`, `--font-size-lg`, `--space-3`,
+  `--radius-lg`, `--shadow-card`, `--duration-base`, `--size-tap`, `--z-toast`.
+- Kode kanvas dan SVG **mengimpor** dari `tokens.ts` (`color`, `cute`, `duration` + `ms()`), tidak menulis warna sendiri.
+- Ikon aplikasi (`scripts/make-icons.py`, pick putih berwajah di atas jingga) memakai `color.accent`; ganti aksen = jalankan ulang skrip itu.
+- Tekstur butiran dibuat kode (SVG `feTurbulence` di `styles.css` dan di gambar gitar), tanpa gambar unduhan.
 
 Dijaga tes (gagal kalau dilanggar):
 
 | Aturan | Tes |
 | --- | --- |
 | `tokens.css` sama persis dengan hasil `tokens.ts` | `tests/design/tokens.test.ts` |
-| Tidak ada hex/`rgb()`/`hsl()`/`white` di `styles.css` | `tests/app/styles.test.ts` |
+| Tidak ada hex/`rgb()`/`hsl()`/`white` di `styles.css` (kecuali di dalam `data:` URL) | `tests/app/styles.test.ts` |
 | `font-size`, `font`, `border-radius`, `box-shadow`, durasi transisi/animasi hanya dari token | `tests/app/styles.test.ts` |
-| Setiap `var()` menunjuk token yang ada (kecuali variabel komponen `--bubble-shift`, `--lbl-size`) | `tests/app/styles.test.ts` |
+| Setiap `var()` menunjuk token yang ada (kecuali variabel komponen `--bubble-shift`, `--lbl-size`, `--sec*`) | `tests/app/styles.test.ts` |
 | Tidak ada warna di file `.ts` selain `tokens.ts` | `tests/app/styles.test.ts` |
-| Teks berwarna di atas putih ≥ 4,5:1; teks putih di atas isi oranye/tosca ≥ 3:1 | `tests/design/tokens.test.ts` |
+| Teks berwarna di atas latar dan `surface` ≥ 4,5:1; putih di atas ungu dan tinta di atas emas ≥ 4,5:1; putih di atas jingga/hijau ≥ 3:1 | `tests/design/tokens.test.ts` |
 | Warna manifest/bilah status = `--color-bg` | `tests/build/precache.test.ts` |
 
 ## 2. Warna menurut peran
@@ -32,65 +37,71 @@ Pilih warna dari **artinya**, bukan dari rupanya.
 
 | Token | Nilai | Dipakai untuk | Jangan untuk |
 | --- | --- | --- | --- |
-| `bg` | putih | latar halaman, isi lingkaran di atas gambar | — |
-| `surface` | abu sangat muda | tombol biasa, sel, tombol nada yang belum disetem | latar halaman |
-| `ink` / `inkMuted` | hitam arang / abu | teks utama / teks pendukung, ikon | — |
-| `line`, `lineStrong`, `grid` | hitam transparan | garis pemisah, grid panggung | teks |
-| `accent` | oranye `#e8590c` | **aksi dan "sedang aktif"**: tombol utama, senar yang sedang disetem, garis target, ♭/♯ yang menyala, sakelar nyala, jejak nada yang belum pas | tanda berhasil |
-| `accentInk` | oranye tua `#c2410c` | teks/tautan oranye, gelembung selisih (teks putih kecil di atasnya) | isi besar dekoratif |
-| `accentSoft` | oranye pucat | latar item "sudah dipelajari" | teks |
-| `ok` | **tosca `#0d9488`** | **pas/berhasil**: gelembung ✓, garis dan jejak saat pas, cincin senar yang sudah pas, lingkaran nada saat pas | aksi, peringatan |
-| `okInk` | tosca tua `#0f766e` | teks tosca di atas putih ("Senar 6 sudah pas") | isi |
-| `problem` | ungu | senar bermasalah di cek chord (garis putus-putus) | pesan biasa |
-| `scrim`, `onDark` | hitam transparan / putih | hitung mundur, popup gelap | — |
-| `guitar.*` | kayu, senar, pasak | **hanya ilustrasi gitar** (3D dan 2D) | tombol, teks |
+| `bg` | krem `#fdf8f3` | latar halaman (bertekstur butiran) | — |
+| `surface` | krem tua | tombol bulat kecil (tempo), sel di dalam kartu | latar halaman |
+| `raised` | putih | kartu dan tombol yang mengambang di atas krem (dengan `shadow-card`/`shadow-md`) | — |
+| `ink` / `inkMuted` | ungu gelap / ungu abu | teks utama, ikon / teks pendukung | — |
+| `line`, `lineStrong`, `grid` | tinta transparan | garis pemisah, jalur tangan, grid panggung setem | teks |
+| `accent` (+`Ink`, `Soft`) | jingga `#e8692f` | **warna menu Chord**, aksi utama umum, popup Lanjut, panah genjreng | tanda berhasil |
+| `violet` (+`Ink`, `Soft`, `onViolet`) | ungu `#7562d2` | **warna menu Setem** (juga Pengaturan) | tanda berhasil |
+| `gold` (+`Ink`, `Soft`, `onGold`) | emas madu `#eda62a` | **warna menu Genjreng**; teks di atasnya memakai tinta gelap | teks di atas krem (pakai `goldInk`) |
+| `ok` (+`Ink`, `Soft`) | **hijau daun `#2e9b62`** | **pas/berhasil**: gelembung ✓, cincin senar pas, kunci cocok, kartu "sudah bisa" | aksi, hiasan |
+| `problem` | magenta | senar bermasalah (garis putus-putus) | pesan biasa |
+| `finger1`–`finger4` | jingga, emas, ungu, merah muda | **warna jari**: 1 telunjuk, 2 tengah, 3 manis, 4 kelingking — sama di gitar, kartu, legenda, gitar layar utama | apa pun selain jari |
+| `scrim`, `onDark` | ungu gelap transparan / putih | hitung mundur, popup | — |
+| `cute.*` | badan madu, leher ungu, logam emas | **hanya ilustrasi gitar** | tombol, teks |
+
+**Warna menu** dipasang per layar lewat variabel `--sec`, `--sec-ink`, `--sec-soft`, `--on-sec`, `--sec-shadow`
+(`.screen.tuner` ungu, `.screen.strum-lesson` emas, bawaan jingga). Tombol utama,
+tombol Mulai, sakelar, tombol nada yang aktif, garis target setem, dan senar yang disorot memakai warna ini, jadi
+pemula selalu tahu sedang di menu mana.
 
 Aturan kontras (dicek tes):
-- Teks putih di atas `accent` atau `ok`: **hanya teks tebal ≥ 19 px** (tombol utama, huruf nada, ✓). Teks lebih kecil di atas oranye pakai isi `accentInk`.
-- Teks oranye atau tosca di atas putih: pakai `accentInk` / `okInk`, bukan `accent` / `ok`.
-- Satu layar boleh punya banyak oranye, tapi **tosca hanya muncul untuk "pas"**. Jangan dipakai sebagai hiasan.
-- Masukan mikrofon adalah informasi, bukan nilai: tidak ada merah untuk "salah". Oranye = "atur lagi", tosca = "pas".
+- Teks berwarna di atas krem/putih: pakai versi `…Ink`, bukan isi warnanya.
+- Teks di atas isi emas: tinta gelap (`onGold`). Di atas jingga dan hijau: putih, hanya teks tebal besar.
+- **Hijau hanya muncul untuk "pas"**. Masukan mikrofon adalah informasi, bukan nilai: tidak ada merah untuk "salah".
 
 ## 3. Huruf
 
-- Satu keluarga huruf: `font.sans` (huruf sistem HP). `font.music` hanya untuk ♭ dan ♯.
+- Satu keluarga huruf membulat: `font.sans` = `ui-rounded` (SF Pro Rounded di iPhone/Mac), cadangan huruf sistem. Tanpa unduhan. `font.music` hanya untuk ♭ dan ♯.
 - Skala ukuran (1rem = 16 px): `xs` 12 · `sm` 14 · `base` 16 · `md` 18 · `lg` 20 · `xl` 22 · `2xl` 24 · `3xl` 32 · `4xl` 48 · `display` (angka hitung mundur).
-- Ketebalan: `light` (pilihan setem), `regular`, `semibold` (petunjuk, huruf nada), `bold` (tombol utama, angka penting).
+- Ketebalan: `regular`, `semibold` (petunjuk, label), `bold` (judul, tombol, angka). Angka penting dibuat besar dan tebal (tempo, nama kunci, selisih setem), jarak huruf sedikit dirapatkan.
 - Teks isian (`<select>`, `<input>`) minimal `base` (16 px) supaya iPhone tidak memperbesar halaman.
-- Judul halaman bertombol kembali: `md`, rata kiri di samping tombol, pilihan/subjudul tepat di bawahnya dengan `sm light`.
 
 ## 4. Jarak, sudut, ukuran
 
-- Jarak memakai skala 4 px: `space-1` 4 · `2` 8 · `3` 12 · `4` 16 · `5` 24 · `6` 32. Tepi halaman = `space-4`; atas/bawah ikut area aman iPhone (`--pad-top`, `--pad-bottom`).
-- Ukuran khusus komponen (misalnya lingkaran 52 px, gelembung 52 px) boleh ditulis langsung, tapi dicatat di komentar dekat aturannya.
-- Sudut: `radius-sm` 8 (elemen kecil, fokus), `radius-md` 12 (tombol, kartu, popup), `radius-pill` (sakelar, gelembung), `radius-round` (lingkaran).
-- **Bidang sentuh minimal `size-tap` (48 px)**. Pengecualian hanya kalau ruang memaksa (tombol nada di HP 320 px), dan harus tetap ≥ 36 px.
+- Jarak memakai skala 4 px: `space-1` 4 · `2` 8 · `3` 12 · `4` 16 · `5` 24 · `6` 32. Tepi halaman = `size-gutter` (20 px; bagian selebar layar keluar sejauh ini); atas/bawah ikut area aman iPhone (`--pad-top`, `--pad-bottom`).
+- Sudut lembut: `radius-sm` 10 · `radius-md` 16 (tombol, sel) · `radius-lg` 24 (kartu, popup) · `radius-pill` (tombol utama, tombol kembali, sakelar) · `radius-round`.
+- **Bidang sentuh minimal `size-tap` (48 px)**. Pengecualian hanya kalau ruang memaksa (tombol kunci 6 kolom, tombol tempo), dan harus tetap ≥ 44 px.
 
 ## 5. Bayangan dan lapisan
 
-- Desain datar. Bayangan hanya untuk benda yang **mengambang**: `shadow-lg` (popup, banner), `shadow-md` (benda kecil di atas gambar), `shadow-sm` (kenop sakelar), `shadow-accent` / `shadow-bubble` / `shadow-ok` (benda berwarna yang sedang aktif).
-- Lapisan: `z-labels` < `z-note` < `z-banner` < `z-toast` < `z-overlay`. Jangan menulis angka z-index sendiri.
+- Benda di atas krem diangkat dengan bayangan tinta yang sangat tipis: `shadow-card` (kartu, tombol putih), `shadow-md` (pil putih kecil: tombol kembali, sakelar), `shadow-lg` (popup, banner), `shadow-sm` (kenop sakelar), `shadow-accent` / `shadow-violet` / `shadow-gold` / `shadow-bubble` / `shadow-ok` (benda berwarna yang aktif).
+- Lapisan: `z-behind` (hiasan latar) < `z-labels` < `z-note` < `z-banner` < `z-toast` < `z-overlay`. Jangan menulis angka z-index sendiri.
 
 ## 6. Gerak
 
-- `duration-press` (tekan), `duration-follow` (gelembung mengikuti nada), `duration-base`, `duration-slow` (sakelar, popup), `duration-vibrate` dan `duration-stroke` (animasi diagram; pewaktu di kode memakai `ms(duration.…)`).
+- `duration-press` (tekan: benda mengecil sedikit), `duration-follow`, `duration-base`, `duration-slow`, `duration-vibrate` (getar dan sinar senar), `duration-stroke` (panah genjreng, loncatan). Pewaktu di kode memakai `ms(duration.…)`.
+- Pegas lembut (`cubic-bezier(0.34, 1.56, 0.64, 1)`) untuk benda yang muncul/meloncat; kartu menu masuk bergantian.
 - Setiap animasi punya versi `prefers-reduced-motion: reduce` (berhenti atau diganti kedip).
 
 ## 7. Pola komponen
 
-- **Kepala halaman** (`src/ui/pageHead.ts`, semua layar kecuali layar utama): tombol kembali berupa ikon (48 px) · judul `md` rata kiri + baris kecil opsional di bawahnya ("1 dari 4", atau pilihan lewat `titlePicker`: jenis setem, pola genjreng — teks `sm light` + panah kecil, daftar asli boleh lebih lengkap, mis. "Pola Pop · D-DU-UDU") · kontrol opsional di kanan (sakelar Auto, kunci sebelumnya/berikutnya). Sejajar tengah. **Tidak ada tombol "Kembali" di bawah halaman.**
-- **Layar utama** (`src/screens/home.ts`): nama aplikasi `3xl` + tagline `base light` di kiri, tombol pengaturan (ikon) di kanan; di tengah **gitar yang bisa digenjreng** selebar layar; di bawahnya satu baris ajakan; tiga baris menu di bagian bawah (dekat jempol): isi `surface`, ikon oranye dalam lingkaran `accentSoft`, nama menu `md semibold`, panah › `inkMuted`. Tanpa emoji, tanpa nomor, tanpa rincian isi.
-- **Gitar layar utama** (`src/ui/strumHero.ts`, kanvas): dilihat dari mata pemain (kepala gitar di kiri, senar 6 di atas; kidal = dicerminkan). Papan fret `guitar.wood` dengan sambungan `guitar.nut`, titik jari kunci Em `accentInk` bernomor, lubang suara `guitar.woodInk` dengan roset cincin `accent`. Senar diseret jari lalu lepas dan berbunyi (rekaman nilon), bergetar, dan gelombang bunyi oranye keluar dari lubang suara. Ajakan: pick oranye menyapu senar tanpa bunyi (paling banyak 3 kali, berhenti begitu disentuh; tidak ada saat gerak dikurangi). Ajakan teks: turun → naik → "Itu genjrengan pertamamu!" (`accentInk`). Bunyi hanya dari sentuhan pemakai; Enter/Spasi/↓ = genjreng turun, ↑ = naik.
-- **Grid kunci** (Belajar Chord, `src/guitar/chordCard.ts`): urut abjad (A, Am, B, Bm, …). Kartu `surface` berisi nama kunci `2xl bold` dan diagram kecil dengan bahasa gambar yang sama dengan diagram pelajaran (kepala gitar di kiri, senar 6 di atas, 4 fret, ○/✕ di kiri sambungan, bulatan `accentInk` bernomor jari, barre = satu batang dengan satu angka). Sudah bisa = isi `accentSoft` + centang di lingkaran `accentInk`. Tidak ada penanda "kunci berikutnya". Barre juga digambar sebagai batang di diagram pelajaran. Dua kolom di HP (juga 320 px), tiga di layar lebar; kidal = diagram dicerminkan.
-- **Halaman kunci** (`src/screens/chordLesson.ts`): legenda tanda di bawah judul, gitar, lalu [Dengarkan] (utama) dan [Cek genjreng] (jadi "Berhenti" saat mendengarkan) berdampingan, pesan kecil di bawahnya, lalu kotak kunci yang terdengar: nama `4xl bold`; cocok = `okInk` + "Pas, ini kunci …", beda = `ink` + "Bukan …, cek posisi jarimu" (tanpa merah). Tidak yakin = tidak tampil apa-apa.
-- **Sinar senar** (gitar 3D, `src/guitar/scene3d.ts`): senar yang dipetik menyala — pita cahaya `guitar.pluckGlow` dengan inti `guitar.pluckCore`, sepanjang senar dari nut sampai saddle (tidak berhenti di titik tekan, keputusan user 2026-12-02), ikut bergetar, menyala seketika lalu meredup mengikuti bunyi (`pluckGlow` di `layout3d.ts`). Senar ✕ tidak menyala. Diagram 2D: senar berkedip `accent` lalu kembali ke warnanya.
-- **Jalur tangan** (Belajar Genjreng, `src/ui/strumLane.ts`): gelombang gerak tangan (`lineStrong`) memotong tiga garis senar di setiap setengah ketukan. Titik potong: bulatan `ink` berpanah putih = kena senar (↓/↑), lingkaran kosong = ayunan tanpa menyentuh senar. Yang sedang berbunyi: `accent` + denyut. Bola `accent` (tangan) meluncur di gelombang mengikuti tempo. Tanpa angka ketukan di bawahnya (dihapus 2026-12-02; urutan ketukan tetap dibacakan untuk pembaca layar). Bukan tombol: tanpa kotak/latar.
-- **Panel kendali latihan** (Belajar Genjreng): tepat di bawah jalur tangan, selalu terlihat tanpa menggulir. Kiri: tempo (− angka `3xl bold` "ketukan/menit" +), tombol bulat `surface`. Kanan: tombol Mulai bulat 56 px `accent` (setinggi kendali tempo) berikon ▶, jadi `ink` berikon ■ saat berjalan. Di bawahnya langsung grid kunci (6 kolom); tab Pindah kunci dihapus 2026-12-02. Ganti kunci saat berjalan = genjrengan berlanjut dengan kunci baru tanpa hitung mundur; ganti pola = mulai ulang dengan hitung mundur. Bunyi contoh selalu menyala.
-- **Ikon** (`src/ui/icons.ts`): ikon garis 24×24 buatan sendiri, garis bulat, warna `currentColor`. Tidak memakai emoji sebagai ikon dan tidak mengunduh pustaka ikon.
-- **Tombol nada** (setem): lingkaran. `surface` = belum · isi `accent` = sedang disetem · cincin `ok` = sudah pas.
-- **Popup** (`.toast`): gelap (`ink`) dengan teks `onDark`, muncul **di atas layar**, hilang sendiri ±8 detik, bisa ditutup ×. Untuk pemberitahuan, bukan untuk pilihan. Variasi berisi beberapa langkah (pengantar Belajar Chord, `src/ui/introPopup.ts`): judul, teks, "1 dari 4", tombol Lanjut berbentuk pil `accentInk`; tidak hilang sendiri karena perlu dibaca.
-- **Panggung setem**: grid `grid`, garis target `accent` (jadi `ok` saat pas), gelembung selisih `accentInk` (jadi `ok` + ✓ saat pas), ♭/♯ redup `inkMuted` dan menyala `accent` di sisi nada.
-- **Perayaan "pas"** (setem: senar pas; halaman kunci: kunci yang digenjreng cocok): lonceng pendek (`src/audio/chime.ts`) + warna tosca + loncatan kecil (`ok-bounce`) dan gelombang tosca (`ok-ripple`). Tidak ada bunyi untuk "belum pas" atau kunci lain.
+- **Gitar lucu** (`src/guitar/cuteGuitar.ts` menggambar, `src/guitar/cuteView.ts` menghidupkan; satu-satunya tampilan gitar, 3D dihapus 2026-12-03): digambar kode, gaya tanah liat (gradasi, kilau, tepi tebal, butiran). Badan madu dengan lubang suara gelap dan rosette ungu bertitik emas. **Papan fret ungu tua** (lebih gelap dari kepala, supaya bulatan jari berwarna kontras) dengan fret krem, penanda **bintang** emas, nut krem; senar krem keemasan, kepala dayung membulat berbingkai krem, kenop emas. Jarak fret mengikuti rumus fret sungguhan; leher sengaja gemuk supaya bulatan jari besar. Satu gambar, beberapa jendela: `neck` (halaman kunci: dari sedikit sebelum nut — kepala dan gulungan senar tidak terlihat supaya tanda ○/✕ bersih — sampai fret 3½ atau 4½), `body` (Belajar Genjreng: lubang suara tepat di tengah, badan dibesarkan sehingga ujung leher dan jembatan terpotong di tepi), `head` (setem, kepala tegak), `full` (Pengaturan). Kidal = dicerminkan. Bulatan jari **tanpa angka** (sejak 2026-12-03): warnanya yang menunjukkan jari.
+  - Senar dipetik: **bergetar dan menyala jingga** sepanjang senar, lalu meredup.
+  - Digenjreng: panah arah ↓/↑ jingga di samping lubang suara.
+- **Kepala halaman** (`src/ui/pageHead.ts`): tombol kembali = **pil putih mengambang** · judul `xl bold` rata kiri + pilihan di bawahnya berwarna menu (`titlePicker`: jenis setem) · kontrol opsional di kanan (sakelar Auto berbentuk pil, ?, kunci sebelumnya/berikutnya). Latar polos tanpa gradasi. Tidak ada tombol "Kembali" di bawah halaman.
+- **Layar utama** (`src/screens/home.ts`): "Genjreng" `4xl bold` + tagline dalam pil putih, tombol pengaturan pil putih; gitar selebar layar di atas latar polos (tanpa pesan ajakan; gradasi latar dihapus 2026-12-03); tiga **kartu menu putih** di bawah (dekat jempol), masing-masing dengan ikon dalam ubin berwarna menunya (miring sedikit) dan panah dalam pil. Tanpa rincian isi.
+- **Gitar layar utama** (`src/ui/strumHero.ts`, kanvas; logika usap sama seperti sebelumnya): papan ungu tua dengan bintang di fret 3, **badan dengan bentuk yang sama persis dengan gitar lucu** (dua lengkung dan pinggang, `bodyPath` dari cuteGuitar.ts, utuh terlihat) lengkap dengan jembatan, rosette ungu, titik jari Em berwarna jari. Senar diseret jari lalu lepas dan berbunyi, bergetar sambil menyala; satu genjrengan = gelombang bunyi keluar dari lubang suara. Ajakan: pick jingga menyapu senar tanpa bunyi (paling banyak 3 kali); tidak ada ajakan teks.
+- **Buku Chord** (`#/buku-chord`, `src/screens/chordList.ts`, kartu dari `src/guitar/chordCard.ts`; dibuka dari tautan di halaman kunci, kembali = ke kunci terakhir, ? = pengantar): semua kunci urut abjad. Kartu putih mengambang, nama kunci `2xl bold`, diagram kecil dengan **papan krem terang** (khusus kartu; fret dan senar kecokelatan, nut ungu tua), **angka fret 1–4 kecil di atas papan** (opsi `fretNumbers`, sama dengan contekan di Belajar Genjreng), **bulatan berwarna jari**, barre = satu batang. Sudah bisa = kartu `okSoft` + centang hijau. Legenda (kartu putih, juga di halaman kunci): **lencana gelap berisi siluet tangan putih** (`handLegendSvg`, hasil tracing gambar referensi user di `src/guitar/handTrace.ts`; ibu jari di kiri) yang ujung tiap jarinya berwarna sama dengan bulatan jarinya (tanpa angka), lalu ○ dan ✕; kidal = tangan dicerminkan.
+- **Halaman Belajar Chord** (`src/screens/chordLesson.ts`, judul tetap "Belajar Chord"; menu `#/chord` langsung membuka kunci terakhir, pertama kali Em; kembali = layar utama). **Tepat satu layar tanpa gulir**: judul + tautan kecil **Buku Chord ›**; pita dua slider (`src/ui/scrollPicker.ts`) — atas nada dasar A–G#, bawah variasi (mayor, minor, 7, m7, sus2, sus4) — dengan garis di atas, di antara (terputus di pil), dan di bawah, **satu pil warna menu di tengah yang membungkus kedua pilihan**, garis ukur kecil yang ikut bergeser, tepi memudar, **bunyi klik** (`src/audio/tick.ts`) tiap pilihan lewat tengah (slider nada dasar ikut membunyikan nadanya); lalu gitar (leher, **angka fret kecil di atas papan**, di antara **garis penanda tipis di belakang gitar** yang lurus dengan nut dan tiap kawat fret, memanjang melewati gambar lalu memudar halus (tertutup pita slider dan legenda)) yang ukurannya menyesuaikan sisa tinggi layar (`--vb-aspect`), dengan **tombol putar bulat** warna menu di pojok kanan bawah leher (sedikit menumpuk gambar) = Dengarkan; **senar di gambar leher bisa dimainkan**: usap melintasi senar = genjreng (tiap senar yang dilewati berbunyi dengan posisi jari kunci itu, bergetar dan menyala; ≥ 3 senar searah memunculkan panah arah), ketuk dekat satu senar = petik senar itu (`src/ui/guitarTouch.ts`, hitungannya di `src/ui/neckStrum.ts`; dipakai juga gitar Belajar Genjreng); senar ✕ diam saat diusap, dan berbunyi "cek" teredam tanpa nada hanya saat diketuk sendiri (`src/audio/mutedString.ts`); legenda selalu di dasar layar. Ganti kunci terjadi di tempat (alamat ikut berganti). Cek genjreng (mikrofon) dihapus 2026-12-03. Pengantar muncul sekali saat pertama kali.
+- **Setem**: panggung dengan grid ungu tipis yang memudar ke tepi, garis target dan gelembung selisih warna menu (jadi hijau + ✓ saat pas), lingkaran nada target putih bercincin. Di bawahnya kepala gitar tegak: **kenop penyetem emas adalah tombol nadanya** (lingkaran putih = belum, isi ungu = sedang disetem, cincin hijau = sudah pas).
+- **Belajar Genjreng** (`src/screens/strumLesson.ts`, susunan ulang 2026-12-03): **tepat satu layar tanpa gulir**. Prinsipnya: **bagian atas untuk dilihat, bagian bawah untuk disentuh jempol**. Urutan: judul (tanpa pilihan di bawahnya) → **panggung gitar** (badan, selebar layar, lubang suara di tengah, mengisi sisa tinggi dan duduk di dasar panggung; **bisa digenjreng manual dan dipetik satu per satu** dengan kunci yang sedang tampil, sama seperti leher di Belajar Chord, juga sambil latihan berjalan) dengan **contekan kunci** di pojok atas sisi leher: kartu kecil seperti Buku Chord (nama + diagram warna jari + **angka fret 1–4 di atas papan**) yang ditempel **selotip warna menu**, sedikit miring, sedikit menumpuk gitar (tampilan badan tidak memperlihatkan fret 1–4; kidal = pindah ke kanan) → **kartu pola yang bisa digeser tanpa ujung** (`ScrollPicker` mode `loop`, berisi kartu, kelas `picker-deck`; deretan digandakan dan dilompatkan diam-diam ke salinan tengah saat berhenti): tiap kartu = nama pola, cara tulis berwarna menu, dan **jalur tangannya sendiri** (`src/ui/strumLane.ts`: gelombang memotong tiga garis senar; bulatan tinta berpanah = kena senar, lingkaran kosong = ayunan kosong; yang berbunyi jingga; bola emas = tangan), jadi bentuk pola terlihat sebelum dipilih; kartu tengah berbingkai warna menu, kartu kiri-kanan **jelas mengintip** (sedikit lebih kecil dan redup) supaya terlihat bisa digeser (tanpa titik penanda, dihapus 2026-12-03); gelombang **tepat satu birama dan penuh dari tepi ke tepi kartu** (dari puncak setengah sel sebelum tanda pertama sampai puncak sesudah tanda terakhir: tiap silangan senar punya tanda, tidak ada silangan berlebih; bola yang keluar di kanan masuk lagi dari kiri); Waltz (6 sel) memakai sel yang lebih lebar, jadi gelombangnya tetap penuh dan tandanya sama besar dengan pola 4 ketukan → **kartu kombinasi kunci** (2026-12-03, menggantikan slider kunci; `src/music/combos.ts`): kartu yang digeser tanpa ujung seperti kartu pola (`ScrollPicker` mode `loop` + `itemTag: 'div'`, kelas `picker-deck picker-combos`), isinya tombol kunci berurutan (satu birama per kunci, berulang). Siap pakai dari yang termudah: Em–Am, G–C–D, G–D–Em–C, C–G–Am–F, Am–F–C–G, Am–Dm–E, D–A–Bm–G. **Ketuk kunci di kartu terpilih = lembar pilih kunci** (keterangan kecil "Ketuk kunci untuk menggantinya" di bawah kartu) (`src/ui/chordSheet.ts`: muncul dari bawah, kisi 24 kunci dasar 6 kolom, kunci sekarang berwarna menu) untuk menggantinya; jumlah kunci per kartu tetap; isi kartu diingat. Saat berjalan: kunci yang sedang dimainkan = isi warna menu, kunci berikutnya (ketukan terakhir birama) = garis warna menu; gitar dan contekan ikut berganti tiap birama. Diam: gitar menampilkan kunci pertama kartu (atau kunci yang baru dipilih) → **panel kendali berbentuk pil** di dasar layar (tempo − angka +, tombol Mulai bulat emas, jadi tinta saat berjalan). Ganti satu kunci di kombinasi saat berjalan tanpa berhenti (dimainkan saat gilirannya); **ganti pola atau kartu kombinasi juga tanpa hitung mundur** (2026-12-03): yang baru mulai sebagai birama baru di ketukan berikutnya, dari kunci pertama kombinasi (tidak pernah di "dan", supaya turun tetap di ketukan), ketukan itu beraksen. Hitung mundur hanya saat Mulai. **Tidak ada kedipan layar** di tiap ketukan (dihapus 2026-12-03): ketukan terlihat dari bola di jalur tangan, senar yang menyala, dan panah. Layar tanpa gulir memakai `overflow: clip` supaya bagian selebar layar tidak bisa menggeser halaman ke samping.
+- **Pengaturan**: kartu putih berisi mode kidal (sakelar pil) dan gitar kecil yang ikut bercermin saat sakelar diubah.
+- **Popup** (`.toast`): ungu gelap membulat (`radius-lg`) dengan teks putih, muncul di atas layar dengan pegas, tombol aksi pil jingga. Pengantar Belajar Chord memakai bentuk yang sama.
+- **Hitung mundur**: tirai ungu gelap + angka raksasa membulat.
+- **Perayaan "pas"**: lonceng pendek (`src/audio/chime.ts`) + hijau + loncatan kecil (`ok-bounce`) dan gelombang hijau (`ok-ripple`). Tidak ada bunyi untuk "belum pas".
+- **Ikon** (`src/ui/icons.ts`): ikon garis 24×24 buatan sendiri, garis bulat, `currentColor`. Tanpa emoji sebagai ikon, tanpa pustaka ikon.
 
 ## 8. Mengubah atau menambah token
 

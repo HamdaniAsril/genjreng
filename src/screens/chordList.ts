@@ -7,7 +7,10 @@ import { iconSvg } from '../ui/icons';
 import { introPopup } from '../ui/introPopup';
 import { iconButton, pageHead } from '../ui/pageHead';
 
-/** Belajar Chord: semua kunci dalam grid urut abjad (A, Am, B, Bm, …), tiap kartu dengan gambar posisi jarinya. Ketuk kartu = buka pelajarannya. */
+/**
+ * Buku Chord: semua kunci dalam grid urut abjad (A, Am, B, Bm, …), tiap kartu dengan gambar posisi jarinya. Dibuka
+ * dari halaman kunci (menu Belajar Chord langsung membuka halaman kunci). Ketuk kartu = buka pelajarannya.
+ */
 export const mount: ScreenMount = (root, ctx) => {
   const { leftHanded } = ctx.settings.get();
   const main = document.createElement('main');
@@ -37,18 +40,18 @@ export const mount: ScreenMount = (root, ctx) => {
       top.append(check);
     }
     b.append(top);
-    b.insertAdjacentHTML('beforeend', renderChordCardSvg(CHORDS[name], { leftHanded }));
+    b.insertAdjacentHTML('beforeend', renderChordCardSvg(CHORDS[name], { leftHanded, fretNumbers: true }));
     b.addEventListener('click', () => ctx.navigate(chordHash(name)));
     li.append(b);
     grid.append(li);
   }
 
   // Legenda di atas grid: 1 = telunjuk, 2 = tengah, …, ○ dan ✕, dengan tanda yang sama seperti di gambar kunci.
-  const legend = chordLegend();
+  const legend = chordLegend({ leftHanded: ctx.settings.get().leftHanded });
 
   // Pengantar lagi: ikon ? di kanan atas, seperti sakelar Auto di layar setem.
   const again = iconButton('help', CHORD_LIST.introAgain, () => showIntro());
-  main.append(pageHead({ title: CHORD_LIST.title, onBack: () => ctx.navigate('#/'), right: again }), legend, grid);
+  main.append(pageHead({ title: CHORD_LIST.title, onBack: () => ctx.navigate(chordHash(ctx.settings.get().lastChord)), right: again }), legend, grid);
   root.replaceChildren(main);
 
   // Pengantar: popup di atas layar saat pertama kali dibuka, atau lewat "Lihat pengantar lagi".
@@ -61,7 +64,7 @@ export const mount: ScreenMount = (root, ctx) => {
     });
     main.append(pop.el);
   };
-  if (!ctx.progress.isDone('pengantar') || takeIntroRequest()) showIntro();
+  if (takeIntroRequest()) showIntro();
   return () => pop?.close();
 };
 
@@ -73,9 +76,9 @@ function takeIntroRequest(): boolean {
   return r;
 }
 
-/** Alamat `#/chord/pengantar` (dulu halaman sendiri) → grid Belajar Chord dengan popup pengantar terbuka. */
+/** Alamat `#/chord/pengantar` (dulu halaman sendiri) → Buku Chord dengan popup pengantar terbuka. */
 export const mountIntro: ScreenMount = () => {
   introRequested = true;
-  location.replace('#/chord');
+  location.replace('#/buku-chord');
   return () => {};
 };

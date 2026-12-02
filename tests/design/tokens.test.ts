@@ -15,14 +15,20 @@ test('cssVar names are kebab-case with the group prefix', () => {
   expect(cssVar('font-size', '2xl')).toBe('--font-size-2xl');
 });
 
-test('tuned (ok) colour is tosca; text colours on white reach 4.5:1', () => {
+test('tuned (ok) colour is leaf green; text colours on the page reach 4.5:1', () => {
   const lum = (hex: string) => {
     const c = [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   };
   const contrast = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-  expect(color.ok).toBe('#0d9488');
-  for (const ink of [color.ink, color.inkMuted, color.accentInk, color.okInk, color.problem]) expect(contrast(ink, color.bg)).toBeGreaterThanOrEqual(4.5);
+  expect(color.ok).toBe('#2e9b62');
+  for (const ink of [color.ink, color.inkMuted, color.accentInk, color.violetInk, color.goldInk, color.okInk, color.problem]) {
+    expect(contrast(ink, color.bg)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(ink, color.surface)).toBeGreaterThanOrEqual(4.5);
+  }
+  // Teks di atas isi warna menu: putih di atas ungu, tinta gelap di atas emas.
+  expect(contrast(color.onViolet, color.violet)).toBeGreaterThanOrEqual(4.5);
+  expect(contrast(color.onGold, color.gold)).toBeGreaterThanOrEqual(4.5);
   // Teks putih di atas isi oranye/tosca: hanya teks tebal besar (≥ 3:1).
   expect(contrast(color.onAccent, color.accent)).toBeGreaterThanOrEqual(3);
   expect(contrast(color.onOk, color.ok)).toBeGreaterThanOrEqual(3);

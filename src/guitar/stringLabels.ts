@@ -2,7 +2,7 @@ import { GUITAR_VIEW } from '../copy';
 import { OPEN_STRING_LETTER, type StrIdx } from '../music/theory';
 import type { StringLabelOptions } from './view';
 
-// Tombol nama nada di samping pasak kepala gitar (dipakai 3D dan 2D). Tombol HTML sungguhan supaya bisa diketuk,
+// Tombol nama nada di kenop penyetem kepala gitar (layar setem). Tombol HTML sungguhan supaya bisa diketuk,
 // difokus keyboard, dan dibaca pembaca layar. Posisi diatur oleh tampilan yang memakainya.
 
 const STRINGS: StrIdx[] = [0, 1, 2, 3, 4, 5];

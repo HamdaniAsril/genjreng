@@ -42,6 +42,18 @@ export function judgeStrum(chroma: Float64Array, c: ChordShape): StrumVerdict {
 const DETECT_MARGIN = 0.05;
 
 /**
+ * Kunci yang nadanya sama persis (mis. Asus2 = Esus4, D#sus4 = G#sus2) tidak bisa dibedakan mikrofon. Sisakan satu
+ * kunci per himpunan nada; `prefer` (kunci yang sedang dipelajari) didahulukan supaya genjrengannya tetap cocok.
+ */
+export function distinctChords(chords: readonly ChordShape[], prefer?: ChordShape): ChordShape[] {
+  const key = (c: ChordShape) => [...chordPitchClasses(c)].sort((a, b) => a - b).join(',');
+  const kept = new Map<string, ChordShape>();
+  if (prefer) kept.set(key(prefer), prefer);
+  for (const c of chords) if (!kept.has(key(c))) kept.set(key(c), c);
+  return [...kept.values()];
+}
+
+/**
  * Kunci mana yang terdengar dari chroma satu genjrengan, di antara `chords`. Hanya kunci yang 'bersih' (semua nadanya
  * ada, nada lain lemah) yang dihitung; skornya = nada kunci terlemah − nada lain terkuat. Tidak ada yang bersih, atau
  * dua kunci hampir sama kuat → null (layar diam: masukan mikrofon adalah info, bukan nilai).

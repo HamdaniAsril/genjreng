@@ -6,7 +6,8 @@ const tokensCss = readFileSync('src/app/tokens.css', 'utf8');
 const styles = readFileSync('src/app/styles.css', 'utf8');
 const defined = new Set([...tokensCss.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 /** Properti khusus komponen yang diisi kode (bukan token). */
-const COMPONENT_VARS = new Set(['--bubble-shift', '--lbl-size']);
+/** Warna menu yang sedang dibuka (--sec*, diisi per layar dari token warna menu). */
+const COMPONENT_VARS = new Set(['--bubble-shift', '--lbl-size', '--sec', '--sec-ink', '--sec-soft', '--on-sec', '--sec-shadow', '--pk', '--vb-aspect']);
 /** Isi deklarasi CSS, tanpa komentar dan tanpa data: URL. */
 const decls = styles
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -28,7 +29,7 @@ test('font sizes, radii, shadows and durations come from tokens', () => {
   for (const v of values('font-size')) expect(v, `font-size: ${v}`).toMatch(/^(var\(--font-size-[\w-]+\)|inherit|100%)$/);
   for (const v of values('font')) expect(v, `font: ${v}`).toMatch(/^(inherit|var\(--font-weight-\w+\) var\(--font-size-[\w-]+\)\/[\d.]+ var\(--font-\w+\))$/);
   for (const v of values('border-radius')) expect(v, `border-radius: ${v}`).toMatch(/^(var\(--radius-\w+\)|0)$/);
-  for (const v of values('box-shadow')) expect(v, `box-shadow: ${v}`).toMatch(/^(var\(--shadow-\w+\)|none)$/);
+  for (const v of values('box-shadow')) expect(v, `box-shadow: ${v}`).toMatch(/^(var\(--shadow-\w+\)|var\(--sec-shadow\)|none)$/);
   for (const v of [...values('transition'), ...values('animation')]) expect(v, v).not.toMatch(/\b\d*\.?\d+m?s\b/);
 });
 

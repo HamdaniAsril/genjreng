@@ -21,14 +21,15 @@ function credit(text: string, source: string): HTMLElement {
 export const mount: ScreenMount = (root, ctx) => {
   const main = document.createElement('main');
   main.className = 'screen about';
+  const card = document.createElement('section');
+  card.className = 'settings-card';
+  const art = document.createElement('p');
+  art.className = 'credit';
+  art.textContent = ABOUT.creditArt;
   const privacy = document.createElement('p');
   privacy.textContent = ABOUT.privacy;
-  main.append(
-    pageHead({ title: ABOUT.title, onBack: () => ctx.navigate('#/pengaturan') }),
-    credit(ABOUT.creditSound, ABOUT.soundSourceUrl),
-    credit(ABOUT.creditModel, ABOUT.modelSourceUrl),
-    privacy,
-  );
+  card.append(credit(ABOUT.creditSound, ABOUT.soundSourceUrl), art, privacy);
+  main.append(pageHead({ title: ABOUT.title, onBack: () => ctx.navigate('#/pengaturan') }), card);
   root.replaceChildren(main);
   return () => {};
 };

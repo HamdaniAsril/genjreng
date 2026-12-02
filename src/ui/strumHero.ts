@@ -1,11 +1,13 @@
 import { CHORDS, type ChordShape } from '../music/chords';
 import type { StrIdx } from '../music/theory';
-import { color, font, fontWeight, guitar } from '../design/tokens';
+import { color, cute, font, fontWeight } from '../design/tokens';
+import { CY as CUTE_CY, HOLE as CUTE_HOLE, SADDLE_X as CUTE_SADDLE_X, bodyPath, stringY as cuteStringY } from '../guitar/cuteGuitar';
 
-// Gitar yang bisa digenjreng di layar utama ("Your First Strum").
-// Dilihat dari mata pemain: kepala gitar di kiri, senar 6 (paling tebal) di atas, lubang suara di kanan.
+// Gitar yang bisa digenjreng di layar utama ("Your First Strum"), dalam gaya gitar lucu (src/guitar/cuteGuitar.ts):
+// badan jingga madu, papan fret ungu tua, rosette ungu. Dilihat dari mata pemain: kepala gitar di kiri, senar 6 di
+// atas, lubang suara di kanan.
 // Jari menyeret senar sedikit, senar lepas lalu berbunyi: tiap senar berbunyi saat jari melewatinya,
-// jadi bunyi mengikuti cepat-lambatnya usapan. Jari kiri sudah menekan kunci Em (titik oranye).
+// jadi bunyi mengikuti cepat-lambatnya usapan. Jari kiri sudah menekan kunci Em (titik berwarna jari).
 
 /** Kunci yang ditekan di gitar layar utama: Em, kunci pertama di Belajar Chord. */
 export const HERO_CHORD: ChordShape = CHORDS.Em;
@@ -35,8 +37,10 @@ export interface HeroLayout {
   boardEnd: number;
   boardTop: number;
   boardBottom: number;
-  /** Ujung getar senar (di luar layar kanan): senar bergetar antara titik tekan dan sini. */
+  /** Saddle di jembatan: senar bergetar antara titik tekan dan sini. */
   bridgeX: number;
+  /** Skala gambar badan gitar lucu (src/guitar/cuteGuitar.ts) ke piksel layar. */
+  k: number;
   hole: { x: number; y: number; r: number };
   /** x titik jari tiap senar; null = senar lepas. */
   dotXs: (number | null)[];
@@ -51,14 +55,20 @@ export function fretX(nutX: number, scale: number, n: number): number {
 }
 
 export function heroLayout(w: number, h: number, chord: ChordShape = HERO_CHORD): HeroLayout {
-  const gap = clamp(h * 0.085, 18, 34);
   const cy = h / 2;
+  // Badan gitar = bentuk badan gitar lucu (dua lengkung dan pinggang), utuh terlihat: mulai ±24% dari kiri, ujung
+  // kanannya boleh sedikit terpotong, dan tidak lebih tinggi dari area gitar. Lubang suara dan jarak senar mengikuti
+  // perbandingan gambar itu.
+  const BODY_LEFT = 740;
+  const k = Math.min((h * 0.46) / 210, (w * 0.78) / 560);
+  const gap = clamp((cuteStringY(5, CUTE_HOLE.x) - cuteStringY(0, CUTE_HOLE.x)) / 5 * k, 18, 30);
   const ys = STRINGS.map((i) => cy + (i - 2.5) * gap);
-  // Lubang suara besar dan sedikit terpotong tepi kanan layar.
-  const r = Math.min(h * 0.33, w * 0.29);
-  const hole = { x: w * 0.75, y: cy, r };
+  const r = CUTE_HOLE.r * k;
+  const toBridge = (CUTE_SADDLE_X - CUTE_HOLE.x) * k;
+  // Papan fret (fret 1–3) di kiri, masuk ke badan sampai dekat rosette; jembatan di kanan.
+  const hole = { x: w * 0.24 + (CUTE_HOLE.x - BODY_LEFT) * k, y: cy, r };
   const nutX = clamp(w * 0.035, 10, 18);
-  const boardEnd = hole.x - r * 1.34;
+  const boardEnd = hole.x - (CUTE_HOLE.rosette + 8) * k;
   // Fret 3 berhenti sedikit sebelum ujung papan.
   const scale = (boardEnd - gap * 0.6 - nutX) / (1 - 2 ** (-3 / 12));
   const fretXs = [1, 2, 3].map((n) => fretX(nutX, scale, n));
@@ -69,7 +79,8 @@ export function heroLayout(w: number, h: number, chord: ChordShape = HERO_CHORD)
     w, h, gap, ys, nutX, fretXs, boardEnd,
     boardTop: ys[0] - gap * 0.75,
     boardBottom: ys[5] + gap * 0.75,
-    bridgeX: w * 1.35,
+    bridgeX: hole.x + toBridge,
+    k,
     hole, dotXs, dotR,
     pull: gap * 0.36,
   };
@@ -101,16 +112,6 @@ export function strumVelocity(pxPerMs: number): number {
   return clamp(0.32 + pxPerMs * 0.3, 0.32, 1);
 }
 
-/** Langkah ajakan di bawah gitar: turun dulu, lalu naik (atau sebaliknya), lalu selesai. */
-export type HeroStep = 'mulai' | 'sudahTurun' | 'sudahNaik' | 'selesai';
-
-export function nextHeroStep(step: HeroStep, dir: 'D' | 'U'): HeroStep {
-  if (step === 'mulai') return dir === 'D' ? 'sudahTurun' : 'sudahNaik';
-  if (step === 'sudahTurun' && dir === 'U') return 'selesai';
-  if (step === 'sudahNaik' && dir === 'D') return 'selesai';
-  return step;
-}
-
 /** Suara gitar untuk layar utama; dibuat di dalam sentuhan (aturan iOS). */
 export interface HeroSound {
   pluck(i: StrIdx, fret: number, velocity: number): void;
@@ -123,8 +124,8 @@ export interface StrumHeroOptions {
   /** Mode kidal: gitar dicerminkan, kepala gitar di kanan. */
   flip: boolean;
   reducedMotion: boolean;
-  /** Satu genjrengan utuh (≥ 3 senar searah). */
-  onStrum: (dir: 'D' | 'U') => void;
+  /** Satu genjrengan utuh (≥ 3 senar searah); gitarnya sendiri sudah bernyanyi, jadi ini opsional. */
+  onStrum?: (dir: 'D' | 'U') => void;
   ariaLabel: string;
 }
 
@@ -142,7 +143,7 @@ interface Ripple {
   strength: number;
 }
 
-/** Ajakan: pick oranye menyapu senar tanpa bunyi, beberapa kali, sampai pemakai menyentuh gitar. */
+/** Ajakan: pick jingga menyapu senar tanpa bunyi, beberapa kali, sampai pemakai menyentuh gitar. */
 const DEMO_FIRST_MS = 700;
 const DEMO_EVERY_MS = 3400;
 const DEMO_SWEEP_S = 0.75;
@@ -177,6 +178,7 @@ export class StrumHero {
   private touched = false;
   private disposed = false;
   private hold: HeroSound | null = null;
+  private grain: CanvasPattern | null = null;
 
   constructor(private readonly o: StrumHeroOptions) {
     this.el.className = 'home-hero';
@@ -329,7 +331,7 @@ export class StrumHero {
     if (this.run.count >= STRUM_MIN_STRINGS && !this.run.fired) {
       this.run.fired = true;
       this.emitRipple(1);
-      this.o.onStrum(dir);
+      this.o.onStrum?.(dir);
     }
   }
 
@@ -358,7 +360,7 @@ export class StrumHero {
     const order = dir === 'D' ? STRINGS : [...STRINGS].reverse();
     order.forEach((i, n) => this.shake(i, 1, t + n * STRUM_STAGGER_S));
     this.emitRipple(1);
-    this.o.onStrum(dir);
+    this.o.onStrum?.(dir);
   }
 
   // ---------- gerak ----------
@@ -462,6 +464,7 @@ export class StrumHero {
       g.translate(L.w, 0);
       g.scale(-1, 1);
     }
+    this.drawBody(g);
     this.drawRipples(g, t);
     this.drawBoard(g);
     this.drawHole(g);
@@ -471,50 +474,140 @@ export class StrumHero {
     this.ripples = this.ripples.filter((r) => t - r.t0 < RIPPLE_S);
   }
 
-  /** Gelombang bunyi keluar dari lubang suara. */
+  /** Butiran halus (seperti tanah liat), dibuat sekali lalu dipakai sebagai pola. */
+  private grainPattern(g: CanvasRenderingContext2D): CanvasPattern | null {
+    if (this.grain) return this.grain;
+    const c = document.createElement('canvas');
+    c.width = c.height = 96;
+    const x = c.getContext('2d');
+    if (!x) return null;
+    x.fillStyle = cute.ink;
+    for (let k = 0; k < 900; k++) {
+      x.globalAlpha = 0.04 + Math.random() * 0.08;
+      x.fillRect(Math.random() * 96, Math.random() * 96, 1, 1);
+    }
+    this.grain = g.createPattern(c, 'repeat');
+    return this.grain;
+  }
+
+  /** Badan gitar: bentuk yang sama dengan gitar lucu (dua lengkung dan pinggang), sisi tebal di bawah, bingkai krem. */
+  private bodyShape(g: CanvasRenderingContext2D, dy: number, draw: (p: Path2D) => void): void {
+    const { hole, k } = this.L;
+    g.save();
+    g.translate(hole.x - CUTE_HOLE.x * k, hole.y - CUTE_CY * k + dy);
+    g.scale(k, k);
+    draw(new Path2D(bodyPath()));
+    g.restore();
+  }
+
+  private drawBody(g: CanvasRenderingContext2D): void {
+    const { hole, k } = this.L;
+    this.bodyShape(g, Math.max(5, 14 * k), (p) => {
+      g.fillStyle = cute.bodySide;
+      g.fill(p);
+    });
+    // Gradasi sama dengan gitar lucu: terang di kiri atas badan, gelap ke tepi.
+    const left = hole.x - (CUTE_HOLE.x - 740) * k;
+    const top = hole.y - 210 * k;
+    const grad = g.createRadialGradient(left + 0.32 * 590 * k, top + 0.28 * 420 * k, 0, left + 0.32 * 590 * k, top + 0.28 * 420 * k, 0.85 * 590 * k);
+    grad.addColorStop(0, cute.bodyLight);
+    grad.addColorStop(0.5, cute.body);
+    grad.addColorStop(1, cute.bodyEdge);
+    const grain = this.grainPattern(g);
+    this.bodyShape(g, 0, (p) => {
+      g.fillStyle = grad;
+      g.fill(p);
+      if (grain) {
+        g.fillStyle = grain;
+        g.fill(p);
+      }
+      g.lineWidth = 6;
+      g.strokeStyle = cute.binding;
+      g.stroke(p);
+    });
+    // Jembatan: batang membulat dengan saddle dan pin krem.
+    const bx = this.L.bridgeX;
+    const bh = 74 * k;
+    g.fillStyle = cute.bridge;
+    roundRect(g, bx - 22 * k, hole.y - bh, 50 * k, bh * 2, 22 * k);
+    g.fill();
+    g.fillStyle = cute.pin;
+    roundRect(g, bx - 3 * k, hole.y - 66 * k, 6 * k, 132 * k, 3 * k);
+    g.fill();
+  }
+
+  /** Gelombang bunyi keluar dari mulut (lubang suara). */
   private drawRipples(g: CanvasRenderingContext2D, t: number): void {
     const { hole } = this.L;
-    for (const r of this.ripples) {
+    this.ripples.forEach((r, n) => {
       const a = (t - r.t0) / RIPPLE_S;
-      if (a < 0 || a >= 1) continue;
+      if (a < 0 || a >= 1) return;
       const ease = 1 - (1 - a) ** 3;
       g.beginPath();
-      g.arc(hole.x, hole.y, hole.r * (1.3 + ease * 1.1), 0, Math.PI * 2);
-      g.strokeStyle = color.accent;
-      g.globalAlpha = (1 - a) ** 2 * 0.45 * r.strength;
-      g.lineWidth = 2 + (1 - a) * 3;
+      g.arc(hole.x, hole.y, hole.r * (1.35 + ease * 1.4), 0, Math.PI * 2);
+      g.strokeStyle = n % 2 ? cute.rosette : cute.binding;
+      g.globalAlpha = (1 - a) ** 2 * 0.7 * r.strength;
+      g.lineWidth = 3 + (1 - a) * 4;
       g.stroke();
-    }
+    });
     g.globalAlpha = 1;
   }
 
   private drawBoard(g: CanvasRenderingContext2D): void {
-    const { nutX, fretXs, boardEnd, boardTop, boardBottom } = this.L;
-    // Papan fret (kepala gitar di luar layar kiri).
-    g.fillStyle = guitar.wood;
-    g.fillRect(-2, boardTop, boardEnd + 2, boardBottom - boardTop);
-    g.fillStyle = guitar.fret;
-    for (const x of fretXs) g.fillRect(x - 1.25, boardTop, 2.5, boardBottom - boardTop);
-    g.fillStyle = guitar.nut;
-    g.fillRect(nutX - 3, boardTop - 2, 6, boardBottom - boardTop + 4);
+    const { nutX, fretXs, boardEnd, boardTop, boardBottom, gap } = this.L;
+    const depth = Math.max(4, gap * 0.22);
+    // Papan fret ungu (kepala gitar di luar layar kiri) dengan sisi tebal di bawah.
+    g.fillStyle = cute.neckSide;
+    roundRect(g, -20, boardTop + depth, boardEnd + 20, boardBottom - boardTop, gap * 0.5);
+    g.fill();
+    const grad = g.createLinearGradient(0, boardTop, 0, boardBottom);
+    grad.addColorStop(0, cute.fretboardLight);
+    grad.addColorStop(0.5, cute.fretboard);
+    grad.addColorStop(1, cute.neckSide);
+    g.fillStyle = grad;
+    roundRect(g, -20, boardTop, boardEnd + 20, boardBottom - boardTop, gap * 0.5);
+    g.fill();
+    const grain = this.grainPattern(g);
+    if (grain) {
+      g.fillStyle = grain;
+      g.fill();
+    }
+    // Bintang penanda di fret 3.
+    star(g, (fretXs[1] + fretXs[2]) / 2, (boardTop + boardBottom) / 2, gap * 0.32, cute.marker);
+    g.fillStyle = cute.fret;
+    for (const x of fretXs) {
+      roundRect(g, x - 1.6, boardTop + 2, 3.2, boardBottom - boardTop - 4, 1.6);
+      g.fill();
+    }
+    g.fillStyle = cute.nut;
+    roundRect(g, nutX - 3.5, boardTop - 2, 7, boardBottom - boardTop + 4, 3.5);
+    g.fill();
   }
 
-  /** Lubang suara dengan roset: cincin oranye (aksen) di antara dua garis tipis. */
+  /** Lubang suara: rosette ungu bertitik emas, bingkai krem, lalu lubang gelap. */
   private drawHole(g: CanvasRenderingContext2D): void {
     const { x, y, r } = this.L.hole;
-    const ring = (rad: number, width: number, stroke: string) => {
+    g.beginPath();
+    g.arc(x, y, r * 1.3, 0, Math.PI * 2);
+    g.fillStyle = cute.rosette;
+    g.fill();
+    g.fillStyle = cute.rosetteDot;
+    for (let k = 0; k < 20; k++) {
+      const a = (k / 20) * Math.PI * 2;
       g.beginPath();
-      g.arc(x, y, rad, 0, Math.PI * 2);
-      g.strokeStyle = stroke;
-      g.lineWidth = width;
-      g.stroke();
-    };
-    ring(r * 1.27, 1.5, guitar.fret);
-    ring(r * 1.15, r * 0.13, color.accent);
-    ring(r * 1.04, 1.5, guitar.fret);
+      g.arc(x + Math.cos(a) * r * 1.16, y + Math.sin(a) * r * 1.16, Math.max(1.5, r * 0.05), 0, Math.PI * 2);
+      g.fill();
+    }
+    g.beginPath();
+    g.arc(x, y, r * 1.06, 0, Math.PI * 2);
+    g.fillStyle = cute.binding;
+    g.fill();
     g.beginPath();
     g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = guitar.woodInk;
+    const grad = g.createRadialGradient(x, y + r * 0.3, r * 0.1, x, y, r * 1.1);
+    grad.addColorStop(0, cute.holeInner);
+    grad.addColorStop(1, cute.hole);
+    g.fillStyle = grad;
     g.fill();
   }
 
@@ -544,25 +637,14 @@ export class StrumHero {
       if (v && amp > 0.12 && t >= v.t0) {
         envelope = amp;
         const swing = Math.cos(2 * Math.PI * v.hz * (t - v.t0) + v.phase);
-        for (let x = xa + 6; x < L.w + 6; x += 6) {
+        for (let x = xa + 6; x < L.bridgeX; x += 6) {
           const u = (x - xa) / span;
           pts.push([x, rest + amp * Math.sin(Math.PI * u) * swing]);
         }
+        pts.push([L.bridgeX, rest]);
       } else {
-        pts.push([L.w + 6, rest]);
+        pts.push([L.bridgeX, rest]);
       }
-    }
-
-    // Bayang getar: "pita" samar selebar simpangan, seperti senar yang bergetar dilihat langsung.
-    if (envelope > 0.6) {
-      g.beginPath();
-      for (let x = xa; x <= L.w + 6; x += 8) g.lineTo(x, rest - envelope * Math.sin((Math.PI * (x - xa)) / span));
-      for (let x = L.w + 6; x >= xa; x -= 8) g.lineTo(x, rest + envelope * Math.sin((Math.PI * (x - xa)) / span));
-      g.closePath();
-      g.fillStyle = i < WOUND ? guitar.stringWound : guitar.stringNeck;
-      g.globalAlpha = 0.14;
-      g.fill();
-      g.globalAlpha = 1;
     }
 
     const path = (dy: number) => {
@@ -571,70 +653,55 @@ export class StrumHero {
     };
     g.lineCap = 'round';
     g.lineJoin = 'round';
-    // Bayangan senar di badan gitar.
-    path(width * 0.9 + 1.5);
-    g.strokeStyle = guitar.stringShadow;
-    g.lineWidth = width + 0.6;
-    g.stroke();
-    path(0);
-    g.strokeStyle = i < WOUND ? guitar.stringWound : guitar.stringPlain;
-    g.lineWidth = width;
-    g.stroke();
-    if (i < WOUND) {
-      // Kilap lilitan.
-      path(-width * 0.22);
-      g.strokeStyle = guitar.nut;
-      g.globalAlpha = 0.5;
-      g.lineWidth = width * 0.32;
-      g.stroke();
-      g.globalAlpha = 1;
-    } else {
-      // Tepi senar nilon supaya tetap terlihat di atas kayu terang.
+    // Senar yang bergetar menyala jingga, makin redup mengikuti getarnya.
+    if (envelope > 0.4) {
       path(0);
-      g.strokeStyle = guitar.stringNeck;
-      g.globalAlpha = 0.35;
-      g.lineWidth = 0.6;
+      g.strokeStyle = cute.glow;
+      g.globalAlpha = Math.min(0.55, envelope / (L.pull * 1.6));
+      g.lineWidth = width + 8;
       g.stroke();
       g.globalAlpha = 1;
     }
+    // Bayangan senar.
+    path(width * 0.9 + 1.5);
+    g.strokeStyle = cute.stringShadow;
+    g.lineWidth = width + 0.6;
+    g.stroke();
+    path(0);
+    g.strokeStyle = envelope > 0.4 ? cute.glowCore : i < WOUND ? cute.stringWound : cute.stringPlain;
+    g.lineWidth = width;
+    g.stroke();
   }
 
-  /** Titik jari kunci Em dengan nomor jari; berdenyut saat senarnya berbunyi. */
+  /** Titik jari kunci Em: warna per jari, tanpa angka (sama dengan Belajar Chord); berdenyut saat senarnya berbunyi. */
   private drawDots(g: CanvasRenderingContext2D, t: number): void {
     const { ys, dotXs, dotR } = this.L;
     STRINGS.forEach((i) => {
       const x = dotXs[i];
       if (x === null) return;
+      const finger = HERO_CHORD.fingers[i];
+      const fill = finger === 1 ? color.finger1 : finger === 2 ? color.finger2 : finger === 4 ? color.finger4 : color.finger3;
       const age = t - this.dotPulse[i];
       const k = age >= 0 && age < 0.5 && !this.o.reducedMotion ? 1 + 0.16 * Math.sin(Math.PI * (age / 0.5)) : 1;
       const r = dotR * k;
       g.beginPath();
-      g.arc(x, ys[i] + 1.5, r, 0, Math.PI * 2);
-      g.fillStyle = guitar.stringShadow;
+      g.arc(x, ys[i] + 2, r, 0, Math.PI * 2);
+      g.fillStyle = cute.stringShadow;
       g.fill();
       g.beginPath();
       g.arc(x, ys[i], r, 0, Math.PI * 2);
-      g.fillStyle = color.accentInk;
+      g.fillStyle = fill;
       g.fill();
-      g.lineWidth = 1.5;
-      g.strokeStyle = guitar.dotStroke;
-      g.stroke();
-      const finger = HERO_CHORD.fingers[i];
-      // Nomor jari hanya kalau cukup besar untuk dibaca.
-      if (!finger || r < 8) return;
-      g.save();
-      g.translate(x, ys[i]);
-      if (this.o.flip) g.scale(-1, 1);
-      g.fillStyle = color.onAccent;
-      g.font = `${fontWeight.bold} ${Math.round(r * 1.1)}px ${font.sans}`;
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(String(finger), 0, 1);
-      g.restore();
+      g.beginPath();
+      g.arc(x - r * 0.3, ys[i] - r * 0.35, r * 0.3, 0, Math.PI * 2);
+      g.fillStyle = cute.sparkle;
+      g.globalAlpha = 0.35;
+      g.fill();
+      g.globalAlpha = 1;
     });
   }
 
-  /** Pick (plektrum) oranye untuk ajakan. */
+  /** Pick (plektrum) jingga untuk ajakan. */
   private drawPick(g: CanvasRenderingContext2D, p: { x: number; y: number; alpha: number }): void {
     const k = this.L.gap * 1.15;
     const shape = () => {
@@ -650,15 +717,43 @@ export class StrumHero {
     g.translate(p.x, p.y);
     g.rotate(-0.22);
     g.translate(0, -k * 0.62);
-    g.globalAlpha = p.alpha * 0.9;
+    g.globalAlpha = p.alpha * 0.95;
     g.translate(0, 3);
     shape();
-    g.fillStyle = guitar.stringShadow;
+    g.fillStyle = cute.stringShadow;
     g.fill();
     g.translate(0, -3);
     shape();
     g.fillStyle = color.accent;
     g.fill();
+    g.beginPath();
+    g.ellipse(-k * 0.18, -k * 0.3, k * 0.16, k * 0.08, -0.5, 0, Math.PI * 2);
+    g.fillStyle = cute.sparkle;
+    g.globalAlpha = p.alpha * 0.5;
+    g.fill();
     g.restore();
   }
+}
+
+function roundRect(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number): void {
+  const rr = Math.min(r, w / 2, h / 2);
+  g.beginPath();
+  g.moveTo(x + rr, y);
+  g.arcTo(x + w, y, x + w, y + h, rr);
+  g.arcTo(x + w, y + h, x, y + h, rr);
+  g.arcTo(x, y + h, x, y, rr);
+  g.arcTo(x, y, x + w, y, rr);
+  g.closePath();
+}
+
+/** Bintang kilau empat sudut (penanda fret, sama dengan gitar lucu). */
+function star(g: CanvasRenderingContext2D, cx: number, cy: number, r: number, fill: string): void {
+  g.beginPath();
+  g.moveTo(cx, cy - r);
+  g.quadraticCurveTo(cx, cy, cx + r, cy);
+  g.quadraticCurveTo(cx, cy, cx, cy + r);
+  g.quadraticCurveTo(cx, cy, cx - r, cy);
+  g.quadraticCurveTo(cx, cy, cx, cy - r);
+  g.fillStyle = fill;
+  g.fill();
 }

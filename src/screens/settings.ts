@@ -1,52 +1,47 @@
 import type { ScreenMount } from '../app/router';
 import type { Settings } from '../app/storage';
 import { SETTINGS } from '../copy';
-import { viewChoicePatch } from '../guitar/view';
+import { renderCuteGuitar } from '../guitar/cuteGuitar';
 import { pageHead } from '../ui/pageHead';
 
-const VIEWS: Settings['view'][] = ['otomatis', '3d', '2d'];
-
+/** Pengaturan: mode kidal (dengan gambar gitar kecil yang ikut bercermin), lalu tautan Tentang. */
 export const mount: ScreenMount = (root, ctx) => {
   const main = document.createElement('main');
   main.className = 'screen settings';
 
+  const card = document.createElement('section');
+  card.className = 'settings-card';
+  const row = document.createElement('div');
+  row.className = 'settings-row';
+  const texts = document.createElement('div');
   const leftLabel = document.createElement('h2');
   leftLabel.className = 'section-title';
+  leftLabel.id = 'set-left';
   leftLabel.textContent = SETTINGS.leftHanded;
+  const hint = document.createElement('p');
+  hint.className = 'settings-hint';
+  hint.textContent = SETTINGS.leftHandedHint;
+  texts.append(leftLabel, hint);
   const leftBtn = document.createElement('button');
   leftBtn.type = 'button';
-  leftBtn.className = 'btn toggle';
+  leftBtn.className = 'auto-switch';
   leftBtn.setAttribute('role', 'switch');
+  leftBtn.setAttribute('aria-labelledby', 'set-left');
+  const state = document.createElement('span');
+  const track = document.createElement('span');
+  track.className = 'auto-switch-track';
+  leftBtn.append(state, track);
   leftBtn.addEventListener('click', () => ctx.settings.set({ leftHanded: !ctx.settings.get().leftHanded }));
-
-  const viewLabel = document.createElement('h2');
-  viewLabel.className = 'section-title';
-  viewLabel.textContent = SETTINGS.view;
-  const group = document.createElement('div');
-  group.className = 'segmented';
-  group.setAttribute('role', 'radiogroup');
-  group.setAttribute('aria-label', SETTINGS.view);
-  const viewBtns = new Map<Settings['view'], HTMLButtonElement>();
-  for (const v of VIEWS) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn seg';
-    b.setAttribute('role', 'radio');
-    b.addEventListener('click', () => ctx.settings.set(viewChoicePatch(v)));
-    viewBtns.set(v, b);
-    group.append(b);
-  }
+  row.append(texts, leftBtn);
+  const preview = document.createElement('div');
+  preview.className = 'settings-preview';
+  card.append(row, preview);
 
   const render = (s: Settings) => {
-    leftBtn.textContent = s.leftHanded ? SETTINGS.on : SETTINGS.off;
+    state.textContent = s.leftHanded ? SETTINGS.on : SETTINGS.off;
     leftBtn.setAttribute('aria-checked', String(s.leftHanded));
     leftBtn.classList.toggle('on', s.leftHanded);
-    for (const [v, b] of viewBtns) {
-      b.textContent =
-        v === 'otomatis' && s.autoFellBack ? SETTINGS.autoFellBack : SETTINGS.viewOptions[v];
-      b.setAttribute('aria-checked', String(s.view === v));
-      b.classList.toggle('on', s.view === v);
-    }
+    preview.innerHTML = renderCuteGuitar({ view: 'full', leftHanded: s.leftHanded, id: 'set' });
   };
   render(ctx.settings.get());
   const off = ctx.settings.subscribe(render);
@@ -56,7 +51,7 @@ export const mount: ScreenMount = (root, ctx) => {
   about.className = 'link-btn';
   about.textContent = SETTINGS.aboutLink;
   about.addEventListener('click', () => ctx.navigate('#/tentang'));
-  main.append(pageHead({ title: SETTINGS.title, onBack: () => ctx.navigate('#/') }), leftLabel, leftBtn, viewLabel, group, about);
+  main.append(pageHead({ title: SETTINGS.title, onBack: () => ctx.navigate('#/') }), card, about);
   root.replaceChildren(main);
   return off;
 };

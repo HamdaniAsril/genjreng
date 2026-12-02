@@ -1,12 +1,12 @@
 import type { ScreenMount } from '../app/router';
 import { APP_NAME, HOME, TAGLINE } from '../copy';
-import { duration, ms } from '../design/tokens';
 import { iconSvg, type IconName } from '../ui/icons';
 import { iconButton } from '../ui/pageHead';
-import { HERO_CHORD, StrumHero, nextHeroStep, type HeroSound, type HeroStep } from '../ui/strumHero';
+import { HERO_CHORD, StrumHero, type HeroSound } from '../ui/strumHero';
 
 /**
- * Layar utama: nama aplikasi, gitar yang bisa langsung digenjreng ("Your First Strum"), lalu tiga menu.
+ * Layar utama: nama aplikasi, gitar yang bisa langsung digenjreng ("Your First Strum"; tanpa pesan ajakan, pick yang
+ * menyapu senar sudah mengajak), lalu tiga menu.
  * Isi tiap menu ada di halamannya sendiri.
  */
 export const mount: ScreenMount = (root, ctx) => {
@@ -42,33 +42,12 @@ export const mount: ScreenMount = (root, ctx) => {
     }
   };
 
-  const caption = document.createElement('p');
-  caption.className = 'home-caption';
-  caption.id = 'home-caption';
-  caption.setAttribute('aria-live', 'polite');
-  let step: HeroStep = 'mulai';
-  caption.textContent = HOME.heroSteps[step];
-
   const hero = new StrumHero({
     sound,
     flip: ctx.settings.get().leftHanded,
     reducedMotion,
     ariaLabel: HOME.heroAria,
-    onStrum: (dir) => {
-      const next = nextHeroStep(step, dir);
-      if (next === step) return;
-      step = next;
-      caption.textContent = HOME.heroSteps[step];
-      caption.classList.toggle('done', step === 'selesai');
-      if (!reducedMotion) {
-        caption.animate(
-          [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-          { duration: ms(duration.slow) * 2, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-        );
-      }
-    },
   });
-  hero.el.setAttribute('aria-describedby', caption.id);
 
   const menu = document.createElement('nav');
   menu.className = 'home-menu';
@@ -87,7 +66,7 @@ export const mount: ScreenMount = (root, ctx) => {
     menu.append(b);
   }
 
-  main.append(header, hero.el, caption, menu);
+  main.append(header, hero.el, menu);
   root.replaceChildren(main);
   return () => hero.dispose();
 };

@@ -9,10 +9,7 @@ import { VoiceProvider } from './audio/voiceProvider';
 import { COMMON, SILENT_HINT, UPDATE } from './copy';
 import { watchForUpdate } from './app/update';
 import { banner } from './ui/components';
-import { createDiagram2D } from './guitar/diagram2d';
-import { detectWebGL } from './guitar/view';
-import { createViewManager, measureAvgFps, FPS_PROBE_MS } from './guitar/viewManager';
-import { onPageHidden } from './app/pageHidden';
+import { createCuteView } from './guitar/cuteView';
 import type { GuitarView } from './guitar/view';
 import { ProgressStore, SettingsStore, type KV } from './app/storage';
 
@@ -38,7 +35,7 @@ const voices = new VoiceProvider(engine);
 const md = navigator.mediaDevices;
 const mic = new MicInput(engine, md?.getUserMedia ? (c) => md.getUserMedia(c) : undefined);
 
-let viewPromise: Promise<GuitarView> | null = null;
+let guitarView: GuitarView | null = null;
 
 const ctx: AppContext = {
   navigate(hash) {
@@ -51,24 +48,15 @@ const ctx: AppContext = {
   getVoice: () => voices.getVoice(),
   sampleStatus: () => voices.sampleStatus(),
   onSampleStatus: (fn) => voices.onSampleStatus(fn),
-  getView: () =>
-    (viewPromise ??= createViewManager({
-      settings: ctx.settings,
-      webgl: detectWebGL(),
-      load3D: () => import('./guitar/scene3d').then((m) => m.getScene3D(engine)),
-      create2D: () => createDiagram2D(engine),
-      probe: (aborted) =>
-        measureAvgFps(
-          {
-            raf: (cb) => requestAnimationFrame(cb),
-            cancel: (id) => cancelAnimationFrame(id),
-            isHidden: () => document.visibilityState === 'hidden',
-            onHidden: onPageHidden,
-          },
-          FPS_PROBE_MS,
-          aborted,
-        ),
-    })),
+  getView: () => {
+    if (!guitarView) {
+      const v = createCuteView(engine);
+      v.setLeftHanded(ctx.settings.get().leftHanded);
+      ctx.settings.subscribe((s) => v.setLeftHanded(s.leftHanded));
+      guitarView = v;
+    }
+    return Promise.resolve(guitarView);
+  },
 };
 
 // Petunjuk mode senyap: sekali, di kerangka aplikasi, saat bunyi pertama diputar.
@@ -88,8 +76,11 @@ const routes: Route[] = [
   { pattern: '#/tentang', load: () => import('./screens/about') },
   { pattern: '#/uji-suara', load: () => import('./screens/devSound') },
   { pattern: '#/uji-gitar', load: () => import('./screens/devGuitar') },
+  { pattern: '#/uji-gitar-lucu', load: () => import('./screens/devCuteGuitar') },
   { pattern: '#/setem', load: () => import('./screens/tuner') },
-  { pattern: '#/chord', load: () => import('./screens/chordList') },
+  // Belajar Chord langsung membuka kunci terakhir; semua kunci ada di Buku Chord.
+  { pattern: '#/chord', load: () => import('./screens/chordLesson').then((m) => ({ mount: m.mountLast })) },
+  { pattern: '#/buku-chord', load: () => import('./screens/chordList') },
   { pattern: '#/chord/pengantar', load: () => import('./screens/chordList').then((m) => ({ mount: m.mountIntro })) },
   { pattern: '#/chord/:name', load: () => import('./screens/chordLesson') },
   { pattern: '#/genjreng', load: () => import('./screens/strumLesson') },

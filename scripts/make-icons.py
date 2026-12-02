@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Membuat ikon aplikasi (PNG) tanpa library: kotak sudut membulat warna aksen
-dengan pick gitar putih. Dijalankan manual: python3 scripts/make-icons.py"""
+dengan pick gitar putih berwajah (mata, pipi merona, senyum; senada dengan gitar lucu).
+Dijalankan manual: python3 scripts/make-icons.py"""
 import math
 import os
 import struct
 import zlib
 
-ACCENT = (0xE8, 0x59, 0x0C)  # = color.accent di src/design/tokens.ts (dijaga tes)
+ACCENT = (0xE8, 0x69, 0x2F)  # = color.accent di src/design/tokens.ts (dijaga tes)
 WHITE = (255, 255, 255)
+INK = (0x33, 0x24, 0x3A)  # = color.ink
+BLUSH = (0xF2, 0x83, 0x8B)  # = cute.blush
 OUT = os.path.join(os.path.dirname(__file__), '..', 'public', 'icons')
 
 
@@ -34,6 +37,17 @@ def sd_pick(x, y):
     return (-d if inside else d) - 0.17
 
 
+def sd_face(x, y):
+    """Mata (dua elips) dan senyum (busur) di pick, dalam koordinat ikon. Mengembalikan (jarak mata/senyum, jarak pipi)."""
+    eyes = min(math.hypot((x - sx) / 0.042, (y + 0.05) / 0.055) - 1 for sx in (-0.1, 0.1)) * 0.045
+    # Senyum: busur bawah lingkaran berpusat (0, 0.03), jari-jari 0.075, tebal 0.024.
+    ang = math.atan2(y - 0.03, x)
+    ring = abs(math.hypot(x, y - 0.03) - 0.075) - 0.012
+    smile = ring if 0.35 < ang < math.pi - 0.35 else float('inf')
+    blush = min(math.hypot((x - sx) / 0.05, (y - 0.04) / 0.03) - 1 for sx in (-0.19, 0.19)) * 0.035
+    return min(eyes, smile), blush
+
+
 def smooth(d, aa):
     return min(max(0.5 - d / aa, 0.0), 1.0)
 
@@ -52,10 +66,14 @@ def render(size):
                     y = (py + (sy + 0.5) / ss) / size * 2 - 1
                     px_unit = 2.0 / size
                     box = smooth(sd_round_box(x, y, 1.0, 0.44), aa * px_unit / ss)
-                    pick = smooth(sd_pick(x * 1.0, y + 0.02), aa * px_unit / ss)
-                    cr = ACCENT[0] * (1 - pick) + WHITE[0] * pick
-                    cg = ACCENT[1] * (1 - pick) + WHITE[1] * pick
-                    cb = ACCENT[2] * (1 - pick) + WHITE[2] * pick
+                    edge = aa * px_unit / ss
+                    pick = smooth(sd_pick(x * 1.0, y + 0.02), edge)
+                    fd, bd = sd_face(x, y + 0.02)
+                    face = smooth(fd, edge) * pick
+                    blush = smooth(bd, edge) * pick * 0.55
+                    col = [ACCENT[k] * (1 - pick) + WHITE[k] * pick for k in range(3)]
+                    col = [col[k] * (1 - blush) + BLUSH[k] * blush for k in range(3)]
+                    cr, cg, cb = (col[k] * (1 - face) + INK[k] * face for k in range(3))
                     r += cr * box
                     g += cg * box
                     b += cb * box
