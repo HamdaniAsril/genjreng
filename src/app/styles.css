@@ -104,7 +104,6 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .item-list { display: flex; flex-direction: column; gap: var(--space-2); }
 .list-item { text-align: left; }
 /* Belajar Chord: grid kartu kunci (src/guitar/chordCard.ts). 2 kolom di HP (juga 320 px), 3 di layar lebar. */
-.page-lead { margin: 0; color: var(--color-ink-muted); }
 .chord-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .chord-card {
   display: flex; flex-direction: column; gap: var(--space-2); width: 100%; padding: var(--space-3) var(--space-3) var(--space-2);
@@ -114,14 +113,16 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .chord-card:active { transform: scale(0.97); }
 .chord-card:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .chord-card.done { background: var(--color-accent-soft); }
-/* Kunci berikutnya untuk dipelajari: garis oranye di tepi kartu. */
-.chord-card.next { outline: 2px solid var(--color-accent); outline-offset: -2px; }
-.chord-card.next:focus-visible { outline-width: 3px; outline-offset: 2px; }
 .chord-card-top { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
 .chord-card-name { font: var(--font-weight-bold) var(--font-size-2xl)/1 var(--font-sans); letter-spacing: -0.02em; }
 .chord-card-check { display: flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: var(--radius-round); background: var(--color-accent-ink); color: var(--color-on-accent); }
 .chord-card-svg { display: block; width: 100%; height: auto; }
-.chord-legend { margin: 0; color: var(--color-ink-muted); font: var(--font-weight-regular) var(--font-size-sm)/1.4 var(--font-sans); }
+/* Hanya untuk pembaca layar. */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+/* Legenda di atas grid: tanda (sama dengan di diagram) lalu "= telunjuk". */
+.chord-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; color: var(--color-ink-muted); font: var(--font-weight-regular) var(--font-size-sm)/1.3 var(--font-sans); }
+.chord-legend li { display: flex; align-items: center; gap: var(--space-1); }
+.chord-legend .legend-mark { flex: none; }
 @media (prefers-reduced-motion: reduce) { .chord-card { transition: none; } .chord-card:active { transform: none; } }
 .link-btn { align-self: flex-start; min-height: var(--size-tap); padding: 0 var(--space-1); border: 0; background: none; color: var(--color-accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .toggle.on, .seg.on { background: var(--color-accent-ink); color: var(--color-on-accent); font-weight: var(--font-weight-bold); }
@@ -171,15 +172,15 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 /* Layar setem: tepat satu layar, tanpa gulir. Gambar gitar mengisi sisa tinggi. */
 /* Tanpa jarak bawah: gambar gitar sampai ke tepi bawah layar. */
 .screen.tuner { height: calc(100vh - var(--pad-top)); height: calc(100dvh - var(--pad-top)); gap: 2px; overflow: hidden; }
-.tuning-pick { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; border-radius: var(--radius-sm); color: var(--color-ink-muted); cursor: pointer; }
-.tuning-text {
+.title-pick { position: relative; display: inline-flex; align-items: center; gap: var(--space-1); min-height: 28px; border-radius: var(--radius-sm); color: var(--color-ink-muted); cursor: pointer; }
+.title-pick-text {
   font: var(--font-weight-light) var(--font-size-sm)/1.2 var(--font-sans); white-space: nowrap;
   padding-right: 18px; /* panah kecil tepat di samping teks */
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%236b6b70' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right center / 14px;
 }
 /* <select> asli menutupi teks tapi tidak terlihat; font 16 px supaya iOS tidak memperbesar halaman saat dipilih. */
-.tuning-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--font-size-base); cursor: pointer; }
-.tuning-pick:has(.tuning-select:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
+.title-pick-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: var(--font-size-base); cursor: pointer; }
+.title-pick:has(.title-pick-select:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: 2px; }
 .toast {
   /* Di atas layar (boleh menutupi judul): bagian bawah berisi tombol nada. */
   position: fixed; left: 50%; top: calc(var(--space-3) + env(safe-area-inset-top)); z-index: var(--z-toast); transform: translateX(-50%);
@@ -188,6 +189,18 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
   box-shadow: var(--shadow-lg); animation: toast-in var(--duration-slow) ease-out;
 }
 .toast[hidden] { display: none; }
+/* Pengantar Belajar Chord (src/ui/introPopup.ts): popup gelap yang sama, berisi judul, teks, langkah, dan tombol Lanjut. */
+.toast.intro-pop { flex-direction: column; align-items: stretch; gap: var(--space-2); padding: var(--space-2) var(--space-1) var(--space-3) var(--space-4); font-size: var(--font-size-base); line-height: 1.45; }
+.intro-pop-top { display: flex; align-items: center; gap: var(--space-2); }
+.intro-pop-title { flex: 1; margin: 0; font: var(--font-weight-bold) var(--font-size-md)/1.25 var(--font-sans); }
+.intro-pop-body { margin: 0; padding-right: var(--space-3); }
+.intro-pop-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-right: var(--space-3); }
+.intro-pop-step { font-size: var(--font-size-sm); opacity: 0.75; }
+.intro-pop-next {
+  min-height: 40px; padding: 0 var(--space-4); border: 0; border-radius: var(--radius-pill);
+  background: var(--color-accent-ink); color: var(--color-on-accent); font: var(--font-weight-semibold) var(--font-size-sm)/1 var(--font-sans); cursor: pointer;
+}
+.intro-pop-next:focus-visible { outline: 2px solid var(--color-on-dark); outline-offset: 2px; }
 .toast-text { flex: 1; }
 .toast-close { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-on-dark); font-size: var(--font-size-xl); cursor: pointer; }
 .toast-close:focus-visible { outline: 2px solid var(--color-on-dark); outline-offset: -4px; }
@@ -256,6 +269,38 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 
 .guitar-view { position: relative; width: 100%; aspect-ratio: 2 / 1; }
 .guitar-canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+/* Belajar Genjreng: gitar tanpa bingkai, selebar layar, naik sampai tepi atas layar di belakang judul.
+   Bagian di balik judul = jarak atas + tinggi kepala halaman (tombol 48 px) + jarak antarbagian ("area judul").
+   Kanvas gitar lebih tinggi dari wadahnya sebesar area judul dan terpotong di bawah, jadi gitar terpusat di bawah
+   judul. Makin ke atas makin pudar (judul tetap terbaca), tepi bawah juga memudar; di layar lebar kiri-kanan ikut. */
+.strum-lesson .page-head { position: relative; z-index: var(--z-labels); }
+.strum-guitar {
+  position: relative; aspect-ratio: 6 / 5; overflow: hidden;
+  margin: calc(-1 * (var(--pad-top) + var(--size-tap) + var(--space-4))) calc(-1 * var(--space-4)) 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent calc(0.3 * (var(--pad-top) + var(--size-tap) + var(--space-4))), black calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 40px), black 90%, transparent);
+  mask-image: linear-gradient(to bottom, transparent 0, transparent calc(0.3 * (var(--pad-top) + var(--size-tap) + var(--space-4))), black calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 40px), black 90%, transparent);
+}
+.strum-guitar .guitar-view { aspect-ratio: auto; height: calc(100% + (var(--pad-top) + var(--size-tap) + var(--space-4))); }
+.strum-guitar .guitar-reset { bottom: calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 14%); right: var(--space-4); }
+@media (min-width: 481px) {
+  .strum-guitar {
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent calc(0.3 * (var(--pad-top) + var(--size-tap) + var(--space-4))), black calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 40px), black 90%, transparent), linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent 0, transparent calc(0.3 * (var(--pad-top) + var(--size-tap) + var(--space-4))), black calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 40px), black 90%, transparent), linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    mask-composite: intersect;
+  }
+}
+/* "Berikutnya: D" hanya untuk pindah kunci; kosong = tidak memakan tempat. */
+.strum-next:empty { display: none; }
+.guitar-reset { bottom: 16%; right: var(--space-4); }
+@media (min-width: 481px) {
+  .strum-guitar .guitar-view {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent), linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent), linear-gradient(to right, transparent, black 10%, black 90%, transparent);
+    mask-composite: intersect;
+  }
+}
 .guitar-reset { position: absolute; right: var(--space-2); bottom: var(--space-2); padding: var(--space-2) 14px; font-size: var(--font-size-sm); background: var(--color-glass); box-shadow: var(--shadow-md); }
 .guitar-reset[hidden] { display: none; }
 .dev-guitar .label { margin: 0; color: var(--color-ink-muted); font-size: var(--font-size-sm); }
@@ -307,26 +352,35 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
   .d2-arrow.go[data-dir] { animation: d2-arrow-flash var(--duration-stroke) linear; }
 }
 
-.intro-body { font-size: var(--font-size-lg); line-height: 1.5; margin: 0; }
 .check-row { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; font-size: var(--font-size-md); cursor: pointer; }
 .check-row input { width: 32px; height: 32px; margin: var(--space-2); flex: none; accent-color: var(--color-accent); }
 .checker { display: flex; flex-direction: column; gap: var(--space-3); }
 .checker h2, .checker p { margin: 0; }
 .checker-buttons { display: flex; gap: var(--space-2); }
 .checker-buttons .btn { flex: 1; min-width: 0; }
-/* Pilihan kunci di latihan genjreng: 14 kunci (urut abjad) dalam dua baris berisi 7. Lebar tombol ≥ 37 px di HP 320 px. */
-.chord-picks { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+/* Pilihan kunci di latihan genjreng: 24 kunci (urut abjad) dalam 4 baris berisi 6 (satu huruf + kresnya per baris setengah). Lebar tombol ≥ 44 px di HP 320 px. */
+.chord-picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1); }
 .chord-picks .btn { padding: 0; }
 
-.strum-chord { margin: 0; text-align: center; font-size: var(--font-size-4xl); font-weight: var(--font-weight-bold); line-height: 1; }
 .strum-next { margin: 0; min-height: 1.5em; text-align: center; color: var(--color-ink-muted); font-size: var(--font-size-lg); }
 @keyframes strum-next-pulse { 50% { transform: scale(1.12); } }
 .strum-next.pulse { color: var(--color-ink); font-weight: var(--font-weight-bold); animation: strum-next-pulse var(--duration-stroke) ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .strum-next.pulse { animation: none; } }
+/* Kolom baris panah diisi kode: 8 untuk pola 4 ketukan, 6 untuk Waltz. */
 .strum-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
-.strum-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; border-radius: var(--radius-sm); background: var(--color-surface); font-size: var(--font-size-2xl); }
-.strum-cell small { font-size: var(--font-size-xs); color: var(--color-ink-muted); }
+/* Judul kecil tiap kelompok pilihan di Belajar Genjreng. */
+.strum-group-label { margin: var(--space-2) 0 calc(-1 * var(--space-2)); color: var(--color-ink-muted); font: var(--font-weight-semibold) var(--font-size-sm)/1.3 var(--font-sans); }
+/* Pindah kunci: empat pasangan + rangkaian (lebih lebar). */
+.seq-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.seq-picks .btn { padding: 0 var(--space-1); }
+.seq-picks .btn:last-child { grid-column: span 2; }
+.strum-cell { position: relative; display: flex; align-items: center; justify-content: center; min-height: 64px; border-radius: var(--radius-sm); background: var(--color-surface); font-size: var(--font-size-2xl); }
+/* Angka ketukan kecil di pojok kiri atas; panah (atau – kalau tanpa pukulan) di tengah sel. */
+.strum-cell small { position: absolute; top: var(--space-1); left: 6px; font-size: var(--font-size-xs); line-height: 1; color: var(--color-ink-muted); }
+/* Sel tanpa pukulan: tanda – samar di tengah sel. */
+.strum-cell .strum-rest { color: var(--color-ink-muted); font-size: var(--font-size-lg); }
 .strum-cell.on { background: var(--color-accent); color: var(--color-on-accent); }
+.strum-cell.on .strum-rest { color: var(--color-on-accent); }
 .strum-cell.on small { color: var(--color-on-accent); }
 .tempo-row { display: flex; align-items: center; gap: var(--space-2); }
 .tempo-row .tempo-text { flex: 1; text-align: center; font-size: var(--font-size-lg); font-weight: var(--font-weight-semibold); }

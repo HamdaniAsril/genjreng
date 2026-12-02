@@ -6,7 +6,7 @@ import { CHORD_CHECK, CHORD_LESSON } from '../copy';
 import { PluckChecker, StrumListener, type PluckStatus, type StrumVerdict } from '../mic/chordCheck';
 import { chromaFromSpectrum } from '../mic/chroma';
 import { detectPitch } from '../mic/yin';
-import { CHORDS, neighborChord, soundingNotes, type ChordName } from '../music/chords';
+import { CHORDS, neighborChord, soundingNotes, type ChordName, chordHash } from '../music/chords';
 import { stringNo, type StrIdx } from '../music/theory';
 import { iconButton, pageHead } from '../ui/pageHead';
 import { bigButton } from '../ui/components';
@@ -66,8 +66,8 @@ export const mount: ScreenMount = (root, ctx, params) => {
   const actions = document.createElement('div');
   actions.className = 'page-actions';
   actions.append(
-    iconButton('prev', CHORD_LESSON.prev, () => ctx.navigate(`#/chord/${neighborChord(name, -1)}`)),
-    iconButton('next', CHORD_LESSON.next, () => ctx.navigate(`#/chord/${neighborChord(name, 1)}`)),
+    iconButton('prev', CHORD_LESSON.prev, () => ctx.navigate(chordHash(neighborChord(name, -1)))),
+    iconButton('next', CHORD_LESSON.next, () => ctx.navigate(chordHash(neighborChord(name, 1)))),
   );
   const header = pageHead({ title: CHORD_LESSON.title(name), onBack: () => ctx.navigate('#/chord'), right: actions });
 
@@ -122,12 +122,7 @@ export const mount: ScreenMount = (root, ctx, params) => {
   });
   slot.append(checkTitle, status, message, checkRow, skipBtn, stopBtn);
 
-  const again = document.createElement('button');
-  again.type = 'button';
-  again.className = 'link-btn';
-  again.textContent = CHORD_LESSON.introAgain;
-  again.addEventListener('click', () => ctx.navigate('#/chord/pengantar'));
-  main.append(header, holder, legend, listen, label, slot, again);
+  main.append(header, holder, legend, listen, label, slot);
   root.replaceChildren(main);
 
   const micBusy = () => starting || mode !== 'diam';

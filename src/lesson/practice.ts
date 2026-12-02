@@ -1,6 +1,6 @@
 import { StepScheduler, type SchedulerTimers } from '../audio/scheduler';
 import type { ChordName } from '../music/chords';
-import { CELLS_PER_BAR, COUNT_IN_BEATS, cellInfo, type CellInfo, type PracticeSpec } from './timeline';
+import { COUNT_IN_BEATS, cellInfo, cellsPerBar, type CellInfo, type PracticeSpec } from './timeline';
 
 export const MIN_BPM = 50;
 export const MAX_BPM = 120;
@@ -79,8 +79,9 @@ export class PracticeController {
       this.deps.atVisual(time, () => {
         if (run === this.run) this.cb.onCell(info);
       });
-      if (cell % CELLS_PER_BAR === CELLS_PER_BAR - 1) {
-        const bars = (cell + 1) / CELLS_PER_BAR;
+      const per = cellsPerBar(this.spec);
+      if (cell % per === per - 1) {
+        const bars = (cell + 1) / per;
         this.deps.atVisual(time + 30 / this.bpm, () => {
           if (run === this.run) this.cb.onBarsCompleted(bars);
         });

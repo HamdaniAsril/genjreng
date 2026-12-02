@@ -1,5 +1,6 @@
 import { DEFAULT_TUNING, isTuningId, type TuningId } from '../music/tunings';
 import type { ChordName } from '../music/chords';
+import { isPatternId, type PatternId } from '../music/patterns';
 
 export interface KV {
   getItem(k: string): string | null;
@@ -10,8 +11,8 @@ export type ProgressKey =
   | 'setem'
   | 'pengantar'
   | `chord:${ChordName}`
-  | 'genjreng:turun'
-  | 'genjreng:pola'
+  /** Latihan satu kunci dengan pola ini selesai (8 birama). */
+  | `genjreng:${PatternId}`
   | 'genjreng:pindah'
   | 'genjreng:rangkaian';
 
@@ -26,6 +27,8 @@ export interface Settings {
   tuning: TuningId;
   /** Layar setem mengenali senar yang dipetik sendiri. */
   tunerAuto: boolean;
+  /** Pola genjreng terakhir di Belajar Genjreng. */
+  strumPattern: PatternId;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -37,6 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
   silentHintSeen: false,
   tuning: DEFAULT_TUNING,
   tunerAuto: true,
+  strumPattern: 'turun',
 };
 
 const PROGRESS_KEY = 'genjreng.v1.progress';
@@ -104,6 +108,7 @@ function sanitize(raw: unknown): Settings {
   if (typeof r.silentHintSeen === 'boolean') out.silentHintSeen = r.silentHintSeen;
   if (isTuningId(r.tuning)) out.tuning = r.tuning;
   if (typeof r.tunerAuto === 'boolean') out.tunerAuto = r.tunerAuto;
+  if (isPatternId(r.strumPattern)) out.strumPattern = r.strumPattern;
   return out;
 }
 

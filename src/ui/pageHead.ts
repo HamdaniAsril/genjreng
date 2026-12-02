@@ -47,3 +47,50 @@ export function pageSubtitle(text: string): HTMLElement {
   p.textContent = text;
   return p;
 }
+
+export interface TitlePickerOption<T extends string> {
+  value: T;
+  /** Teks yang terlihat di bawah judul (singkat). */
+  label: string;
+  /** Teks di daftar pilihan (boleh lebih panjang, mis. dengan cara tulis pola). Bawaan = label. */
+  optionLabel?: string;
+}
+
+/**
+ * Pilihan tipis tepat di bawah judul halaman (jenis setem, pola genjreng): teks + panah kecil di sampingnya,
+ * dengan <select> asli transparan di atasnya. (Lebar <select> asli selalu selebar pilihan terpanjang, sehingga
+ * panahnya jauh dari teks.) Taruh hasil `el` di `pageHead({ below })`.
+ */
+export function titlePicker<T extends string>(o: {
+  options: readonly TitlePickerOption<T>[];
+  value: T;
+  ariaLabel: string;
+  onChange: (value: T) => void;
+}): { el: HTMLElement; set(value: T): void } {
+  const select = document.createElement('select');
+  select.className = 'title-pick-select';
+  select.setAttribute('aria-label', o.ariaLabel);
+  for (const opt of o.options) {
+    const el = document.createElement('option');
+    el.value = opt.value;
+    el.textContent = opt.optionLabel ?? opt.label;
+    select.append(el);
+  }
+  const text = document.createElement('span');
+  text.className = 'title-pick-text';
+  text.setAttribute('aria-hidden', 'true');
+  const pick = document.createElement('label');
+  pick.className = 'title-pick';
+  pick.append(text, select);
+  const set = (value: T) => {
+    select.value = value;
+    text.textContent = o.options.find((x) => x.value === value)?.label ?? '';
+  };
+  set(o.value);
+  select.addEventListener('change', () => {
+    const v = select.value as T;
+    set(v);
+    o.onChange(v);
+  });
+  return { el: pick, set };
+}

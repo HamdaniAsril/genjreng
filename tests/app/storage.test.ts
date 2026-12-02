@@ -30,3 +30,13 @@ test('tuning: defaults to standar, keeps a valid id, rejects unknown ones', () =
   kv.setItem('genjreng.v1.settings', JSON.stringify({ tuning: 'openX' }));
   expect(new SettingsStore(kv).get().tuning).toBe('standar');
 });
+
+test('strum pattern: remembered when valid, old or unknown ids fall back to the default', () => {
+  const kv = memKV();
+  const s = new SettingsStore(kv);
+  expect(s.get().strumPattern).toBe('turun');
+  s.set({ strumPattern: 'waltz' });
+  expect(new SettingsStore(kv).get().strumPattern).toBe('waltz');
+  kv.setItem('genjreng.v1.settings', JSON.stringify({ strumPattern: 'pola' }));
+  expect(new SettingsStore(kv).get().strumPattern).toBe('turun');
+});

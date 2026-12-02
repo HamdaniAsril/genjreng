@@ -18,7 +18,8 @@ const FRETS_SHOWN = 4;
 const TOP = 25;
 export const STRING_GAP = 30;
 export const DOT_RATIO = 0.9;
-const MARK_X = 32;
+/** Tanda ✕/○ tepat di belakang nut (nut tebal 7 di x 60; tanda selebar 18, celah ±4). */
+const MARK_X = 43;
 const MARK_R = 9;
 const ORANGE = color.accent;
 const INK = guitar.woodInk;

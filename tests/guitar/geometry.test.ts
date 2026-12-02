@@ -3,6 +3,7 @@ import {
   fingerDotPosition,
   fretDistance,
   markerPosition,
+  MARKER_BEHIND_NUT,
   pointOnString,
   scaleLength,
   stringLine,
@@ -43,7 +44,13 @@ test('finger dot sits 60% toward the fret, lifted', () => {
   expect(p.y).toBeCloseTo(0.35 * stringSpacingAtNut(C), 3);
 });
 
-test('markers sit behind the nut', () => expect(markerPosition(C, 0).x).toBeLessThan(0));
+test('markers sit just behind the nut: past its ±6 mm thickness, within two string spacings', () => {
+  for (const i of [0, 5] as const) {
+    const behind = -markerPosition(C, i).x;
+    expect(behind - stringSpacingAtNut(C) / 2).toBeGreaterThan(6);
+    expect(behind).toBeLessThan(2 * stringSpacingAtNut(C));
+  }
+});
 
 test('measured offsets win', () => expect(fretDistance({ ...C, fretOffsets: [40, 76] }, 2)).toBe(76));
 
@@ -71,7 +78,7 @@ test('points on a string stay on that string', () => {
   const p = pointOnString(S, 5, 325);
   expect(p.x).toBeCloseTo(325, 6);
   expect(p.z).toBeCloseTo(-25, 6);
-  expect(markerPosition(S, 2).x).toBeCloseTo(-0.6 * fretDistance(S, 1), 6);
+  expect(markerPosition(S, 2).x).toBeCloseTo(-MARKER_BEHIND_NUT * fretDistance(S, 1), 6);
   expect(stringSpacingAtNut(C)).toBeCloseTo(7, 6);
 });
 

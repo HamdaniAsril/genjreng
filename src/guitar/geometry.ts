@@ -11,7 +11,11 @@ const midpoint = (a: Vec3, b: Vec3): Vec3 => lerp(a, b, 0.5);
 
 const DOT_POSITION = 0.6;
 const DOT_LIFT = 0.35;
-const MARKER_BEHIND_NUT = 0.6;
+/**
+ * Tanda ✕/○ tepat di belakang sambungan (nut), di sisi kepala gitar: 0,3 × jarak nut→fret 1 (±11 mm) dari tepi nut
+ * = tebal nut (±6 mm) + sedikit celah + jari-jari tanda (½ jarak antarsenar).
+ */
+export const MARKER_BEHIND_NUT = 0.3;
 
 function neckAxis(c: GuitarCalibration): { origin: Vec3; dir: Vec3 } {
   const origin = midpoint(c.nut.bass, c.nut.treble);

@@ -89,12 +89,13 @@ const routes: Route[] = [
   { pattern: '#/uji-gitar', load: () => import('./screens/devGuitar') },
   { pattern: '#/setem', load: () => import('./screens/tuner') },
   { pattern: '#/chord', load: () => import('./screens/chordList') },
-  { pattern: '#/chord/pengantar', load: () => import('./screens/chordIntro') },
+  { pattern: '#/chord/pengantar', load: () => import('./screens/chordList').then((m) => ({ mount: m.mountIntro })) },
   { pattern: '#/chord/:name', load: () => import('./screens/chordLesson') },
-  { pattern: '#/genjreng', load: () => import('./screens/strumList') },
-  { pattern: '#/genjreng/pola/:pattern', load: () => import('./screens/strumLesson') },
-  { pattern: '#/genjreng/pindah', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.strumLessonScreen('pindah') })) },
-  { pattern: '#/genjreng/rangkaian', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.strumLessonScreen('rangkaian') })) },
+  { pattern: '#/genjreng', load: () => import('./screens/strumLesson') },
+  // Alamat lama (daftar latihan versi pertama) → langsung ke layar genjreng.
+  { pattern: '#/genjreng/pola/:pattern', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.redirectToStrum })) },
+  { pattern: '#/genjreng/pindah', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.redirectToStrum })) },
+  { pattern: '#/genjreng/rangkaian', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.redirectToStrum })) },
 ];
 
 startRouter(document.getElementById('app')!, ctx, routes);

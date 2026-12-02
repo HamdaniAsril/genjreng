@@ -21,16 +21,6 @@ export const HOME = {
   },
 } as const;
 
-export const STRUM_LIST = {
-  title: 'Belajar Genjreng',
-  items: {
-    turun: 'Ketukan turun',
-    pola: 'Pola turun-naik',
-    pindah: 'Pindah kunci',
-    rangkaian: 'Rangkaian G–D–Em–C',
-  },
-  itemAria: (label: string, done: boolean) => `${label}, ${done ? 'sudah selesai' : 'belum selesai'}`,
-} as const;
 
 export const COMMON = {
   back: 'Kembali',
@@ -148,7 +138,7 @@ export const DEV_GUITAR = {
 
 export const CHORD_INTRO = {
   next: 'Lanjut',
-  finish: 'Mulai belajar chord',
+  finish: 'Selesai',
   progress: (n: number, total: number) => `${n} dari ${total}`,
   cards: [
     {
@@ -172,9 +162,17 @@ export const CHORD_INTRO = {
 
 export const CHORD_LIST = {
   title: 'Belajar Chord',
-  intro: 'Baru mulai? Pelajari Em dulu. Kunci berikutnya yang disarankan ditandai garis oranye.',
-  introAgain: 'Lihat pengantar lagi',
-  legend: 'Angka = jari: 1 telunjuk, 2 tengah, 3 manis. ○ dipetik tanpa ditekan, ✕ jangan dipetik.',
+  introAgain: 'Lihat pengantar',
+  /** Legenda di atas grid; tanda digambar sama dengan di diagram kunci. */
+  legend: {
+    aria: 'Arti tanda pada gambar kunci',
+    fingers: ['telunjuk', 'tengah', 'manis', 'kelingking'],
+    open: 'dipetik tanpa ditekan',
+    mute: 'jangan dipetik',
+    /** Nama tanda untuk pembaca layar. */
+    openMark: 'Lingkaran',
+    muteMark: 'Silang',
+  },
   itemAria: (name: ChordName, done: boolean) => `Kunci ${name}, ${done ? 'sudah bisa' : 'belum bisa'}`,
 } as const;
 
@@ -185,7 +183,6 @@ export const CHORD_LESSON = {
   legend: 'Angka = jari: 1 telunjuk, 2 tengah, 3 manis, 4 kelingking. ✕ jangan dipetik, ○ dipetik tanpa ditekan.',
   listen: 'Dengarkan',
   canDo: 'Saya sudah bisa',
-  introAgain: 'Lihat pengantar lagi',
 } as const;
 
 function joinNumbers(ns: readonly number[]): string {
@@ -216,12 +213,25 @@ export const CHORD_CHECK = {
 } as const;
 
 export const STRUM_LESSON = {
-  title: { turun: 'Ketukan turun', pola: 'Pola turun-naik', pindah: 'Pindah kunci', rangkaian: 'Rangkaian G–D–Em–C' },
-  pairLabel: 'Pasangan kunci',
-  patternLabel: 'Pola ketukan',
-  chordLabel: 'Kunci',
-  beatLabels: ['1', 'dan', '2', 'dan', '3', 'dan', '4', 'dan'],
-  gridAria: '1 dan 2 dan 3 dan 4 dan',
+  title: 'Belajar Genjreng',
+  patternLabel: 'Pola genjreng',
+  /** Nama dan cara tulis tiap pola (D = turun, U = naik, tanda - memisahkan ketukan). */
+  patterns: {
+    turun: { name: 'Ketukan Turun', notation: 'D-D-D-D' },
+    turunNaik: { name: 'Turun-Naik', notation: 'DU-DU-DU-DU' },
+    pop: { name: 'Pola Pop', notation: 'D-DU-UDU' },
+    folk: { name: 'Pola Folk', notation: 'D-DU-D-DU' },
+    waltz: { name: 'Pola Waltz', notation: 'D-DU-DU' },
+  },
+  /** Teks di daftar pilihan pola: "Pola Pop · D-DU-UDU". */
+  patternOption: (name: string, notation: string) => `${name} · ${notation}`,
+  chordLabel: 'Satu kunci',
+  sequenceLabel: 'Pindah kunci',
+  /** Angka ketukan kecil di pojok kiri atas sel ketukan (0 → "1"). */
+  beatNumber: (beat: number) => String(beat + 1),
+  /** Sel tanpa pukulan (ketukan atau "dan"): tanda di tengah sel. */
+  rest: '–',
+  gridAria: (cells: number) => ['1', 'dan', '2', 'dan', '3', 'dan', '4', 'dan'].slice(0, cells).join(' '),
   tempo: (bpm: number) => `${bpm} ketukan per menit`,
   slower: 'Lebih pelan',
   faster: 'Lebih cepat',

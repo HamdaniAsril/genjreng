@@ -7,6 +7,8 @@ export const ICONS = {
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   chevron: '<path d="M9 5l7 7-7 7"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  /** Bantuan / pengantar: tanda tanya dalam lingkaran. */
+  help: '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.4a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 4"/><circle cx="12" cy="17.4" r="0.4" fill="currentColor"/>',
   /** Pengaturan: dua penggeser. */
   settings: '<path d="M4 7h9M19 7h1M4 17h3M13 17h7"/><circle cx="16" cy="7" r="2.5"/><circle cx="10" cy="17" r="2.5"/>',
   /** Setem: garpu tala. */

@@ -7,7 +7,7 @@ import { detectPitch } from '../mic/yin';
 import { TunerModel, isClearPitch, type TunerReading } from '../mic/tuner';
 import { AutoStringPicker } from '../lesson/autoString';
 import { TunerStage } from '../ui/tunerStage';
-import { pageHead } from '../ui/pageHead';
+import { pageHead, titlePicker } from '../ui/pageHead';
 import { playTunedChime } from '../audio/chime';
 import type { StrIdx } from '../music/theory';
 import { TUNINGS, tuningById, tuningFretOffset, tuningHz, tuningLetters, type Tuning, type TuningId } from '../music/tunings';
@@ -75,26 +75,14 @@ export const mount: ScreenMount = (root, ctx) => {
   autoBtn.setAttribute('aria-label', TUNER.autoAria);
   autoBtn.append(el('span', 'auto-switch-label', TUNER.autoLabel), el('span', 'auto-switch-track'));
   autoBtn.addEventListener('click', () => setAuto(!auto));
-  const select = el('select', 'tuning-select');
-  select.setAttribute('aria-label', TUNER.tuningAria);
-  for (const t of TUNINGS) {
-    const o = el('option', '', t.name);
-    o.value = t.id;
-    select.append(o);
-  }
-  select.value = tuning.id;
-  // Teks yang terlihat + panah kecil tepat di sampingnya; <select> asli transparan di atasnya untuk dipilih.
-  // (Lebar <select> asli selalu selebar pilihan terpanjang, sehingga panahnya jauh dari teks.)
-  const pickText = el('span', 'tuning-text', tuning.name);
-  pickText.setAttribute('aria-hidden', 'true');
-  const pick = el('label', 'tuning-pick');
-  pick.append(pickText, select);
-  select.addEventListener('change', () => {
-    changeTuning(select.value as TuningId);
-    pickText.textContent = tuning.name;
+  const pick = titlePicker({
+    options: TUNINGS.map((t) => ({ value: t.id, label: t.name })),
+    value: tuning.id,
+    ariaLabel: TUNER.tuningAria,
+    onChange: (id) => changeTuning(id),
   });
   // Judul rata kiri di samping tombol kembali, pilihan jenis setem tepat di bawahnya, sakelar Auto di kanan.
-  const head = pageHead({ title: TUNER.title, onBack: () => ctx.navigate('#/'), below: pick, right: autoBtn });
+  const head = pageHead({ title: TUNER.title, onBack: () => ctx.navigate('#/'), below: pick.el, right: autoBtn });
 
   // Panggung setem (grid, ♭/♯, gelembung, jejak nada, lingkaran nada target) — lihat ui/tunerStage.
   const stage = new TunerStage();
