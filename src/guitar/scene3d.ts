@@ -1,14 +1,18 @@
 import {
+  AdditiveBlending,
   BufferAttribute,
   CanvasTexture,
   CylinderGeometry,
+  DoubleSide,
   DirectionalLight,
   Group,
   HemisphereLight,
   Matrix4,
   Mesh,
+  MeshBasicMaterial,
   MeshStandardMaterial,
   PerspectiveCamera,
+  PlaneGeometry,
   PMREMGenerator,
   Scene,
   SRGBColorSpace,
@@ -41,6 +45,7 @@ import {
   presetFlip,
   presetFrame,
   neckLastFret,
+  pluckGlow,
   presetView,
   stringDisplacement,
   strumArrowPath,
@@ -133,6 +138,11 @@ class Scene3DView implements GuitarView {
     head: Mesh;
     headInfo: CodeString;
   }[] = [];
+  /**
+   * Sinar senar saat dipetik: pita bercahaya (dijumlahkan ke cahaya di belakangnya) di atas bagian senar yang benar-benar
+   * berbunyi, dari fret yang ditekan sampai saddle. Ikut bergetar bersama senarnya dan meredup mengikuti bunyi.
+   */
+  private readonly glows: { mesh: Mesh<PlaneGeometry, MeshBasicMaterial>; base: Float32Array }[] = [];
   private readonly dots: Sprite[] = [];
   private readonly markers: Sprite[] = [];
   private readonly labelBtns = new StringLabelButtons();
@@ -175,6 +185,7 @@ class Scene3DView implements GuitarView {
     this.scene.add(this.guitar, this.overlay);
     this.addLights();
     this.buildStrings();
+    this.buildGlows();
     for (let i = 0; i < 6; i++) {
       this.dots.push(this.overlaySprite());
       this.markers.push(this.overlaySprite());
@@ -231,6 +242,7 @@ class Scene3DView implements GuitarView {
     this.arrow.visible = false;
     for (const i of [...this.vibrations.keys()]) this.restString(i);
     this.vibrations.clear();
+    for (const g of this.glows) g.mesh.visible = false;
     if (this.tween) {
       this.cam = this.tween.to();
       this.tween = null;
@@ -294,7 +306,9 @@ class Scene3DView implements GuitarView {
 
   vibrate(i: StrIdx, fret: number, when: number): void {
     this.enqueue(when, (late) => {
-      this.vibrations.set(i, { start: performance.now() / 1000 - late, fretFrac: fretFraction(C, i, fret) });
+      const fretFrac = fretFraction(C, i, fret);
+      this.vibrations.set(i, { start: performance.now() / 1000 - late, fretFrac });
+      this.placeGlow(i, fretFrac);
     });
   }
 
@@ -393,6 +407,39 @@ class Scene3DView implements GuitarView {
       const base = Float32Array.from(geo.attributes.position.array as Float32Array);
       this.strings.push({ mesh, mat, base, info, head, headInfo });
     });
+  }
+
+  private buildGlows(): void {
+    const map = this.texture('pluck-glow', drawPluckGlow, 64, 256);
+    for (let i = 0; i < this.strings.length; i++) {
+      const geo = new PlaneGeometry(1, 1, 1, GLOW_SEGMENTS);
+      const mat = new MeshBasicMaterial({ map, blending: AdditiveBlending, transparent: true, depthWrite: false, opacity: 0, side: DoubleSide });
+      const mesh = new Mesh(geo, mat);
+      mesh.matrixAutoUpdate = false;
+      mesh.visible = false;
+      mesh.renderOrder = 5;
+      this.guitar.add(mesh);
+      this.glows.push({ mesh, base: Float32Array.from(geo.attributes.position.array as Float32Array) });
+    }
+  }
+
+  /** Pita sinar menutupi senar i dari titik fret (fretFrac) sampai saddle, sedikit di atas senar. */
+  private placeGlow(i: StrIdx, fretFrac: number): void {
+    const { info } = this.strings[i];
+    const g = this.glows[i].mesh;
+    const dir = new Vector3(info.end.x - info.start.x, info.end.y - info.start.y, info.end.z - info.start.z);
+    const start = new Vector3(info.start.x, info.start.y, info.start.z).addScaledVector(dir, fretFrac);
+    const seg = dir.clone().multiplyScalar(1 - fretFrac);
+    const x = new Vector3(info.across.x, info.across.y, info.across.z);
+    const y = seg.clone().normalize();
+    // Ke arah atas papan gitar (ke kamera), bukan sumbu lokal silinder yang arahnya bergantung urutan perkalian silang.
+    const up = guitarBasis(C).up;
+    const z = new Vector3(up.x, up.y, up.z).normalize();
+    const mid = start.addScaledVector(seg, 0.5).addScaledVector(z, GLOW_LIFT_RADII * info.radius);
+    const width = GLOW_WIDTH_SPACING * this.spacing;
+    g.matrix.makeBasis(x.multiplyScalar(width), y.multiplyScalar(seg.length()), z).setPosition(mid);
+    g.matrixWorldNeedsUpdate = true;
+    g.visible = true;
   }
 
   /** Silinder lokal: x = arah getar, y = sepanjang senar (nut di −y), z ≈ up. `r` memperbesar tebal saat disorot. */
@@ -667,6 +714,7 @@ class Scene3DView implements GuitarView {
       if (t >= VIB_DURATION_S) {
         this.vibrations.delete(i);
         this.restString(i);
+        this.glows[i].mesh.visible = false;
         this.dirty = true;
         continue;
       }
@@ -679,8 +727,23 @@ class Scene3DView implements GuitarView {
         arr[k * 3] = s.base[k * 3] + stringDisplacement(C, i, v.fretFrac, y / len + 0.5, t);
       }
       pos.needsUpdate = true;
+      this.stepGlow(i, v, t);
     }
     return this.vibrations.size > 0;
+  }
+
+  /** Pita sinar ikut menyimpang bersama senar (satuan lokal: x = lebar pita, y = panjang bagian yang berbunyi). */
+  private stepGlow(i: StrIdx, v: Vibration, t: number): void {
+    const { mesh, base } = this.glows[i];
+    mesh.material.opacity = pluckGlow(t);
+    const pos = mesh.geometry.attributes.position as BufferAttribute;
+    const arr = pos.array as Float32Array;
+    const width = GLOW_WIDTH_SPACING * this.spacing;
+    for (let k = 0; k < pos.count; k++) {
+      const s = v.fretFrac + (base[k * 3 + 1] + 0.5) * (1 - v.fretFrac);
+      arr[k * 3] = base[k * 3] + stringDisplacement(C, i, v.fretFrac, s, t) / width;
+    }
+    pos.needsUpdate = true;
   }
 
   private restString(i: StrIdx): void {
@@ -715,6 +778,50 @@ class Scene3DView implements GuitarView {
 }
 
 // ---- gambar sprite ----
+
+/** Banyak potongan pita sinar sepanjang senar (cukup halus untuk lengkung getaran). */
+const GLOW_SEGMENTS = 32;
+/** Lebar pita sinar terhadap jarak antarsenar di nut: pendar terlihat jelas tanpa menutupi senar tetangga. */
+const GLOW_WIDTH_SPACING = 1.4;
+/** Pita sedikit di atas senar (dalam jari-jari senar) supaya tidak tertutup senarnya sendiri. */
+const GLOW_LIFT_RADII = 1.5;
+
+/**
+ * Tekstur pita sinar (dijumlahkan, jadi hitam = tidak menambah cahaya). Melintang: inti hampir putih setipis senar,
+ * pendar oranye yang melebar dan menghilang ke tepi. Memanjang: ujung-ujungnya memudar lembut.
+ */
+function drawPluckGlow(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const across = g.createLinearGradient(0, 0, w, 0);
+  across.addColorStop(0, guitar.emissiveOff);
+  across.addColorStop(0.3, guitar.emissiveOff);
+  across.addColorStop(0.42, guitar.pluckGlow);
+  across.addColorStop(0.5, guitar.pluckCore);
+  across.addColorStop(0.58, guitar.pluckGlow);
+  across.addColorStop(0.7, guitar.emissiveOff);
+  across.addColorStop(1, guitar.emissiveOff);
+  g.fillStyle = across;
+  g.fillRect(0, 0, w, h);
+  // Pendar luar yang lebih lebar dan redup.
+  g.globalCompositeOperation = 'lighter';
+  g.globalAlpha = 0.55;
+  const halo = g.createLinearGradient(0, 0, w, 0);
+  halo.addColorStop(0, guitar.emissiveOff);
+  halo.addColorStop(0.5, guitar.pluckGlow);
+  halo.addColorStop(1, guitar.emissiveOff);
+  g.fillStyle = halo;
+  g.fillRect(0, 0, w, h);
+  // Ujung memudar: kalikan dengan gradasi hitam → putih → hitam memanjang.
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'multiply';
+  const along = g.createLinearGradient(0, 0, 0, h);
+  along.addColorStop(0, guitar.emissiveOff);
+  along.addColorStop(0.08, guitar.nut);
+  along.addColorStop(0.92, guitar.nut);
+  along.addColorStop(1, guitar.emissiveOff);
+  g.fillStyle = along;
+  g.fillRect(0, 0, w, h);
+  g.globalCompositeOperation = 'source-over';
+}
 
 function drawDot(g: CanvasRenderingContext2D, w: number, h: number, finger: number | null): void {
   const r = w / 2;

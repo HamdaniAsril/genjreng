@@ -356,7 +356,9 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
   40% { transform: translateY(-1.6px); } 52% { transform: translateY(1.6px); }
   66% { transform: translateY(-0.8px); } 80% { transform: translateY(0.8px); }
 }
-.d2 .str.vib { animation: d2-vib var(--duration-vibrate) linear; }
+/* Senar yang dipetik menyala oranye lalu kembali ke warnanya sendiri (gitar 3D: pita sinar, lihat scene3d). */
+@keyframes d2-glow { from { stroke: var(--color-accent); } }
+.d2 .str.vib { animation: d2-vib var(--duration-vibrate) linear, d2-glow var(--duration-vibrate) ease-in; }
 .d2-arrow { position: absolute; top: 4%; left: 81%; width: 8%; height: 92%; opacity: 0; pointer-events: none; }
 .d2-arrow.lh { left: 11%; }
 .d2-arrow svg { display: block; width: 100%; height: 100%; }

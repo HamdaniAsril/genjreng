@@ -62,8 +62,11 @@ export const guitar = {
   markFill: '#fffaf0',
   /** Bayangan senar, titik jari, dan pick di atas badan gitar (gitar layar utama). */
   stringShadow: 'rgba(43, 33, 24, 0.16)',
-  /** Emisi material 3D saat tidak disorot. */
+  /** Emisi material 3D saat tidak disorot; juga latar sinar senar (hitam = tidak menambah cahaya). */
   emissiveOff: '#000000',
+  /** Sinar senar saat dipetik (gitar 3D): pendar oranye hangat di sekeliling, inti hampir putih di tengah senar. */
+  pluckGlow: '#ff7a1a',
+  pluckCore: '#fff1e0',
 } as const;
 
 export const font = {

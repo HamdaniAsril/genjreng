@@ -235,6 +235,19 @@ export function stringDisplacement(c: GuitarCalibration, i: StrIdx, fretFrac: nu
   return a * Math.sin(Math.PI * u) * Math.cos(2 * Math.PI * f * t) * Math.exp(-t / VIB_DECAY_S);
 }
 
+const GLOW_ATTACK_S = 0.03;
+const GLOW_DECAY_S = 0.8;
+
+/**
+ * Terang sinar senar (0..1) t detik setelah dipetik: menyala hampir seketika, lalu meredup mengikuti bunyinya
+ * dan padam saat getaran selesai (VIB_DURATION_S).
+ */
+export function pluckGlow(t: number): number {
+  if (t < 0 || t >= VIB_DURATION_S) return 0;
+  if (t < GLOW_ATTACK_S) return t / GLOW_ATTACK_S;
+  return Math.exp(-(t - GLOW_ATTACK_S) / GLOW_DECAY_S);
+}
+
 /** Jalur panah genjreng di samping lubang suara (koordinat tampilan): dari senar 6 ke senar 1. */
 export function strumArrowPath(c: GuitarCalibration, leftHanded: boolean): { from: Vec3; to: Vec3 } {
   const b = guitarBasis(c);

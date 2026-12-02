@@ -13,7 +13,9 @@ import {
   presetView,
   presetFrame,
   neckLastFret,
+  pluckGlow,
   stringDisplacement,
+  VIB_DURATION_S,
   strumArrowPath,
   toDisplay,
 } from '../../src/guitar/layout3d';
@@ -195,4 +197,18 @@ test('panah genjreng di samping lubang suara, dari senar 6 (atas) ke senar 1 (ba
   expect(p.from.y).toBeGreaterThan(p.to.y);
   expect(p.from.x).toBeGreaterThan(hole.x + C.soundhole.radius);
   expect(Math.abs(p.from.x - hole.x)).toBeLessThan(2.2 * C.soundhole.radius);
+});
+
+describe('pluckGlow (sinar senar saat dipetik)', () => {
+  test('dark before the pluck and once the vibration is over', () => {
+    expect(pluckGlow(-0.01)).toBe(0);
+    expect(pluckGlow(VIB_DURATION_S)).toBe(0);
+  });
+  test('lights up almost at once, brightest right after the pluck, then fades with the sound', () => {
+    expect(pluckGlow(0.015)).toBeGreaterThan(0.4);
+    expect(pluckGlow(0.03)).toBeCloseTo(1, 9);
+    expect(pluckGlow(0.5)).toBeLessThan(pluckGlow(0.1));
+    expect(pluckGlow(2)).toBeLessThan(0.1);
+    expect(pluckGlow(2)).toBeGreaterThan(0);
+  });
 });
