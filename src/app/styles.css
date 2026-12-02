@@ -53,6 +53,12 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
   --sec: var(--color-accent); --sec-ink: var(--color-accent-ink); --sec-soft: var(--color-accent-soft); --on-sec: var(--color-on-accent); --sec-shadow: var(--shadow-accent);
   display: flex; flex-direction: column; gap: var(--space-4);
 }
+/* Layar tepat satu layar (memotong isi dengan overflow: clip supaya halaman tidak bisa bergeser ke samping): kotaknya
+   dilebarkan sampai tepi layar dan jarak tepi pindah ke dalam (padding), jadi potongan terjadi di tepi layar — bayangan
+   kartu dan bagian selebar layar di dekat tepi tidak ikut terpotong. */
+.screen.home, .screen.tuner, .screen.chord-list, .screen.chord-lesson, .screen.strum-lesson {
+  margin-inline: calc(-1 * var(--size-gutter)); padding-inline: var(--size-gutter);
+}
 .screen.tuner { --sec: var(--color-violet); --sec-ink: var(--color-violet-ink); --sec-soft: var(--color-violet-soft); --on-sec: var(--color-on-violet); --sec-shadow: var(--shadow-violet); }
 .screen.strum-lesson { --sec: var(--color-gold); --sec-ink: var(--color-gold-ink); --sec-soft: var(--color-gold-soft); --on-sec: var(--color-on-gold); --sec-shadow: var(--shadow-gold); }
 .screen.settings, .screen.about { --sec: var(--color-violet); --sec-ink: var(--color-violet-ink); --sec-soft: var(--color-violet-soft); --on-sec: var(--color-on-violet); --sec-shadow: var(--shadow-violet); }
@@ -431,6 +437,18 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 /* ---------- Belajar Chord ---------- */
 
 /* Grid kartu kunci (src/guitar/chordCard.ts): kartu putih mengambang, 2 kolom di HP (juga 320 px), 3 di layar lebar. */
+/* Buku Chord: judul dan legenda tetap di atas, hanya grid kunci yang digulir di wadahnya sendiri. Kartu yang lewat di
+   bawah legenda memudar perlahan (gradasi transparan pada wadah, jadi tidak ada garis potong); di dasar juga memudar
+   sedikit. Ruang atas wadah = panjang pudar, supaya baris pertama utuh saat belum digulir. */
+.screen.chord-list { height: calc(100vh - var(--pad-top)); height: calc(100dvh - var(--pad-top)); overflow: hidden; overflow: clip; }
+.chord-list-top { flex: none; display: flex; flex-direction: column; gap: var(--space-4); }
+.chord-scroll {
+  flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  --fade: calc(var(--space-6) * 1.5);
+  margin: calc(-1 * var(--space-4)) calc(-1 * var(--size-gutter)) 0; padding: var(--fade) var(--size-gutter) calc(var(--pad-bottom) + var(--space-5));
+  -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--fade), black calc(100% - var(--space-5)), transparent);
+  mask-image: linear-gradient(to bottom, transparent, black var(--fade), black calc(100% - var(--space-5)), transparent);
+}
 .chord-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 .chord-card {
   position: relative; display: flex; flex-direction: column; gap: var(--space-2); width: 100%; padding: var(--space-3) var(--space-3) var(--space-2);
@@ -439,11 +457,12 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 }
 .chord-card:active { scale: 0.97; }
 .chord-card:focus-visible { outline: 3px solid var(--sec); outline-offset: 2px; }
-.chord-card.done { background: var(--color-ok-soft); }
 .chord-card-top { display: flex; align-items: center; justify-content: space-between; min-height: 28px; }
 .chord-card-name { font: var(--font-weight-bold) var(--font-size-2xl)/1 var(--font-sans); letter-spacing: -0.02em; }
-.chord-card-check { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--radius-round); background: var(--color-ok); color: var(--color-on-ok); }
 .chord-card-svg { display: block; width: 100%; height: auto; }
+/* Diagram kartu: ○/✕ memakai warna teks (currentColor), angka fret warna teks pendukung; ikut tema. */
+.chord-card-svg .fretnum { fill: var(--color-ink-muted); }
+.legend-mark { color: var(--color-ink); }
 /* Legenda: bulatan jari berwarna (sama dengan di diagram dan gitar) lalu "= telunjuk". */
 .chord-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: var(--space-3) var(--space-4); list-style: none; border-radius: var(--radius-lg); background: var(--color-raised); box-shadow: var(--shadow-card); color: var(--color-ink-muted); font: var(--font-weight-semibold) var(--font-size-sm)/1.3 var(--font-sans); }
 /* Ikon tangan (jari berwarna = bulatan jari) di kiri, arti ○ dan ✕ di kanan. */

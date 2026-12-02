@@ -1,4 +1,4 @@
-import { color, cute } from '../design/tokens';
+import { cute } from '../design/tokens';
 
 // Ilustrasi kartu menu layar utama, digambar kode dengan gaya yang sama dengan gitar lucu (src/guitar/cuteGuitar.ts):
 // tanah liat lembut — gradasi terang ke gelap, sisi bawah lebih gelap sebagai ketebalan, kilau putih kecil di kiri
@@ -7,7 +7,7 @@ import { color, cute } from '../design/tokens';
 //   chord      → papan fret ungu tua dengan bulatan jari berwarna (posisi jari kunci C);
 //   genjreng   → pick jingga madu dengan garis ayunan (alat menggenjreng);
 //   pengaturan → kenop ampli dengan garis penunjuk dan skala (tempat mengatur).
-// Semua 64 × 64 satuan.
+// Semua 64 × 64 satuan. Garis ayunan dan skala kenop memakai warna tema (CSS), supaya terbaca di mode gelap dan terang.
 
 export type MenuArt = 'setem' | 'chord' | 'genjreng' | 'pengaturan';
 
@@ -76,8 +76,8 @@ function genjreng(p: string): string {
   // Pick (ujung ke bawah kiri), dengan dua garis ayunan di kanan atas.
   const pick = 'M30 9C40 8 50 13 50 22C50 33 40 47 31 55C28 58 25 57 23 54C16 44 10 31 12 21C14 13 21 9.5 30 9Z';
   return `<defs>${radial(`${p}pick`, [[0, cute.bodyLight], [0.55, cute.body], [1, cute.bodyEdge]], 0.35, 0.25)}</defs>
-<path d="M44 8C50 10 55 14 58 20" stroke="${color.goldInk}" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.9"/>
-<path d="M48 3C55 5 61 10 63 16" stroke="${color.goldInk}" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.55"/>
+<path d="M44 8C50 10 55 14 58 20" style="stroke: var(--color-gold-ink)" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.9"/>
+<path d="M48 3C55 5 61 10 63 16" style="stroke: var(--color-gold-ink)" stroke-width="2.2" stroke-linecap="round" fill="none" opacity="0.55"/>
 <g transform="rotate(-14 31 32)">
 <path d="${pick}" fill="${cute.bodySide}" transform="translate(0 3)"/>
 <path d="${pick}" fill="url(#${p}pick)" stroke="${cute.binding}" stroke-width="1.6"/>
@@ -93,7 +93,7 @@ function pengaturan(p: string): string {
     const r2 = k % 4 === 0 ? 31 : 29.6;
     const x = (r: number) => (32 + Math.sin(a) * r).toFixed(1);
     const y = (r: number) => (33 - Math.cos(a) * r).toFixed(1);
-    return `<line x1="${x(r1)}" y1="${y(r1)}" x2="${x(r2)}" y2="${y(r2)}" stroke="${k <= 5 ? color.goldInk : color.inkMuted}" stroke-width="2.2" stroke-linecap="round"/>`;
+    return `<line x1="${x(r1)}" y1="${y(r1)}" x2="${x(r2)}" y2="${y(r2)}" style="stroke: var(${k <= 5 ? '--color-gold-ink' : '--color-ink-muted'})" stroke-width="2.2" stroke-linecap="round"/>`;
   }).join('');
   return `<defs>${radial(`${p}knob`, [[0, cute.headLight], [0.55, cute.head], [1, cute.headSide]])}${radial(`${p}cap`, [[0, cute.pegLight], [0.6, cute.peg], [1, cute.pegShade]])}</defs>
 ${ticks}

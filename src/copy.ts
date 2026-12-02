@@ -41,6 +41,8 @@ export const SETTINGS = {
   on: 'Nyala',
   off: 'Mati',
   leftHandedHint: 'Kepala gitar pindah ke kanan, untuk yang memetik dengan tangan kiri.',
+  lightMode: 'Mode terang',
+  lightModeHint: 'Latar krem terang, enak dilihat di tempat yang terang.',
   aboutLink: 'Tentang Genjreng',
 } as const;
 
@@ -194,7 +196,7 @@ export const CHORD_LIST = {
     openMark: 'Lingkaran',
     muteMark: 'Silang',
   },
-  itemAria: (name: ChordName, done: boolean) => `Kunci ${name}, ${done ? 'sudah bisa' : 'belum bisa'}`,
+  itemAria: (name: ChordName) => `Kunci ${name}`,
 } as const;
 
 export const CHORD_LESSON = {

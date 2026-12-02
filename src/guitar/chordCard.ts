@@ -40,7 +40,8 @@ export function renderChordCardSvg(c: ChordShape, o: { leftHanded: boolean; fret
   const lastX = NUT_X + CARD_FRETS_SHOWN * CARD_FRET_W;
   const top = stringY(0);
   const bottom = stringY(5);
-  const ink = color.ink;
+  /** Tinta mengikuti tema (warna teks kartu, CSS `color`), jadi ○/✕ terbaca di mode gelap maupun terang. */
+  const ink = 'currentColor';
   const parts: string[] = [];
 
   // Papan fret krem terang membulat.
@@ -89,7 +90,7 @@ export function renderChordCardSvg(c: ChordShape, o: { leftHanded: boolean; fret
   const top0 = o.fretNumbers ? -FRETNUM_SPACE : 0;
   if (o.fretNumbers) {
     for (let k = 1; k <= CARD_FRETS_SHOWN; k++) {
-      parts.push(`<text class="fretnum" x="${f(dotX(k))}" y="-1" text-anchor="middle" font-size="13" font-weight="600" fill="${color.inkMuted}">${k}</text>`);
+      parts.push(`<text class="fretnum" x="${f(dotX(k))}" y="-1" text-anchor="middle" font-size="13" font-weight="600" fill="currentColor">${k}</text>`);
     }
   }
 
@@ -98,7 +99,7 @@ export function renderChordCardSvg(c: ChordShape, o: { leftHanded: boolean; fret
 
 /** Tanda ○ (dipetik tanpa ditekan) dan ✕ (jangan dipetik) untuk legenda, digambar sama dengan di diagram kartu. 20×20 px. */
 export function legendMarkSvg(kind: 'open' | 'mute'): string {
-  const ink = color.ink;
+  const ink = 'currentColor';
   const c = 10;
   const inner =
     kind === 'open'

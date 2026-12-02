@@ -3,7 +3,6 @@ import { CHORD_LIST } from '../copy';
 import { renderChordCardSvg } from '../guitar/chordCard';
 import { chordLegend } from '../ui/chordLegend';
 import { CHORDS, CHORD_ORDER, chordHash } from '../music/chords';
-import { iconSvg } from '../ui/icons';
 import { introPopup } from '../ui/introPopup';
 import { iconButton, pageHead } from '../ui/pageHead';
 
@@ -15,30 +14,24 @@ export const mount: ScreenMount = (root, ctx) => {
   const { leftHanded } = ctx.settings.get();
   const main = document.createElement('main');
   main.className = 'screen chord-list';
+  document.documentElement.classList.add('no-scroll');
 
   const grid = document.createElement('ul');
   grid.className = 'chord-grid';
   // Grid urut abjad supaya mudah dicari.
   for (const name of CHORD_ORDER) {
-    const done = ctx.progress.isDone(`chord:${name}`);
+    // Semua kartu sama: tanda "sudah bisa" (hijau + centang) dihapus bersama Cek genjreng, yang dulu menandainya.
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'chord-card';
-    b.classList.toggle('done', done);
-    b.setAttribute('aria-label', CHORD_LIST.itemAria(name, done));
+    b.setAttribute('aria-label', CHORD_LIST.itemAria(name));
     const top = document.createElement('span');
     top.className = 'chord-card-top';
     const title = document.createElement('span');
     title.className = 'chord-card-name';
     title.textContent = name;
     top.append(title);
-    if (done) {
-      const check = document.createElement('span');
-      check.className = 'chord-card-check';
-      check.innerHTML = iconSvg('check', 16, 3);
-      top.append(check);
-    }
     b.append(top);
     b.insertAdjacentHTML('beforeend', renderChordCardSvg(CHORDS[name], { leftHanded, fretNumbers: true }));
     b.addEventListener('click', () => ctx.navigate(chordHash(name)));
@@ -51,7 +44,15 @@ export const mount: ScreenMount = (root, ctx) => {
 
   // Pengantar lagi: ikon ? di kanan atas, seperti sakelar Auto di layar setem.
   const again = iconButton('help', CHORD_LIST.introAgain, () => showIntro());
-  main.append(pageHead({ title: CHORD_LIST.title, onBack: () => ctx.navigate(chordHash(ctx.settings.get().lastChord)), right: again }), legend, grid);
+  // Judul dan legenda tetap di atas; hanya grid kunci yang digulir, di wadahnya sendiri. Kartu yang lewat di bawah
+  // legenda memudar perlahan (gradasi transparan pada wadah), bukan terpotong.
+  const top = document.createElement('div');
+  top.className = 'chord-list-top';
+  top.append(pageHead({ title: CHORD_LIST.title, onBack: () => ctx.navigate(chordHash(ctx.settings.get().lastChord)), right: again }), legend);
+  const scroller = document.createElement('div');
+  scroller.className = 'chord-scroll';
+  scroller.append(grid);
+  main.append(top, scroller);
   root.replaceChildren(main);
 
   // Pengantar: popup di atas layar saat pertama kali dibuka, atau lewat "Lihat pengantar lagi".
@@ -65,7 +66,10 @@ export const mount: ScreenMount = (root, ctx) => {
     main.append(pop.el);
   };
   if (takeIntroRequest()) showIntro();
-  return () => pop?.close();
+  return () => {
+    pop?.close();
+    document.documentElement.classList.remove('no-scroll');
+  };
 };
 
 /** Diminta dari halaman lain ("Lihat pengantar lagi" di pelajaran kunci): buka popup sekali saat grid dimuat. */

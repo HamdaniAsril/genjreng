@@ -66,3 +66,11 @@ test('strum combinations: ready-made by default, edits persist, a broken card is
   expect(new SettingsStore(kv).get().strumCombo).toBe(0);
   expect(new SettingsStore(kv).get().strumCombos[0]).toEqual(['Em', 'Am']);
 });
+test('theme: dark by default, light persists, anything else falls back to dark', () => {
+  const kv = memKV();
+  expect(new SettingsStore(kv).get().theme).toBe('dark');
+  new SettingsStore(kv).set({ theme: 'light' });
+  expect(new SettingsStore(kv).get().theme).toBe('light');
+  kv.setItem('genjreng.v1.settings', JSON.stringify({ theme: 'sepia' }));
+  expect(new SettingsStore(kv).get().theme).toBe('dark');
+});

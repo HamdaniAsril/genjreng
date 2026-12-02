@@ -1,4 +1,5 @@
 import './app/tokens.css';
+import { applyTheme } from './app/theme';
 import './app/styles.css';
 import type { AppContext } from './app/context';
 import { startRouter, type Route } from './app/router';
@@ -58,6 +59,10 @@ const ctx: AppContext = {
     return Promise.resolve(guitarView);
   },
 };
+
+// Tema tampilan (gelap/terang) dari Pengaturan, sekarang dan setiap kali berubah.
+applyTheme(ctx.settings.get().theme);
+ctx.settings.subscribe((s) => applyTheme(s.theme));
 
 // Petunjuk mode senyap: sekali, di kerangka aplikasi, saat bunyi pertama diputar.
 engine.onFirstSound(() => {

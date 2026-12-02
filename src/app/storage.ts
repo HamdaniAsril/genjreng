@@ -15,8 +15,13 @@ export type ProgressKey =
   /** Latihan satu kunci dengan pola ini selesai (8 birama). */
   | `genjreng:${PatternId}`;
 
+/** Tema tampilan: gelap (bawaan) atau terang (krem). */
+export type Theme = 'dark' | 'light';
+
 export interface Settings {
   leftHanded: boolean;
+  /** Mode terang (Pengaturan): krem hangat dengan tinta ungu tua. */
+  theme: Theme;
   tempo: number;
   exampleSound: boolean;
   silentHintSeen: boolean;
@@ -36,6 +41,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   leftHanded: false,
+  theme: 'dark',
   tempo: 60,
   exampleSound: true,
   silentHintSeen: false,
@@ -105,6 +111,7 @@ function sanitize(raw: unknown): Settings {
   if (!raw || typeof raw !== 'object') return out;
   const r = raw as Record<string, unknown>;
   if (typeof r.leftHanded === 'boolean') out.leftHanded = r.leftHanded;
+  if (r.theme === 'light' || r.theme === 'dark') out.theme = r.theme;
   if (typeof r.tempo === 'number' && Number.isFinite(r.tempo)) out.tempo = clampTempo(r.tempo);
   if (typeof r.exampleSound === 'boolean') out.exampleSound = r.exampleSound;
   if (typeof r.silentHintSeen === 'boolean') out.silentHintSeen = r.silentHintSeen;

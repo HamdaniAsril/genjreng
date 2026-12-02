@@ -70,6 +70,48 @@ export const color = {
 } as const;
 
 /**
+ * Mode terang (Pengaturan → Mode terang): krem hangat dengan tinta ungu tua, keluarga warna yang sama. Menimpa `color`
+ * di bawah `:root[data-theme="light"]`. Warna isi menu (accent, violet, gold, ok) dan warna jari sama di kedua mode;
+ * yang berubah latar, permukaan, tinta, garis, dan warna teks berwarna (*Ink) yang harus terbaca di atas krem.
+ */
+export const colorLight: Record<keyof typeof color, string> = {
+  bg: '#fdf8f3',
+  surface: '#f3ebe3',
+  raised: '#ffffff',
+  ink: '#33243a',
+  inkMuted: '#6b5e72',
+  line: 'rgba(51, 36, 58, 0.1)',
+  lineStrong: 'rgba(51, 36, 58, 0.24)',
+  grid: 'rgba(117, 98, 210, 0.09)',
+  accent: '#e8692f',
+  accentInk: '#b8471a',
+  accentSoft: '#fde7da',
+  onAccent: '#ffffff',
+  violet: '#7562d2',
+  violetInk: '#5643b8',
+  violetSoft: '#ece8fb',
+  onViolet: '#ffffff',
+  gold: '#eda62a',
+  goldInk: '#8a5a0c',
+  goldSoft: '#fbf0d8',
+  onGold: '#33243a',
+  ok: '#2e9b62',
+  okInk: '#1d7246',
+  okSoft: '#e0f2e7',
+  onOk: '#ffffff',
+  problem: '#b42f72',
+  finger1: '#e0602a',
+  finger2: '#eaa92c',
+  finger3: '#7562d2',
+  finger4: '#b84f86',
+  switchOff: '#d8ced9',
+  knob: '#ffffff',
+  scrim: 'rgba(28, 21, 33, 0.55)',
+  onDark: '#ffffff',
+  glass: 'rgba(255, 255, 255, 0.92)',
+};
+
+/**
  * Warna ilustrasi gitar (bukan warna antarmuka: jangan untuk tombol atau teks). Gitar lucu 2D
  * (src/guitar/cuteGuitar.ts, juga gitar layar utama dan diagram kartu): gaya tanah liat lembut, keluarga ungu–jingga–emas, tinta ungu gelap.
  * Badan jingga madu, papan fret ungu tua, kepala ungu, logam emas-krem.
@@ -192,6 +234,19 @@ export const shadow = {
   ok: '0 6px 16px rgba(46, 155, 98, 0.32)',
 } as const;
 
+/** Bayangan mode terang: lebih tipis dan berwarna tinta (di atas krem, hitam pekat terlihat kotor). */
+export const shadowLight: Record<keyof typeof shadow, string> = {
+  sm: '0 1px 3px rgba(51, 36, 58, 0.18)',
+  md: '0 3px 10px rgba(51, 36, 58, 0.14)',
+  lg: '0 12px 32px rgba(51, 36, 58, 0.2)',
+  card: '0 1px 2px rgba(51, 36, 58, 0.06), 0 8px 24px rgba(51, 36, 58, 0.09)',
+  accent: '0 6px 16px rgba(232, 105, 47, 0.3)',
+  violet: '0 6px 16px rgba(117, 98, 210, 0.3)',
+  gold: '0 6px 16px rgba(237, 166, 42, 0.35)',
+  bubble: '0 6px 16px rgba(91, 71, 184, 0.25)',
+  ok: '0 6px 16px rgba(46, 155, 98, 0.28)',
+};
+
 /** Lama transisi antarmuka. */
 export const duration = {
   /** Tekan tombol, kedip ketukan. */
@@ -243,6 +298,12 @@ export const CSS_GROUPS = {
   duration,
   size,
   z: zIndex,
+} as const;
+
+/** Kelompok yang ditimpa di mode terang (`:root[data-theme="light"]`). */
+export const LIGHT_GROUPS = {
+  color: colorLight,
+  shadow: shadowLight,
 } as const;
 
 /** Nama variabel CSS untuk sebuah token: cssVar('color', 'accentInk') → '--color-accent-ink'. */

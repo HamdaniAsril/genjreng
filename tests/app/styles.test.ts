@@ -7,7 +7,7 @@ const styles = readFileSync('src/app/styles.css', 'utf8');
 const defined = new Set([...tokensCss.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 /** Properti khusus komponen yang diisi kode (bukan token). */
 /** Warna menu yang sedang dibuka (--sec*, diisi per layar dari token warna menu). */
-const COMPONENT_VARS = new Set(['--bubble-shift', '--lbl-size', '--sec', '--sec-ink', '--sec-soft', '--on-sec', '--sec-shadow', '--pk', '--vb-aspect', '--gw', '--hole-y', '--hole-at']);
+const COMPONENT_VARS = new Set(['--bubble-shift', '--lbl-size', '--sec', '--sec-ink', '--sec-soft', '--on-sec', '--sec-shadow', '--pk', '--vb-aspect', '--gw', '--hole-y', '--hole-at', '--fade']);
 /** Isi deklarasi CSS, tanpa komentar dan tanpa data: URL. */
 const decls = styles
   .replace(/\/\*[\s\S]*?\*\//g, '')
