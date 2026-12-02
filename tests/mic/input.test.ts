@@ -123,3 +123,19 @@ test('iPhone audio session: switched to play-and-record before getUserMedia, bac
   expect(typeAtCall).toBe('play-and-record');
   expect(nav.audioSession.type).toBe('playback');
 });
+
+test('InvalidStateError: retried once with the automatic audio session (browsers like Arc)', async () => {
+  const nav = { audioSession: { type: 'auto' } };
+  const e = new AudioEngine({ createContext: () => new FakeAudioContext() as unknown as AudioContext, nav });
+  await e.unlock();
+  const types: string[] = [];
+  const mic = new MicInput(e, () => {
+    types.push(nav.audioSession.type);
+    return types.length === 1
+      ? Promise.reject(Object.assign(new Error(), { name: 'InvalidStateError' }))
+      : Promise.resolve({ getTracks: () => [] } as unknown as MediaStream);
+  });
+  expect(await mic.start()).toEqual({ ok: true });
+  expect(types).toEqual(['play-and-record', 'auto']);
+  expect(nav.audioSession.type).toBe('play-and-record');
+});

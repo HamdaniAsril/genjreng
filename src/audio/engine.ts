@@ -81,9 +81,11 @@ export class AudioEngine {
    * Dipanggil tepat sebelum getUserMedia. iPhone (Audio Session API, Safari iOS 17+) menolak membuka mikrofon
    * dengan InvalidStateError selama jenis sesi audio masih 'playback', jadi sesi diganti dulu ke 'play-and-record'.
    * `on=false` (mikrofon gagal/dibatalkan) mengembalikannya ke 'playback' kalau mikrofon tidak sedang aktif.
+   * `'auto'`: cadangan kalau 'play-and-record' tetap ditolak (browser yang mengatur sesi audionya sendiri).
    */
-  prepareCapture(on: boolean): void {
-    if (on) this.setSession('play-and-record');
+  prepareCapture(on: boolean | 'auto'): void {
+    if (on === 'auto') this.setSession('auto');
+    else if (on) this.setSession('play-and-record');
     else if (!this.mic) this.setSession('playback');
   }
 

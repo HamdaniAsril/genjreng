@@ -59,7 +59,14 @@ export class MicInput {
       // getUserMedia dipanggil sebelum await apa pun supaya iOS menganggapnya dari ketukan pemakai.
       const asked = this.gum({ audio: RAW_AUDIO });
       const ctx = this.engine.ctx;
-      stream = await asked;
+      try {
+        stream = await asked;
+      } catch (e) {
+        // Cadangan untuk browser iPhone yang mengatur sesi audionya sendiri (mis. Arc): sesi 'auto', coba sekali lagi.
+        if ((e as { name?: string } | null)?.name !== 'InvalidStateError') throw e;
+        this.engine.prepareCapture('auto');
+        stream = await this.gum({ audio: RAW_AUDIO });
+      }
       if (gen !== this.gen) {
         stream.getTracks().forEach((t) => t.stop());
         this.engine.prepareCapture(false);
