@@ -88,6 +88,13 @@ export class TunerStage {
     if (aria !== this.aria) this.track.setAttribute('aria-label', (this.aria = aria));
   }
 
+  /** Perayaan "pas": loncatan kecil dan gelombang tosca dari lingkaran nada (bersama lonceng). */
+  celebrate(): void {
+    this.el.classList.remove('celebrate');
+    void this.el.offsetWidth; // mulai ulang animasi kalau dipanggil lagi
+    this.el.classList.add('celebrate');
+  }
+
   /** Tambah satu sampel jejak (null = tidak ada nada jelas, jejak terputus) lalu gambar ulang. */
   pushTrace(cents: number | null): void {
     this.history.unshift(cents);

@@ -227,6 +227,7 @@ export const mount: ScreenMount = (root, ctx) => {
     if (r.tuned && !done.has(target)) {
       done.add(target);
       playTunedChime(engine); // penanda "pas"; selama jeda setelahnya bacaan mic diabaikan
+      stage.celebrate();
       renderStrings();
       advanceTimer = window.setTimeout(advance, ADVANCE_MS);
     }

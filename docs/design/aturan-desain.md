@@ -87,7 +87,7 @@ Aturan kontras (dicek tes):
 - **Tombol nada** (setem): lingkaran. `surface` = belum · isi `accent` = sedang disetem · cincin `ok` = sudah pas.
 - **Popup** (`.toast`): gelap (`ink`) dengan teks `onDark`, muncul **di atas layar**, hilang sendiri ±8 detik, bisa ditutup ×. Untuk pemberitahuan, bukan untuk pilihan. Variasi berisi beberapa langkah (pengantar Belajar Chord, `src/ui/introPopup.ts`): judul, teks, "1 dari 4", tombol Lanjut berbentuk pil `accentInk`; tidak hilang sendiri karena perlu dibaca.
 - **Panggung setem**: grid `grid`, garis target `accent` (jadi `ok` saat pas), gelembung selisih `accentInk` (jadi `ok` + ✓ saat pas), ♭/♯ redup `inkMuted` dan menyala `accent` di sisi nada.
-- **Bunyi "pas"**: lonceng pendek (`src/audio/chime.ts`) bersamaan dengan warna tosca. Tidak ada bunyi untuk "belum pas".
+- **Perayaan "pas"** (setem: senar pas; halaman kunci: kunci yang digenjreng cocok): lonceng pendek (`src/audio/chime.ts`) + warna tosca + loncatan kecil (`ok-bounce`) dan gelombang tosca (`ok-ripple`). Tidak ada bunyi untuk "belum pas" atau kunci lain.
 
 ## 8. Mengubah atau menambah token
 

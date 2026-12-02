@@ -1,5 +1,6 @@
 import type { ScreenMount } from '../app/router';
 import { onPageHidden } from '../app/pageHidden';
+import { playTunedChime } from '../audio/chime';
 import type { GuitarVoice } from '../audio/guitarVoice';
 import type { GuitarView } from '../guitar/view';
 import { CHORD_CHECK, CHORD_LESSON } from '../copy';
@@ -217,10 +218,14 @@ export const mount: ScreenMount = (root, ctx, params) => {
     heardText.textContent = match ? CHORD_CHECK.heardMatch(name) : CHORD_CHECK.heardOther(name);
     heard.setAttribute('aria-label', `${CHORD_CHECK.heardAria(c.name)}. ${heardText.textContent}`);
     // Tampil ulang dengan sedikit gerak supaya genjrengan berikutnya yang hasilnya sama tetap terasa.
-    heard.classList.remove('pop');
+    // Cocok: loncatan + gelombang tosca + lonceng "pas" (sama dengan setem). Kunci lain: tanpa bunyi.
+    heard.classList.remove('pop', 'celebrate');
     void heard.offsetWidth;
-    heard.classList.add('pop');
-    if (match) ctx.progress.markDone(`chord:${name}`);
+    heard.classList.add(match ? 'celebrate' : 'pop');
+    if (match) {
+      playTunedChime(ctx.engine);
+      ctx.progress.markDone(`chord:${name}`);
+    }
   }
 
   function frame(nowMs: number) {

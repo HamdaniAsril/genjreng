@@ -264,6 +264,17 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .stage.pas .stage-note { border-color: var(--color-ok); color: var(--color-ok-ink); }
 .stage.tuned .stage-note { background: var(--color-ok); border-color: var(--color-ok); color: var(--color-on-ok); }
 @media (prefers-reduced-motion: reduce) { .stage-pointer, .stage-bubble, .stage-note, .stage-sign { transition: none; } }
+/* Perayaan "pas" (setem dan halaman kunci): loncatan kecil + gelombang tosca, bersamaan dengan lonceng (audio/chime.ts).
+   Memakai properti `scale` (bukan transform) supaya tidak menimpa geseran gelembung/lingkaran. */
+@keyframes ok-bounce { 0% { scale: 0.7; } 55% { scale: 1.18; } 100% { scale: 1; } }
+@keyframes ok-ripple { from { scale: 1; opacity: 0.6; } to { scale: 2.2; opacity: 0; } }
+.stage-note::after {
+  content: ''; position: absolute; inset: -4px; border: 3px solid var(--color-ok); border-radius: var(--radius-round);
+  opacity: 0; pointer-events: none;
+}
+.stage.celebrate .stage-note::after { animation: ok-ripple var(--duration-vibrate) ease-out; }
+.stage.celebrate .stage-note, .stage.celebrate .stage-bubble { animation: ok-bounce var(--duration-stroke) cubic-bezier(0.34, 1.56, 0.64, 1); }
+@media (prefers-reduced-motion: reduce) { .stage.celebrate .stage-note, .stage.celebrate .stage-bubble, .stage.celebrate .stage-note::after { animation: none; } }
 /* Layar pendek (iPhone SE dan sejenisnya): panggung lebih rapat supaya gambar gitar tetap cukup besar. */
 @media (max-height: 700px) {
   .screen.tuner { gap: var(--space-1); }
@@ -371,8 +382,16 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 /* Cocok dengan kunci halaman ini: tosca (tanda "pas"). */
 .heard.match .heard-name, .heard.match .heard-text { color: var(--color-ok-ink); }
 .heard.pop { animation: heard-pop var(--duration-slow) ease-out; }
+/* Cocok: nama kunci meloncat dan gelombang tosca menyebar dari belakangnya (lihat perayaan "pas" di panggung setem). */
+.heard-name { position: relative; display: inline-block; }
+.heard-name::after {
+  content: ''; position: absolute; inset: -8px -16px; border: 3px solid var(--color-ok); border-radius: var(--radius-pill);
+  opacity: 0; pointer-events: none;
+}
+.heard.celebrate .heard-name { animation: ok-bounce var(--duration-stroke) cubic-bezier(0.34, 1.56, 0.64, 1); }
+.heard.celebrate .heard-name::after { animation: ok-ripple var(--duration-vibrate) ease-out; }
 @keyframes heard-pop { from { transform: scale(0.96); opacity: 0.6; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .heard.pop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .heard.pop, .heard.celebrate .heard-name, .heard.celebrate .heard-name::after { animation: none; } }
 .checker-buttons { display: flex; gap: var(--space-2); }
 .checker-buttons .btn { flex: 1; min-width: 0; }
 /* Pilihan kunci di latihan genjreng: 24 kunci (urut abjad) dalam 4 baris berisi 6 (satu huruf + kresnya per baris setengah). Lebar tombol ≥ 44 px di HP 320 px. */
