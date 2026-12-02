@@ -10,9 +10,9 @@ export const LANE_CELL_W = 46;
 /** Simpangan gelombang dari garis senar. */
 export const LANE_AMP = 30;
 /** y garis senar. */
-export const LANE_MID = 42;
-const LANE_H = 100;
-const LABEL_Y = 94;
+export const LANE_MID = 43;
+/** Tinggi jalur: gelombang + bola di puncak/lembah (tanpa label di bawah). */
+const LANE_H = 86;
 const PAD_X = 22;
 const MARK_R = 15.5;
 const MISS_R = 6;
@@ -53,7 +53,6 @@ function svg<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string,
 export class StrumLane {
   readonly el = svg('svg', { class: 'strum-lane', 'aria-hidden': 'true' });
   private marks: SVGGElement[] = [];
-  private labels: SVGTextElement[] = [];
   private readonly ball = svg('g', { class: 'lane-ball' });
   private active = -1;
 
@@ -61,8 +60,8 @@ export class StrumLane {
     this.ball.append(svg('circle', { class: 'lane-ball-halo', r: 13 }), svg('circle', { class: 'lane-ball-core', r: 7 }));
   }
 
-  /** Gambar ulang untuk pola ini. `labels[i]` = tulisan di bawah sel i ("1", "-", …). */
-  setPattern(cells: readonly StrumCell[], labels: readonly string[]): void {
+  /** Gambar ulang untuk pola ini. */
+  setPattern(cells: readonly StrumCell[]): void {
     const n = cells.length;
     const w = laneWidth(n);
     this.el.setAttribute('viewBox', `0 0 ${w} ${LANE_H}`);
@@ -71,7 +70,6 @@ export class StrumLane {
     for (const dy of [-5, 0, 5]) strings.append(svg('line', { x1: 0, x2: w, y1: LANE_MID + dy, y2: LANE_MID + dy }));
     const wave = svg('path', { class: 'lane-wave', d: wavePath(n) });
     this.marks = [];
-    this.labels = [];
     cells.forEach((stroke, i) => {
       const { x, y } = lanePoint(i);
       const g = svg('g', { class: `lane-mark ${stroke ? 'hit' : 'miss'}`, transform: `translate(${x} ${y})` });
@@ -86,11 +84,8 @@ export class StrumLane {
       }
       g.append(inner);
       this.marks.push(g);
-      const label = svg('text', { class: `lane-label${i % 2 === 0 ? ' beat' : ''}`, x, y: LABEL_Y, 'text-anchor': 'middle' });
-      label.textContent = labels[i] ?? '';
-      this.labels.push(label);
     });
-    this.el.replaceChildren(strings, wave, ...this.marks, ...this.labels, this.ball);
+    this.el.replaceChildren(strings, wave, ...this.marks, this.ball);
     this.active = -1;
     this.setBall(null);
   }

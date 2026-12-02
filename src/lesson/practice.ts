@@ -29,7 +29,8 @@ function sanitize(bpm: number): number | null {
  * Model waktu: penjadwal berjalan per seperdelapan nada. Langkah 0..5 adalah hitung mundur: langkah genap
  * (0, 2, 4) berbunyi tik tanpa aksen di t0, t0+beat, t0+2*beat dan memanggil onCountIn(3, 2, 1); langkah ganjil diam.
  * Sel 0 = langkah 6 = t0 + 3*beat. beat = 60/bpm, t0 = clock() + 0.1. Sel n = langkah 6+n.
- * Spec tidak berubah selama berjalan; ganti kunci = stop() lalu controller baru.
+ * Kunci bisa diganti saat berjalan (setChords): berlaku mulai sel yang dijadwalkan berikutnya, tanpa hitung mundur baru.
+ * Ganti pola = stop() lalu controller baru.
  */
 export class PracticeController {
   private readonly scheduler: StepScheduler;
@@ -39,7 +40,7 @@ export class PracticeController {
   private bpm = 60;
 
   constructor(
-    private readonly spec: PracticeSpec,
+    private spec: PracticeSpec,
     private readonly deps: PracticeDeps,
     private readonly cb: PracticeCallbacks,
   ) {
@@ -95,6 +96,11 @@ export class PracticeController {
     if (safe === null) return;
     this.bpm = safe;
     this.scheduler.setBpm(safe);
+  }
+
+  /** Ganti kunci tanpa berhenti: ketukan dan hitungan birama berlanjut, sel berikutnya memakai kunci baru. */
+  setChords(chords: PracticeSpec['chords']): void {
+    this.spec = { ...this.spec, chords };
   }
 
   setExampleSound(on: boolean): void {

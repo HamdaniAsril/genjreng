@@ -1,5 +1,4 @@
 import { CHORDS, CHORD_ORDER, barres, chordHash, maxFret, chordPitchClasses, soundingNotes, neighborChord, type ChordName } from '../../src/music/chords';
-import { RANGKAIAN } from '../../src/music/patterns';
 
 // tests/music/chords.test.ts
 const pcs = (n: ChordName) => [...chordPitchClasses(CHORDS[n])].sort((a, b) => a - b);
@@ -45,4 +44,3 @@ test('sounding notes skip muted strings', () => {
   expect(soundingNotes(CHORDS.Cm).map(n => n.idx)).toEqual([1, 2, 3, 4]);
 });
 test('neighbor follows the alphabetical order and wraps', () => { expect(neighborChord('A', 1)).toBe('Am'); expect(neighborChord('Am', 1)).toBe('A#'); expect(neighborChord('A#m', 1)).toBe('B'); expect(neighborChord('G#m', 1)).toBe('A'); expect(neighborChord('A', -1)).toBe('G#m'); });
-test('rangkaian', () => expect(RANGKAIAN).toEqual(['G','D','Em','C']));

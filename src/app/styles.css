@@ -310,8 +310,6 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
     mask-composite: intersect;
   }
 }
-/* "Berikutnya: D" hanya untuk pindah kunci; kosong = tidak memakan tempat. */
-.strum-next:empty { display: none; }
 .guitar-reset { bottom: 16%; right: var(--space-4); }
 @media (min-width: 481px) {
   .strum-guitar .guitar-view {
@@ -398,17 +396,11 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .chord-picks { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-1); }
 .chord-picks .btn { padding: 0; }
 
-.strum-next { margin: 0; min-height: 1.5em; text-align: center; color: var(--color-ink-muted); font-size: var(--font-size-lg); }
-@keyframes strum-next-pulse { 50% { transform: scale(1.12); } }
-.strum-next.pulse { color: var(--color-ink); font-weight: var(--font-weight-bold); animation: strum-next-pulse var(--duration-stroke) ease-in-out infinite; }
-@media (prefers-reduced-motion: reduce) { .strum-next.pulse { animation: none; } }
 /* Pindah kunci: empat pasangan + rangkaian (lebih lebar). */
-.seq-picks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.seq-picks .btn { padding: 0 var(--space-1); }
-.seq-picks .btn:last-child { grid-column: span 2; }
 /* Jalur tangan (src/ui/strumLane.ts): gelombang gerak tangan memotong tiga garis senar; di titik potong bulatan
    berpanah = kena senar, lingkaran kosong = ayunan tanpa menyentuh senar. Bola oranye = tangan, mengikuti tempo. */
-.strum-lane-wrap { margin: var(--space-1) calc(-1 * var(--space-2)) 0; }
+/* Rapat ke atas: jalur tangan naik ke tepi bawah gitar yang sudah pudar, panel tempo menempel di bawahnya. */
+.strum-lane-wrap { margin: calc(-1 * var(--space-5)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)); }
 .strum-lane { display: block; width: 100%; height: auto; overflow: visible; }
 .lane-strings line { stroke: var(--color-line-strong); stroke-width: 1.2; }
 .lane-wave { fill: none; stroke: var(--color-line-strong); stroke-width: 2; stroke-linecap: round; }
@@ -420,15 +412,13 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .lane-mark.on .lane-ring { stroke: var(--color-accent); }
 .lane-mark.on .lane-mark-inner { animation: lane-hit var(--duration-stroke) cubic-bezier(0.34, 1.56, 0.64, 1); }
 @keyframes lane-hit { 0% { scale: 1; } 35% { scale: 1.3; } 100% { scale: 1; } }
-.lane-label { fill: var(--color-ink-muted); font: var(--font-weight-regular) var(--font-size-sm)/1 var(--font-sans); }
-.lane-label.beat { fill: var(--color-ink); font-weight: var(--font-weight-semibold); }
 .lane-ball { opacity: 0; transition: opacity var(--duration-base); pointer-events: none; }
 .lane-ball.on { opacity: 1; }
 .lane-ball-halo { fill: var(--color-accent); opacity: 0.22; }
 .lane-ball-core { fill: var(--color-accent); stroke: var(--color-bg); stroke-width: 2.5; }
 @media (prefers-reduced-motion: reduce) { .lane-mark.on .lane-mark-inner { animation: none; } .lane-dot { transition: none; } }
 /* Panel kendali Belajar Genjreng: tempo (− angka +) di kiri, tombol Mulai bundar di kanan; tepat di bawah jalur tangan. */
-.strum-transport { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; }
+.strum-transport { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 0; }
 .tempo-ctl { display: flex; align-items: center; gap: var(--space-2); }
 .tempo-step {
   display: flex; align-items: center; justify-content: center; width: var(--size-tap); height: var(--size-tap); padding: 0;
@@ -450,17 +440,7 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .play-btn:active { scale: 0.94; }
 .play-btn:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 3px; }
 /* Tab pilihan kunci: Satu kunci | Pindah kunci (kontrol bersegmen). */
-.chord-tabs { display: flex; gap: var(--space-1); padding: var(--space-1); border-radius: var(--radius-pill); background: var(--color-surface); }
-.chord-tab {
-  flex: 1; min-height: 40px; border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-ink-muted);
-  font: var(--font-weight-semibold) var(--font-size-sm)/1 var(--font-sans); cursor: pointer; transition: background-color var(--duration-base), color var(--duration-base);
-}
-.chord-tab.on { background: var(--color-bg); color: var(--color-ink); box-shadow: var(--shadow-sm); }
-.chord-tab:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; }
-.seq-panel { display: flex; flex-direction: column; gap: var(--space-2); }
-.seq-panel[hidden], .chord-picks[hidden] { display: none; }
-.seq-hint { margin: 0; color: var(--color-ink-muted); font-size: var(--font-size-sm); }
-@media (prefers-reduced-motion: reduce) { .tempo-step, .play-btn, .chord-tab { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .tempo-step, .play-btn { transition: none; } }
 .beat-flash { position: fixed; inset: 0; z-index: var(--z-toast); background: var(--color-bg); opacity: 0; pointer-events: none; }
 .beat-flash.dot { inset: auto; top: var(--space-3); right: var(--space-3); width: 20px; height: 20px; border-radius: var(--radius-round); background: var(--color-accent); transition: transform var(--duration-press); }
 .count-in { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; align-items: center; justify-content: center; background: var(--color-scrim); color: var(--color-on-dark); font-size: var(--font-size-display); font-weight: var(--font-weight-bold); pointer-events: none; }

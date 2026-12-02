@@ -42,11 +42,3 @@ export function strokes(p: StrumPattern): string {
   return p.cells.join('');
 }
 
-export const PAIRS: readonly (readonly [ChordName, ChordName])[] = [
-  ['Em', 'Am'],
-  ['Am', 'C'],
-  ['C', 'G'],
-  ['G', 'D'],
-];
-
-export const RANGKAIAN: readonly ChordName[] = ['G', 'D', 'Em', 'C'];

@@ -116,3 +116,16 @@ test('invalid bpm is ignored, valid is clamped', () => {
   s.p.setBpm(10);
   expect((s.p as any).bpm).toBe(50);
 });
+
+test('setChords swaps the chord mid-run: no new count-in, beat keeps going', () => {
+  const s = setup();
+  s.p.start(60, true);
+  for (let t = 0; t <= 4.2; t += 0.05) s.advance(t);
+  expect(s.strums.map((x) => x[0])).toEqual(['Em', 'Em']);
+  s.p.setChords(['G']);
+  for (let t = 4.25; t <= 6.2; t += 0.05) s.advance(t);
+  expect(s.countIns).toEqual([3, 2, 1]);
+  expect(s.strums.map((x) => x[0])).toEqual(['Em', 'Em', 'G', 'G']);
+  expect(s.strums.map((x) => +x[2].toFixed(3))).toEqual([3.1, 4.1, 5.1, 6.1]);
+  expect(s.p.running).toBe(true);
+});

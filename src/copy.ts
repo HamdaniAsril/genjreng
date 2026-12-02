@@ -227,20 +227,14 @@ export const STRUM_LESSON = {
   },
   /** Teks di daftar pilihan pola: "Pola Pop · D-DU-UDU". */
   patternOption: (name: string, notation: string) => `${name} · ${notation}`,
-  chordLabel: 'Satu kunci',
-  sequenceLabel: 'Pindah kunci',
+  chordLabel: 'Kunci',
   /** Penjelasan tab Pindah kunci. */
-  sequenceHint: 'Kunci berganti tiap birama. Latih jarimu pindah tepat waktu, tanpa berhenti menggenjreng.',
   tempoUnit: 'ketukan/menit',
-  /** Angka ketukan kecil di pojok kiri atas sel ketukan (0 → "1"). */
-  beatNumber: (beat: number) => String(beat + 1),
-  /** Sel tanpa pukulan (ketukan atau "dan"): tanda di tengah sel. */
-  rest: '–',
+  /** Urutan ketukan untuk pembaca layar (jalur tangan tidak menampilkan angka). */
   gridAria: (cells: number) => ['1', 'dan', '2', 'dan', '3', 'dan', '4', 'dan'].slice(0, cells).join(' '),
   tempo: (bpm: number) => `${bpm} ketukan per menit`,
   slower: 'Lebih pelan',
   faster: 'Lebih cepat',
   start: 'Mulai',
   stop: 'Berhenti',
-  next: (name: ChordName) => `Berikutnya: ${name}`,
 } as const;

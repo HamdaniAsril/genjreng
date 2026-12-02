@@ -12,9 +12,7 @@ export type ProgressKey =
   | 'pengantar'
   | `chord:${ChordName}`
   /** Latihan satu kunci dengan pola ini selesai (8 birama). */
-  | `genjreng:${PatternId}`
-  | 'genjreng:pindah'
-  | 'genjreng:rangkaian';
+  | `genjreng:${PatternId}`;
 
 export interface Settings {
   leftHanded: boolean;

@@ -8,7 +8,7 @@ import { STRUM_LESSON } from '../copy';
 import type { GuitarView } from '../guitar/view';
 import { MAX_BPM, MIN_BPM, PracticeController } from '../lesson/practice';
 import { CHORDS, CHORD_ORDER, soundingNotes, type ChordName } from '../music/chords';
-import { PAIRS, PATTERNS, PATTERN_ORDER, RANGKAIAN, type PatternId } from '../music/patterns';
+import { PATTERNS, PATTERN_ORDER, type PatternId } from '../music/patterns';
 import { beatFlash, bigButton, countInOverlay } from '../ui/components';
 import { iconSvg } from '../ui/icons';
 import { pageHead, titlePicker } from '../ui/pageHead';
@@ -20,12 +20,6 @@ const DOWN_GAP_S = 0.016;
 const UP_GAP_S = 0.0128;
 const UP_LOWEST_IDX = 2;
 
-/** Latihan pindah kunci: empat pasangan, lalu rangkaian G–D–Em–C. Satu birama per kunci. */
-const SEQUENCES: readonly (readonly ChordName[])[] = [...PAIRS, RANGKAIAN];
-
-/** Yang sedang dilatih: satu kunci, atau satu rangkaian pindah kunci. */
-type Pick = { kind: 'chord'; name: ChordName } | { kind: 'seq'; idx: number };
-
 /** Alamat lama (daftar latihan versi pertama) → layar genjreng. */
 export const redirectToStrum: ScreenMount = () => {
   location.replace('#/genjreng');
@@ -33,25 +27,19 @@ export const redirectToStrum: ScreenMount = () => {
 };
 
 /**
- * Belajar Genjreng: langsung ke gitar. Pilih pola genjreng di bawah judul (daftar dengan cara tulisnya), pilih satu kunci atau
- * rangkaian pindah kunci, lalu Mulai. Pilihan diganti saat berjalan: latihan dimulai ulang dengan hitung mundur baru
- * (satu pengendali per mulai).
+ * Belajar Genjreng: langsung ke gitar. Pilih pola genjreng di bawah judul (daftar dengan cara tulisnya), pilih kunci,
+ * lalu Mulai. Ganti kunci saat berjalan = genjrengan langsung berlanjut dengan kunci baru (tanpa hitung mundur).
+ * Ganti pola saat berjalan = mulai ulang dengan hitung mundur baru (satu pengendali per mulai).
  */
 export const mount: ScreenMount = (root, ctx) => {
   let patternId: PatternId = ctx.settings.get().strumPattern;
   let pattern = PATTERNS[patternId];
-  let pick: Pick = { kind: 'chord', name: 'Em' };
+  let chord: ChordName = 'Em';
 
   let alive = true;
   let view: GuitarView | null = null;
   let voice: GuitarVoice | null = null;
   let controller: PracticeController | null = null;
-  const chordsNow = (): readonly ChordName[] => (pick.kind === 'chord' ? [pick.name] : SEQUENCES[pick.idx]);
-  const progressKey = (): ProgressKey =>
-    pick.kind === 'chord' ? `genjreng:${patternId}` : pick.idx < PAIRS.length ? 'genjreng:pindah' : 'genjreng:rangkaian';
-  /** Satu kunci: lubang suara dan panah genjreng. Pindah kunci: leher, supaya perpindahan jari terlihat. */
-  const presetNow = () => (pick.kind === 'chord' ? 'body' : 'neck');
-  let shown: ChordName = chordsNow()[0];
   let bpm = ctx.settings.get().tempo;
   let session = 0;
   let raf = 0;
@@ -71,8 +59,6 @@ export const mount: ScreenMount = (root, ctx) => {
     onChange: (id) => selectPattern(id),
   });
   const head = pageHead({ title: STRUM_LESSON.title, onBack: () => ctx.navigate('#/'), below: patternPick.el });
-  const nextLabel = document.createElement('p');
-  nextLabel.className = 'strum-next';
   const holder = document.createElement('div');
   holder.className = 'strum-guitar';
 
@@ -89,7 +75,7 @@ export const mount: ScreenMount = (root, ctx) => {
   function buildGrid() {
     const { name, notation } = STRUM_LESSON.patterns[patternId];
     laneWrap.setAttribute('aria-label', `${name}, ${notation}. ${STRUM_LESSON.gridAria(pattern.cells.length)}`);
-    lane.setPattern(pattern.cells, pattern.cells.map((_, i) => (i % 2 === 0 ? STRUM_LESSON.beatNumber(i / 2) : STRUM_LESSON.rest)));
+    lane.setPattern(pattern.cells);
   }
   buildGrid();
 
@@ -98,22 +84,12 @@ export const mount: ScreenMount = (root, ctx) => {
   chordRow.setAttribute('role', 'group');
   chordRow.setAttribute('aria-label', STRUM_LESSON.chordLabel);
   const chordBtns = CHORD_ORDER.map((n) => {
-    const b = bigButton(n, () => selectPick({ kind: 'chord', name: n }));
+    const b = bigButton(n, () => selectChord(n));
     b.classList.add('toggle');
     return b;
   });
   chordRow.append(...chordBtns);
 
-  const seqRow = document.createElement('div');
-  seqRow.className = 'checker-buttons seq-picks';
-  seqRow.setAttribute('role', 'group');
-  seqRow.setAttribute('aria-label', STRUM_LESSON.sequenceLabel);
-  const seqBtns = SEQUENCES.map((cs, i) => {
-    const b = bigButton(cs.join('–'), () => selectPick({ kind: 'seq', idx: i }));
-    b.classList.add('toggle');
-    return b;
-  });
-  seqRow.append(...seqBtns);
 
   // Panel kendali tepat di bawah jalur tangan: tempo (− angka +) di kiri, tombol Mulai bundar besar di kanan.
   const tempoNum = document.createElement('span');
@@ -149,50 +125,17 @@ export const mount: ScreenMount = (root, ctx) => {
   transport.className = 'strum-transport';
   transport.append(tempoCtl, playBtn);
 
-  // Pilihan kunci: tab Satu kunci | Pindah kunci. Pindah kunci = kunci berganti tiap birama (latihan memindah jari).
-  let lastChord: ChordName = 'Em';
-  const tab = (text: string, kind: Pick['kind']) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'chord-tab';
-    b.setAttribute('role', 'tab');
-    b.textContent = text;
-    b.addEventListener('click', () => {
-      if (pick.kind === kind) return;
-      selectPick(kind === 'chord' ? { kind: 'chord', name: lastChord } : { kind: 'seq', idx: 0 });
-    });
-    return b;
-  };
-  const tabSingle = tab(STRUM_LESSON.chordLabel, 'chord');
-  const tabSeq = tab(STRUM_LESSON.sequenceLabel, 'seq');
-  const tabs = document.createElement('div');
-  tabs.className = 'chord-tabs';
-  tabs.setAttribute('role', 'tablist');
-  tabs.append(tabSingle, tabSeq);
-  const seqHint = document.createElement('p');
-  seqHint.className = 'seq-hint';
-  seqHint.textContent = STRUM_LESSON.sequenceHint;
-  const seqPanel = document.createElement('div');
-  seqPanel.className = 'seq-panel';
-  seqPanel.append(seqRow, seqHint);
-
   const flash = beatFlash();
   const countIn = countInOverlay();
 
-  main.append(head, holder, nextLabel, laneWrap, transport, tabs, chordRow, seqPanel);
+  main.append(head, holder, laneWrap, transport, chordRow);
   document.body.append(flash.el, countIn.el);
   root.replaceChildren(main);
 
   function renderControls() {
     const running = !!controller?.running;
-    if (!running || !nextLabel.classList.contains('pulse')) renderNext(false);
     chordBtns.forEach((b, i) => {
-      const on = pick.kind === 'chord' && CHORD_ORDER[i] === pick.name;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-pressed', String(on));
-    });
-    seqBtns.forEach((b, i) => {
-      const on = pick.kind === 'seq' && pick.idx === i;
+      const on = CHORD_ORDER[i] === chord;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
@@ -203,21 +146,6 @@ export const mount: ScreenMount = (root, ctx) => {
     playBtn.innerHTML = iconSvg(running ? 'stop' : 'play', 30, 2);
     playBtn.setAttribute('aria-label', running ? STRUM_LESSON.stop : STRUM_LESSON.start);
     playBtn.classList.toggle('on', running);
-    const single = pick.kind === 'chord';
-    tabSingle.classList.toggle('on', single);
-    tabSeq.classList.toggle('on', !single);
-    tabSingle.setAttribute('aria-selected', String(single));
-    tabSeq.setAttribute('aria-selected', String(!single));
-    chordRow.hidden = !single;
-    seqPanel.hidden = single;
-  }
-
-  function renderNext(pulse: boolean, next?: ChordName) {
-    const cs = chordsNow();
-    const idx = cs.indexOf(shown);
-    const n = next ?? cs[(idx + 1) % cs.length];
-    nextLabel.textContent = cs.length > 1 ? STRUM_LESSON.next(n) : '';
-    nextLabel.classList.toggle('pulse', pulse);
   }
 
   function setActiveCell(i: number | null) {
@@ -241,12 +169,13 @@ export const mount: ScreenMount = (root, ctx) => {
     renderControls();
   }
 
-  function selectPick(p: Pick) {
-    if (JSON.stringify(p) === JSON.stringify(pick)) return;
-    pick = p;
-    if (p.kind === 'chord') lastChord = p.name;
-    view?.setPreset(presetNow());
-    restartWithNewSequence();
+  /** Saat berjalan: genjrengan berlanjut tanpa jeda, sel berikutnya sudah memakai kunci baru. */
+  function selectChord(n: ChordName) {
+    if (n === chord) return;
+    chord = n;
+    view?.showChord(CHORDS[chord]);
+    controller?.setChords([chord]);
+    renderControls();
   }
 
   function selectPattern(id: PatternId) {
@@ -256,13 +185,7 @@ export const mount: ScreenMount = (root, ctx) => {
     ctx.settings.set({ strumPattern: id });
     setActiveCell(null);
     buildGrid();
-    restartWithNewSequence();
-  }
-
-  function restartWithNewSequence() {
     const wasRunning = !!controller?.running;
-    shown = chordsNow()[0];
-    view?.showChord(CHORDS[shown]);
     renderControls();
     if (wasRunning) begin();
   }
@@ -319,7 +242,6 @@ export const mount: ScreenMount = (root, ctx) => {
     queue.flush(Infinity);
     countIn.show(null);
     setActiveCell(null);
-    nextLabel.classList.remove('pulse');
     if (alive) renderControls();
   }
 
@@ -327,15 +249,13 @@ export const mount: ScreenMount = (root, ctx) => {
   function begin() {
     if (controller?.running) stopPractice();
     const unlocking = ctx.engine.unlock();
-    shown = chordsNow()[0];
-    view?.showChord(CHORDS[shown]);
+    view?.showChord(CHORDS[chord]);
     renderControls();
     voice = ctx.getVoice();
     const v = voice;
     const mine = ++session;
-    const spec = { chords: chordsNow(), pattern };
-    const multi = spec.chords.length > 1;
-    const key = progressKey();
+    const spec = { chords: [chord], pattern };
+    const key: ProgressKey = `genjreng:${patternId}`;
     const per = pattern.cells.length;
     const engine = ctx.engine;
     const c = new PracticeController(
@@ -360,11 +280,6 @@ export const mount: ScreenMount = (root, ctx) => {
         onCell: (info) => {
           countIn.show(null);
           setActiveCell(info.cell % per);
-          if (multi && info.beat === 0 && info.half === 0) {
-            shown = info.chord;
-            view?.showChord(CHORDS[shown]);
-          }
-          if (multi) renderNext(info.showNext, info.nextChord);
           if (info.tick) flash.flash(info.accent);
         },
         onBarsCompleted: (bars) => {
@@ -395,9 +310,9 @@ export const mount: ScreenMount = (root, ctx) => {
   void ctx.getView().then((v) => {
     if (!alive) return;
     view = v;
-    v.setPreset(presetNow());
+    v.setPreset('body');
     v.mount(holder);
-    v.showChord(CHORDS[shown]);
+    v.showChord(CHORDS[chord]);
   });
 
   return () => {
