@@ -1,7 +1,5 @@
-import { chordPitchClasses, soundingNotes, type ChordShape } from '../music/chords';
-import type { StrIdx } from '../music/theory';
+import { chordPitchClasses, type ChordShape } from '../music/chords';
 import { OnsetDetector } from './onset';
-import type { PitchResult } from './yin';
 
 // ---- Genjreng sekali: dinilai dari chroma ----
 
@@ -40,17 +38,54 @@ export function judgeStrum(chroma: Float64Array, c: ChordShape): StrumVerdict {
   return 'tidakYakin';
 }
 
+/** Selisih skor minimum antara kunci terbaik dan kedua; lebih dekat dari ini = ragu, layar diam. */
+const DETECT_MARGIN = 0.05;
+
+/**
+ * Kunci mana yang terdengar dari chroma satu genjrengan, di antara `chords`. Hanya kunci yang 'bersih' (semua nadanya
+ * ada, nada lain lemah) yang dihitung; skornya = nada kunci terlemah − nada lain terkuat. Tidak ada yang bersih, atau
+ * dua kunci hampir sama kuat → null (layar diam: masukan mikrofon adalah info, bukan nilai).
+ */
+export function detectChord(chroma: Float64Array, chords: readonly ChordShape[]): ChordShape | null {
+  let max = 0;
+  for (let i = 0; i < 12; i++) if (chroma[i] > max) max = chroma[i];
+  if (!(max > 0)) return null;
+  let best: ChordShape | null = null;
+  let bestScore = -Infinity;
+  let second = -Infinity;
+  for (const c of chords) {
+    if (judgeStrum(chroma, c) !== 'bersih') continue;
+    const tones = chordPitchClasses(c);
+    let weakest = Infinity;
+    let extra = 0;
+    for (let pc = 0; pc < 12; pc++) {
+      const v = chroma[pc] / max;
+      if (tones.has(pc)) weakest = Math.min(weakest, v);
+      else extra = Math.max(extra, v);
+    }
+    const score = weakest - extra;
+    if (score > bestScore) {
+      second = bestScore;
+      bestScore = score;
+      best = c;
+    } else if (score > second) second = score;
+  }
+  if (!best || bestScore - second < DETECT_MARGIN) return null;
+  return best;
+}
+
 const WINDOW_START_S = 0.08;
 const WINDOW_END_S = 0.8;
 
-/** Menunggu satu genjrengan, merata-ratakan chroma 0,08–0,8 s setelahnya, lalu menilai sekali. */
+/** Menunggu satu genjrengan, merata-ratakan chroma 0,08–0,8 s setelahnya, lalu mengenali kuncinya sekali. */
 export class StrumListener {
   private readonly onset = new OnsetDetector();
   private onsetT: number | null = null;
   private readonly sum = new Float64Array(12);
   private frames = 0;
 
-  constructor(private readonly chord: ChordShape) {}
+  /** `chords`: kunci yang mungkin terdengar (semua kunci di aplikasi). */
+  constructor(private readonly chords: readonly ChordShape[]) {}
 
   /** Apakah frame pada waktu `t` masuk jendela penilaian (layar boleh melewatkan hitungan chroma kalau tidak). */
   wantsChroma(t: number): boolean {
@@ -64,8 +99,8 @@ export class StrumListener {
     return this.onsetT !== null;
   }
 
-  /** Mengembalikan 'bersih' atau 'kurang' sekali per genjrengan; selain itu null (termasuk saat tidak yakin). */
-  push(f: { t: number; rms: number; chroma: Float64Array }): StrumVerdict | null {
+  /** Mengembalikan kunci yang terdengar sekali per genjrengan; selain itu null (termasuk saat tidak yakin). */
+  push(f: { t: number; rms: number; chroma: Float64Array }): ChordShape | null {
     const isOnset = this.onset.push(f.t, f.rms);
     if (this.onsetT === null) {
       if (isOnset) {
@@ -82,113 +117,6 @@ export class StrumListener {
     if (f.t - this.onsetT < WINDOW_END_S) return null;
     this.onsetT = null;
     if (this.frames === 0) return null;
-    const verdict = judgeStrum(this.sum, this.chord);
-    return verdict === 'tidakYakin' ? null : verdict;
+    return detectChord(this.sum, this.chords);
   }
-}
-
-// ---- Petik satu-satu: dinilai dari nada ----
-
-export type PluckStatus = 'bunyi' | 'belumPas' | 'teredam';
-
-const STABLE_CLARITY = 0.85;
-const STABLE_S = 0.15;
-const GOOD_CENTS = 60;
-const OCTAVE_CENTS = 1200;
-const MUFFLED_AFTER_S = 1.5;
-const REPEATS = 2;
-
-/** Memeriksa senar yang dibunyikan satu per satu, dari senar 6 ke senar 1. Tanpa petikan, tidak ada keluaran. */
-export class PluckChecker {
-  readonly order: StrIdx[];
-  private readonly expectedHz = new Map<StrIdx, number>();
-  private readonly onset = new OnsetDetector();
-  private readonly res = new Map<StrIdx, PluckStatus>();
-  private pos = 0;
-  private pluckT: number | null = null;
-  private stableSince: number | null = null;
-  private stableHz: number[] = [];
-  private misses = 0;
-  private muffles = 0;
-
-  constructor(c: ChordShape) {
-    const notes = soundingNotes(c);
-    this.order = notes.map((n) => n.idx);
-    for (const n of notes) this.expectedHz.set(n.idx, n.hz);
-  }
-
-  current(): StrIdx | null {
-    return this.order[this.pos] ?? null;
-  }
-
-  push(f: { t: number } & PitchResult): { i: StrIdx; status: PluckStatus } | null {
-    const isOnset = this.onset.push(f.t, f.rms);
-    const i = this.current();
-    if (i === null) return null;
-    if (isOnset) {
-      // Petikan baru memulai ulang jendela; petikan sebelumnya tidak dinilai (teredam hanya lewat batas 1,5 s).
-      this.pluckT = f.t;
-      this.stableSince = null;
-    }
-    if (this.pluckT === null) return null;
-
-    if (f.hz !== null && f.clarity >= STABLE_CLARITY) {
-      if (this.stableSince === null) {
-        this.stableSince = f.t;
-        this.stableHz = [];
-      }
-      this.stableHz.push(f.hz);
-      if (f.t - this.stableSince >= STABLE_S) return this.judge(i, median(this.stableHz));
-    } else {
-      this.stableSince = null;
-    }
-    if (f.t - this.pluckT > MUFFLED_AFTER_S) return this.muffled(i);
-    return null;
-  }
-
-  skip(): void {
-    if (this.current() === null) return;
-    this.pos++;
-    this.resetPluck();
-    this.misses = this.muffles = 0;
-  }
-
-  results(): ReadonlyMap<StrIdx, PluckStatus> {
-    return this.res;
-  }
-
-  private judge(i: StrIdx, hz: number): { i: StrIdx; status: PluckStatus } | null {
-    this.resetPluck();
-    this.muffles = 0;
-    const cents = Math.abs(1200 * Math.log2(hz / this.expectedHz.get(i)!));
-    if (cents <= GOOD_CENTS || Math.abs(cents - OCTAVE_CENTS) <= GOOD_CENTS) {
-      this.res.set(i, 'bunyi');
-      this.pos++;
-      this.misses = 0;
-      return { i, status: 'bunyi' };
-    }
-    if (++this.misses < REPEATS) return null;
-    this.misses = 0;
-    this.res.set(i, 'belumPas');
-    return { i, status: 'belumPas' };
-  }
-
-  private muffled(i: StrIdx): { i: StrIdx; status: PluckStatus } | null {
-    this.resetPluck();
-    this.misses = 0;
-    if (++this.muffles < REPEATS) return null;
-    this.muffles = 0;
-    this.res.set(i, 'teredam');
-    return { i, status: 'teredam' };
-  }
-
-  private resetPluck(): void {
-    this.pluckT = null;
-    this.stableSince = null;
-  }
-}
-
-function median(xs: number[]): number {
-  const s = [...xs].sort((a, b) => a - b);
-  return s[s.length >> 1];
 }

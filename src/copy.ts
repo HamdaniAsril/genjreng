@@ -191,38 +191,22 @@ export const CHORD_LESSON = {
   title: (name: ChordName) => `Kunci ${name}`,
   prev: 'Kunci sebelumnya',
   next: 'Kunci berikutnya',
-  legend: 'Angka = jari: 1 telunjuk, 2 tengah, 3 manis, 4 kelingking. ✕ jangan dipetik, ○ dipetik tanpa ditekan.',
   listen: 'Dengarkan',
   /** Muncul kalau setelah Dengarkan diketuk, suara HP belum bisa dinyalakan. */
   noSound: 'Suara belum keluar? Matikan mode senyap, naikkan volume, lalu ketuk Dengarkan sekali lagi.',
-  canDo: 'Saya sudah bisa',
 } as const;
 
-function joinNumbers(ns: readonly number[]): string {
-  if (ns.length <= 1) return ns.join('');
-  if (ns.length === 2) return `${ns[0]} dan ${ns[1]}`;
-  return `${ns.slice(0, -1).join(', ')}, dan ${ns[ns.length - 1]}`;
-}
-
 export const CHORD_CHECK = {
-  title: 'Cek dengan mikrofon',
   strum: 'Cek genjreng',
-  perString: 'Cek per senar',
-  skip: 'Lewati senar ini',
-  stop: 'Selesai',
+  stop: 'Berhenti',
   starting: 'Membuka mikrofon…',
-  listening: 'Mendengarkan… genjreng sekali',
-  ready: 'Siap',
-  clean: (name: ChordName) => `Bersih! Semua nada kunci ${name} terdengar.`,
-  missing: 'Ada nada yang belum terdengar. Coba "Cek per senar" untuk tahu senar mana.',
-  pluck: (n: number) => `Petik senar ${n} saja.`,
-  offPitch: (n: number) => `Senar ${n} bunyinya belum pas. Tekan dekat kawat fret, dengan ujung jari.`,
-  muffled: (n: number) => `Senar ${n} terdengar teredam. Mungkin tersentuh jari lain.`,
-  allGood: 'Semua senar bunyi. Mantap!',
-  someUnclear: (ns: readonly number[]) =>
-    `Sudah dicoba semua. Senar ${joinNumbers(ns)} belum terdengar jelas. Boleh diulang kapan saja.`,
-  denied: 'Izin mikrofon ditolak. Kamu tetap bisa berlatih dan mencentang "Saya sudah bisa" sendiri.',
-  unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa berlatih dan mencentang "Saya sudah bisa" sendiri.',
+  /** Saat mendengarkan: menyuruh pemakai menggenjreng. */
+  listening: (name: ChordName) => `Genjreng kunci ${name} sekarang. Aplikasi mendengarkan…`,
+  heardMatch: (name: ChordName) => `Pas, ini kunci ${name}!`,
+  heardOther: (target: ChordName) => `Bukan ${target}. Cek posisi jarimu, lalu genjreng lagi.`,
+  heardAria: (heard: ChordName) => `Kunci yang terdengar: ${heard}`,
+  denied: 'Izin mikrofon ditolak. Kamu tetap bisa melihat posisi jari dan mendengarkan contohnya.',
+  unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Kamu tetap bisa melihat posisi jari dan mendengarkan contohnya.',
 } as const;
 
 export const STRUM_LESSON = {

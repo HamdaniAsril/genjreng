@@ -1,6 +1,7 @@
 import type { ScreenMount } from '../app/router';
 import { CHORD_LIST } from '../copy';
-import { legendMarkSvg, renderChordCardSvg } from '../guitar/chordCard';
+import { renderChordCardSvg } from '../guitar/chordCard';
+import { chordLegend } from '../ui/chordLegend';
 import { CHORDS, CHORD_ORDER, chordHash } from '../music/chords';
 import { iconSvg } from '../ui/icons';
 import { introPopup } from '../ui/introPopup';
@@ -43,24 +44,7 @@ export const mount: ScreenMount = (root, ctx) => {
   }
 
   // Legenda di atas grid: 1 = telunjuk, 2 = tengah, …, ○ dan ✕, dengan tanda yang sama seperti di gambar kunci.
-  const legend = document.createElement('ul');
-  legend.className = 'chord-legend';
-  legend.setAttribute('aria-label', CHORD_LIST.legend.aria);
-  // Tanda menggantikan sisi kiri "1 = telunjuk"; pembaca layar mendapat teks lengkapnya.
-  const legendItem = (mark: string, spoken: string, meaning: string) => {
-    const li = document.createElement('li');
-    li.innerHTML = mark;
-    const sr = document.createElement('span');
-    sr.className = 'sr-only';
-    sr.textContent = `${spoken} `;
-    const t = document.createElement('span');
-    t.textContent = `= ${meaning}`;
-    li.append(sr, t);
-    legend.append(li);
-  };
-  CHORD_LIST.legend.fingers.forEach((name, i) => legendItem(legendMarkSvg('finger', i + 1), String(i + 1), name));
-  legendItem(legendMarkSvg('open'), CHORD_LIST.legend.openMark, CHORD_LIST.legend.open);
-  legendItem(legendMarkSvg('mute'), CHORD_LIST.legend.muteMark, CHORD_LIST.legend.mute);
+  const legend = chordLegend();
 
   // Pengantar lagi: ikon ? di kanan atas, seperti sakelar Auto di layar setem.
   const again = iconButton('help', CHORD_LIST.introAgain, () => showIntro());

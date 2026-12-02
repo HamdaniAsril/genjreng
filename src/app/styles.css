@@ -361,10 +361,18 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
   .d2-arrow.go[data-dir] { animation: d2-arrow-flash var(--duration-stroke) linear; }
 }
 
-.check-row { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; font-size: var(--font-size-md); cursor: pointer; }
-.check-row input { width: 32px; height: 32px; margin: var(--space-2); flex: none; accent-color: var(--color-accent); }
-.checker { display: flex; flex-direction: column; gap: var(--space-3); }
-.checker h2, .checker p { margin: 0; }
+/* Halaman kunci: [Dengarkan] [Cek genjreng] berdampingan, lalu pesan, lalu kunci yang terdengar. */
+.lesson-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.lesson-actions .btn { min-height: 56px; padding: 0 var(--space-2); }
+.heard { display: flex; flex-direction: column; align-items: center; gap: var(--space-1); padding: var(--space-4) var(--space-3); border-radius: var(--radius-md); background: var(--color-surface); text-align: center; }
+.heard[hidden] { display: none; }
+.heard-name { font: var(--font-weight-bold) var(--font-size-4xl)/1 var(--font-sans); letter-spacing: -0.02em; color: var(--color-ink); }
+.heard-text { color: var(--color-ink-muted); font-size: var(--font-size-sm); }
+/* Cocok dengan kunci halaman ini: tosca (tanda "pas"). */
+.heard.match .heard-name, .heard.match .heard-text { color: var(--color-ok-ink); }
+.heard.pop { animation: heard-pop var(--duration-slow) ease-out; }
+@keyframes heard-pop { from { transform: scale(0.96); opacity: 0.6; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .heard.pop { animation: none; } }
 .checker-buttons { display: flex; gap: var(--space-2); }
 .checker-buttons .btn { flex: 1; min-width: 0; }
 /* Pilihan kunci di latihan genjreng: 24 kunci (urut abjad) dalam 4 baris berisi 6 (satu huruf + kresnya per baris setengah). Lebar tombol ≥ 44 px di HP 320 px. */

@@ -3,11 +3,10 @@ import { onPageHidden } from '../app/pageHidden';
 import type { GuitarVoice } from '../audio/guitarVoice';
 import type { GuitarView } from '../guitar/view';
 import { CHORD_CHECK, CHORD_LESSON } from '../copy';
-import { PluckChecker, StrumListener, type PluckStatus, type StrumVerdict } from '../mic/chordCheck';
+import { StrumListener } from '../mic/chordCheck';
 import { chromaFromSpectrum } from '../mic/chroma';
-import { detectPitch } from '../mic/yin';
-import { CHORDS, neighborChord, soundingNotes, type ChordName, chordHash } from '../music/chords';
-import { stringNo, type StrIdx } from '../music/theory';
+import { CHORDS, CHORD_ORDER, neighborChord, soundingNotes, type ChordName, type ChordShape, chordHash } from '../music/chords';
+import { chordLegend } from '../ui/chordLegend';
 import { iconButton, pageHead } from '../ui/pageHead';
 import { bigButton } from '../ui/components';
 
@@ -17,12 +16,10 @@ const ARPEGGIO_AT_S = 1.4;
 const ARPEGGIO_STEP_S = 0.38;
 
 const FRAME_MS = 40;
-const READY_AFTER_MS = 8000;
 /** fftSize analyser spektrum di MicInput; getFloatFrequencyData mengisi fftSize/2 bin. */
 const SPECTRUM_FFT = 8192;
-
-type CheckMode = 'diam' | 'genjreng' | 'senar';
-type Tone = 'aktif' | 'masalah';
+/** Semua kunci yang bisa dikenali dari genjrengan. */
+const ALL_CHORDS: readonly ChordShape[] = CHORD_ORDER.map((n) => CHORDS[n]);
 
 function rmsOf(buf: Float32Array): number {
   let s = 0;
@@ -30,6 +27,11 @@ function rmsOf(buf: Float32Array): number {
   return Math.sqrt(s / buf.length);
 }
 
+/**
+ * Halaman satu kunci: legenda, gitar dengan posisi jari, lalu [Dengarkan] [Cek genjreng] berdampingan.
+ * Cek genjreng = mikrofon mendengarkan terus sampai Berhenti; tiap genjrengan, kunci yang terdengar tampil besar di
+ * bawahnya. Cocok dengan kunci halaman ini → tosca + tanda sudah bisa di grid. Tidak yakin → diam.
+ */
 export const mount: ScreenMount = (root, ctx, params) => {
   if (!Object.prototype.hasOwnProperty.call(CHORDS, params.name)) {
     location.replace('#/chord/Em');
@@ -43,17 +45,12 @@ export const mount: ScreenMount = (root, ctx, params) => {
   let view: GuitarView | null = null;
   let voice: GuitarVoice | null = null;
 
-  // Pengecek mikrofon
-  let mode: CheckMode = 'diam';
-  let starting = false; // mic.start() belum selesai; tombol cek dinonaktifkan
-  let session = 0; // naik setiap Selesai/halaman tersembunyi/keluar: start yang selesai belakangan dimatikan
-  let startSession = -1;
+  let listening = false;
+  let starting = false; // mic.start() belum selesai
+  let session = 0; // naik setiap Berhenti/halaman tersembunyi/keluar: start yang selesai belakangan dimatikan
   let strum: StrumListener | null = null;
-  let pluck: PluckChecker | null = null;
   let raf = 0;
   let lastFrameMs = 0;
-  let readyTimer = 0;
-  let hl: { i: StrIdx | null; tone: Tone } = { i: null, tone: 'aktif' };
   const timeBuf = new Float32Array(4096);
   const specBuf = new Float32Array(SPECTRUM_FFT / 2);
   const chromaBuf = new Float64Array(12);
@@ -72,64 +69,44 @@ export const mount: ScreenMount = (root, ctx, params) => {
   const header = pageHead({ title: CHORD_LESSON.title(name), onBack: () => ctx.navigate('#/chord'), right: actions });
 
   const holder = document.createElement('div');
-  const legend = document.createElement('p');
-  legend.className = 'tuner-note';
-  legend.textContent = CHORD_LESSON.legend;
+  // Legenda tanda, sama dengan di Belajar Chord, tepat di bawah judul.
+  const legend = chordLegend();
 
+  // [Dengarkan] [Cek genjreng] berdampingan.
   const listen = bigButton(
     CHORD_LESSON.listen,
     () => {
+      // Mendengarkan contoh menghentikan mikrofon dulu (aplikasi tidak bersuara selama mikrofon menyala).
+      if (listening || starting) stopCheck();
       const unlocking = ctx.engine.unlock();
       void play(unlocking);
     },
     'utama',
   );
-  // Petunjuk kalau suara HP belum menyala setelah Dengarkan diketuk (mis. iPhone sesudah mikrofon dipakai).
-  const soundNote = document.createElement('p');
-  soundNote.className = 'listen-note';
-  soundNote.setAttribute('role', 'status');
+  const checkBtn = bigButton(CHORD_CHECK.strum, () => (listening || starting ? stopCheck() : begin()));
+  checkBtn.classList.add('toggle');
+  const buttons = document.createElement('div');
+  buttons.className = 'lesson-actions';
+  buttons.append(listen, checkBtn);
 
-  const label = document.createElement('label');
-  label.className = 'check-row';
-  const box = document.createElement('input');
-  box.type = 'checkbox';
-  box.checked = ctx.progress.isDone(`chord:${name}`);
-  box.addEventListener('change', () => {
-    if (box.checked) ctx.progress.markDone(`chord:${name}`);
-    else ctx.progress.unmarkDone(`chord:${name}`);
-  });
-  label.append(box, document.createTextNode(CHORD_LESSON.canDo));
+  // Pesan di bawah tombol: suara belum keluar, membuka mikrofon, "genjreng sekarang", atau masalah mikrofon.
+  const note = document.createElement('p');
+  note.className = 'listen-note';
+  note.setAttribute('role', 'status');
 
-  const slot = document.createElement('section');
-  slot.dataset.slot = 'pengecek';
-  slot.className = 'checker';
-  const checkTitle = document.createElement('h2');
-  checkTitle.textContent = CHORD_CHECK.title;
-  const status = document.createElement('p');
-  status.className = 'tuner-hint';
-  status.setAttribute('role', 'status');
-  const message = document.createElement('p');
-  message.setAttribute('role', 'status');
-  const checkRow = document.createElement('div');
-  checkRow.className = 'checker-buttons';
-  const strumBtn = bigButton(CHORD_CHECK.strum, () => begin('genjreng'));
-  const pluckBtn = bigButton(CHORD_CHECK.perString, () => begin('senar'));
-  strumBtn.classList.add('toggle');
-  pluckBtn.classList.add('toggle');
-  checkRow.append(strumBtn, pluckBtn);
-  const skipBtn = bigButton(CHORD_CHECK.skip, () => onSkip());
-  const stopBtn = bigButton(CHORD_CHECK.stop, () => {
-    cancel();
-    status.textContent = '';
-    message.textContent = '';
-    renderControls();
-  });
-  slot.append(checkTitle, status, message, checkRow, skipBtn, stopBtn);
+  // Kunci yang terdengar dari genjrengan terakhir.
+  const heard = document.createElement('div');
+  heard.className = 'heard';
+  heard.setAttribute('role', 'status');
+  heard.hidden = true;
+  const heardName = document.createElement('span');
+  heardName.className = 'heard-name';
+  const heardText = document.createElement('span');
+  heardText.className = 'heard-text';
+  heard.append(heardName, heardText);
 
-  main.append(header, holder, legend, listen, soundNote, label, slot);
+  main.append(header, legend, holder, buttons, note, heard);
   root.replaceChildren(main);
-
-  const micBusy = () => starting || mode !== 'diam';
 
   async function play(unlocking: Promise<unknown>): Promise<void> {
     try {
@@ -139,13 +116,13 @@ export const mount: ScreenMount = (root, ctx, params) => {
     }
     if (!alive) return;
     // Aplikasi tidak bersuara saat mikrofon mendengarkan (atau sedang dibuka).
-    if (ctx.engine.micActive || micBusy()) return;
-    soundNote.textContent = ctx.engine.running ? '' : CHORD_LESSON.noSound;
+    if (ctx.engine.micActive || listening || starting) return;
+    note.textContent = ctx.engine.running ? '' : CHORD_LESSON.noSound;
     if (!ctx.engine.running) {
       const c = ctx.engine.ctx;
       const clear = () => {
         if (c.state !== 'running') return;
-        soundNote.textContent = '';
+        if (note.textContent === CHORD_LESSON.noSound) note.textContent = '';
         c.removeEventListener('statechange', clear);
       };
       c.addEventListener('statechange', clear);
@@ -164,52 +141,40 @@ export const mount: ScreenMount = (root, ctx, params) => {
     });
   }
 
-  function setHighlight(i: StrIdx | null, tone: Tone = 'aktif') {
-    hl = { i, tone };
-    view?.highlightString(i, tone);
-  }
-
   function renderControls() {
-    const listening = mode !== 'diam';
-    strumBtn.disabled = pluckBtn.disabled = starting;
-    strumBtn.classList.toggle('on', mode === 'genjreng');
-    pluckBtn.classList.toggle('on', mode === 'senar');
-    strumBtn.setAttribute('aria-pressed', String(mode === 'genjreng'));
-    pluckBtn.setAttribute('aria-pressed', String(mode === 'senar'));
-    skipBtn.hidden = mode !== 'senar';
-    stopBtn.hidden = !(listening || (starting && startSession === session));
-    listen.disabled = micBusy();
+    const on = listening || starting;
+    checkBtn.textContent = on ? CHORD_CHECK.stop : CHORD_CHECK.strum;
+    checkBtn.classList.toggle('on', on);
+    checkBtn.setAttribute('aria-pressed', String(on));
   }
 
   function stopListening() {
-    mode = 'diam';
-    strum = pluck = null;
+    listening = false;
+    starting = false;
+    strum = null;
     cancelAnimationFrame(raf);
     raf = 0;
-    window.clearTimeout(readyTimer);
-    readyTimer = 0;
     mic.stop();
-    setHighlight(null);
   }
 
-  /** Selesai, halaman tersembunyi, atau keluar: hentikan semuanya dan batalkan start yang belum selesai. */
-  function cancel() {
+  /** Berhenti, halaman tersembunyi, atau keluar: hentikan semuanya dan batalkan start yang belum selesai. */
+  function stopCheck() {
     session++;
     stopListening();
+    if (alive) {
+      if (note.textContent !== CHORD_LESSON.noSound) note.textContent = '';
+      renderControls();
+    }
   }
 
-  function begin(kind: 'genjreng' | 'senar') {
+  function begin() {
     if (starting) return;
     // unlock dan start dimulai tanpa await di antaranya, supaya iOS menganggap getUserMedia berasal dari ketukan.
     const unlocking = ctx.engine.unlock();
     const opening = mic.start();
     voice?.stopAll();
     starting = true;
-    startSession = session;
-    if (mode === 'diam') {
-      status.textContent = CHORD_CHECK.starting;
-      message.textContent = '';
-    }
+    note.textContent = CHORD_CHECK.starting;
     renderControls();
     const mine = session;
     void (async () => {
@@ -219,27 +184,23 @@ export const mount: ScreenMount = (root, ctx, params) => {
         // mic.start melaporkan kegagalannya sendiri
       }
       const result = await opening;
+      if (!alive || mine !== session) {
+        if (result.ok) mic.stop();
+        return;
+      }
       starting = false;
-      if (!result.ok && result.error === 'dibatalkan') {
-        if (alive) renderControls();
-        return;
-      }
-      if (!alive) return;
-      if (mine !== session || document.visibilityState === 'hidden') {
-        // Selesai ditekan atau halaman tersembunyi selama mikrofon dibuka: langsung matikan lagi.
-        cancel();
-        renderControls();
-        return;
-      }
+      if (!result.ok && result.error === 'dibatalkan') return renderControls();
+      if (document.visibilityState === 'hidden') return stopCheck();
       if (!result.ok) {
         stopListening();
-        status.textContent = result.error === 'ditolak' ? CHORD_CHECK.denied : CHORD_CHECK.unavailable;
-        message.textContent = '';
-        renderControls();
-        return;
+        note.textContent = result.error === 'ditolak' ? CHORD_CHECK.denied : CHORD_CHECK.unavailable;
+        return renderControls();
       }
       voice?.stopAll();
-      enterMode(kind);
+      listening = true;
+      strum = new StrumListener(ALL_CHORDS);
+      note.textContent = CHORD_CHECK.listening(name);
+      renderControls();
       if (!raf) {
         lastFrameMs = 0;
         raf = requestAnimationFrame(frame);
@@ -247,94 +208,23 @@ export const mount: ScreenMount = (root, ctx, params) => {
     })();
   }
 
-  function enterMode(kind: 'genjreng' | 'senar') {
-    window.clearTimeout(readyTimer);
-    readyTimer = 0;
-    mode = kind;
-    message.textContent = '';
-    if (kind === 'genjreng') {
-      pluck = null;
-      strum = new StrumListener(chord);
-      setHighlight(null);
-      status.textContent = CHORD_CHECK.listening;
-      armReady();
-    } else {
-      strum = null;
-      pluck = new PluckChecker(chord);
-      promptString();
-    }
-    renderControls();
-  }
-
-  /** 8 detik setelah vonis terakhir (atau sejak mulai), status kembali ke "Siap". Mikrofon tetap menyala. */
-  function armReady() {
-    window.clearTimeout(readyTimer);
-    readyTimer = window.setTimeout(() => {
-      readyTimer = 0;
-      if (mode !== 'genjreng') return;
-      status.textContent = CHORD_CHECK.ready;
-      message.textContent = '';
-    }, READY_AFTER_MS);
-  }
-
-  function markLearned() {
-    ctx.progress.markDone(`chord:${name}`);
-    box.checked = true;
-  }
-
-  function onVerdict(v: StrumVerdict) {
-    if (v === 'bersih') {
-      message.textContent = CHORD_CHECK.clean(name);
-      markLearned();
-    } else if (v === 'kurang') {
-      message.textContent = CHORD_CHECK.missing;
-    } else {
-      return; // tidak yakin: diam
-    }
-    status.textContent = CHORD_CHECK.listening;
-    armReady();
-  }
-
-  function promptString() {
-    const i = pluck?.current() ?? null;
-    if (i === null) return finishPerString();
-    status.textContent = CHORD_CHECK.pluck(stringNo(i));
-    message.textContent = '';
-    setHighlight(i, 'aktif');
-  }
-
-  function onPluck(r: { i: StrIdx; status: PluckStatus }) {
-    if (r.status === 'bunyi') return promptString();
-    const n = stringNo(r.i);
-    message.textContent = r.status === 'belumPas' ? CHORD_CHECK.offPitch(n) : CHORD_CHECK.muffled(n);
-    setHighlight(r.i, 'masalah');
-  }
-
-  function onSkip() {
-    if (mode !== 'senar' || !pluck) return;
-    pluck.skip();
-    promptString();
-  }
-
-  function finishPerString() {
-    const checker = pluck;
-    stopListening();
-    message.textContent = '';
-    if (checker) {
-      const results = checker.results();
-      const unclear = checker.order.filter((i) => results.get(i) !== 'bunyi');
-      if (unclear.length === 0) {
-        status.textContent = CHORD_CHECK.allGood;
-        markLearned();
-      } else {
-        status.textContent = CHORD_CHECK.someUnclear(unclear.map(stringNo));
-      }
-    }
-    renderControls();
+  /** Satu genjrengan dikenali: tampilkan kuncinya; cocok dengan halaman ini → tosca dan tanda sudah bisa. */
+  function onHeard(c: ChordShape) {
+    const match = c.name === name;
+    heard.hidden = false;
+    heard.classList.toggle('match', match);
+    heardName.textContent = c.name;
+    heardText.textContent = match ? CHORD_CHECK.heardMatch(name) : CHORD_CHECK.heardOther(name);
+    heard.setAttribute('aria-label', `${CHORD_CHECK.heardAria(c.name)}. ${heardText.textContent}`);
+    // Tampil ulang dengan sedikit gerak supaya genjrengan berikutnya yang hasilnya sama tetap terasa.
+    heard.classList.remove('pop');
+    void heard.offsetWidth;
+    heard.classList.add('pop');
+    if (match) ctx.progress.markDone(`chord:${name}`);
   }
 
   function frame(nowMs: number) {
-    if (mode === 'diam') {
+    if (!listening || !strum) {
       raf = 0;
       return;
     }
@@ -343,30 +233,21 @@ export const mount: ScreenMount = (root, ctx, params) => {
     lastFrameMs = nowMs;
     const t = nowMs / 1000;
     mic.readTimeDomain(timeBuf);
-    if (strum) {
-      let chroma: Float64Array = noChroma;
-      if (strum.wantsChroma(t)) {
-        mic.readSpectrumDb(specBuf);
-        chroma = chromaFromSpectrum(specBuf, mic.sampleRate, SPECTRUM_FFT, undefined, undefined, chromaBuf);
-      }
-      const wasTriggered = strum.triggered;
-      const v = strum.push({ t, rms: rmsOf(timeBuf), chroma });
-      // Analyser spektrum menghaluskan antar-pembacaan: baca sekali saat genjrengan terdeteksi supaya jendela
-      // penilaian tidak membawa sisa spektrum genjrengan sebelumnya.
-      if (!wasTriggered && strum.triggered) mic.readSpectrumDb(specBuf);
-      if (v) onVerdict(v);
-    } else if (pluck) {
-      const r = pluck.push({ t, ...detectPitch(timeBuf, mic.sampleRate) });
-      if (r) onPluck(r);
+    let chroma: Float64Array = noChroma;
+    if (strum.wantsChroma(t)) {
+      mic.readSpectrumDb(specBuf);
+      chroma = chromaFromSpectrum(specBuf, mic.sampleRate, SPECTRUM_FFT, undefined, undefined, chromaBuf);
     }
+    const wasTriggered = strum.triggered;
+    const c = strum.push({ t, rms: rmsOf(timeBuf), chroma });
+    // Analyser spektrum menghaluskan antar-pembacaan: baca sekali saat genjrengan terdeteksi supaya jendela
+    // penilaian tidak membawa sisa spektrum genjrengan sebelumnya.
+    if (!wasTriggered && strum.triggered) mic.readSpectrumDb(specBuf);
+    if (c) onHeard(c);
   }
 
   const offHidden = onPageHidden(() => {
-    if (!micBusy()) return;
-    cancel();
-    status.textContent = '';
-    message.textContent = '';
-    renderControls();
+    if (listening || starting) stopCheck();
   });
 
   renderControls();
@@ -377,13 +258,12 @@ export const mount: ScreenMount = (root, ctx, params) => {
     v.setPreset('neck');
     v.mount(holder);
     v.showChord(chord);
-    if (hl.i !== null) v.highlightString(hl.i, hl.tone);
   });
 
   return () => {
     alive = false;
     offHidden();
-    cancel();
+    stopCheck();
     if (view) {
       view.showChord(null);
       view.unmount();

@@ -10,7 +10,7 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
 
 - Versi pertama **sudah dibangun** lewat rencana 17 tugas ([docs/superpowers/plans/2026-11-30-genjreng-v1.md](docs/superpowers/plans/2026-11-30-genjreng-v1.md)), dengan eksekusi subagent-driven. Setiap tugas ditinjau, lalu ada tinjauan akhir seluruh cabang.
 - Situs: https://hamdaniasril.github.io/genjreng/ (GitHub Pages, repo publik `genjreng`). Push ke `main` menjalankan tes, build, tes build, lalu pasang.
-- Isi versi pertama: setem gitar (mic dan telinga), belajar chord (pengantar sebagai popup di grid, 24 kunci A–G# mayor dan minor termasuk kres dalam grid urut abjad bergambar posisi jari, tiap kunci di gitar 3D atau diagram 2D, cek lewat mic), belajar genjrengan (langsung layar gitar: pilih pola bernama, satu kunci atau pindah kunci/rangkaian G–D–Em–C, metronom), Pengaturan, Tentang, dan mode tanpa internet.
+- Isi versi pertama: setem gitar (mic dan telinga), belajar chord (pengantar sebagai popup di grid, 24 kunci A–G# mayor dan minor termasuk kres dalam grid urut abjad bergambar posisi jari, tiap kunci di gitar 3D atau diagram 2D; [Dengarkan] [Cek genjreng] berdampingan, mic mengenali kunci yang digenjreng di antara 24 kunci dan menandai sudah bisa otomatis saat cocok; kotak "Saya sudah bisa" dan cek per senar dihapus 2026-12-02), belajar genjrengan (langsung layar gitar: pilih pola bernama, satu kunci atau pindah kunci/rangkaian G–D–Em–C, metronom), Pengaturan, Tentang, dan mode tanpa internet.
 - Masih menunggu penilaian user di iPhone:
   - suara rekaman dan metronom;
   - tampilan gitar 3D: orientasi kepala gitar di kiri dan senar 6 di atas, ukuran bulatan, bingkai leher sampai sekitar fret 3½;
