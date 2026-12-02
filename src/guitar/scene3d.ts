@@ -139,8 +139,9 @@ class Scene3DView implements GuitarView {
     headInfo: CodeString;
   }[] = [];
   /**
-   * Sinar senar saat dipetik: pita bercahaya (dijumlahkan ke cahaya di belakangnya) di atas bagian senar yang benar-benar
-   * berbunyi, dari fret yang ditekan sampai saddle. Ikut bergetar bersama senarnya dan meredup mengikuti bunyi.
+   * Sinar senar saat dipetik: pita bercahaya (dijumlahkan ke cahaya di belakangnya) sepanjang senar, dari nut sampai
+   * saddle (keputusan user 2026-12-02: tidak berhenti di titik tekan). Ikut bergetar bersama senarnya dan meredup
+   * mengikuti bunyi.
    */
   private readonly glows: { mesh: Mesh<PlaneGeometry, MeshBasicMaterial>; base: Float32Array }[] = [];
   private readonly dots: Sprite[] = [];
@@ -308,7 +309,7 @@ class Scene3DView implements GuitarView {
     this.enqueue(when, (late) => {
       const fretFrac = fretFraction(C, i, fret);
       this.vibrations.set(i, { start: performance.now() / 1000 - late, fretFrac });
-      this.placeGlow(i, fretFrac);
+      this.glows[i].mesh.visible = true;
     });
   }
 
@@ -419,17 +420,16 @@ class Scene3DView implements GuitarView {
       mesh.visible = false;
       mesh.renderOrder = 5;
       this.guitar.add(mesh);
+      this.placeGlow(i, mesh);
       this.glows.push({ mesh, base: Float32Array.from(geo.attributes.position.array as Float32Array) });
     }
   }
 
-  /** Pita sinar menutupi senar i dari titik fret (fretFrac) sampai saddle, sedikit di atas senar. */
-  private placeGlow(i: StrIdx, fretFrac: number): void {
+  /** Pita sinar menutupi senar i dari nut sampai saddle, sedikit di atas senar. */
+  private placeGlow(i: number, g: Mesh): void {
     const { info } = this.strings[i];
-    const g = this.glows[i].mesh;
-    const dir = new Vector3(info.end.x - info.start.x, info.end.y - info.start.y, info.end.z - info.start.z);
-    const start = new Vector3(info.start.x, info.start.y, info.start.z).addScaledVector(dir, fretFrac);
-    const seg = dir.clone().multiplyScalar(1 - fretFrac);
+    const start = new Vector3(info.start.x, info.start.y, info.start.z);
+    const seg = new Vector3(info.end.x - info.start.x, info.end.y - info.start.y, info.end.z - info.start.z);
     const x = new Vector3(info.across.x, info.across.y, info.across.z);
     const y = seg.clone().normalize();
     // Ke arah atas papan gitar (ke kamera), bukan sumbu lokal silinder yang arahnya bergantung urutan perkalian silang.
@@ -439,7 +439,6 @@ class Scene3DView implements GuitarView {
     const width = GLOW_WIDTH_SPACING * this.spacing;
     g.matrix.makeBasis(x.multiplyScalar(width), y.multiplyScalar(seg.length()), z).setPosition(mid);
     g.matrixWorldNeedsUpdate = true;
-    g.visible = true;
   }
 
   /** Silinder lokal: x = arah getar, y = sepanjang senar (nut di −y), z ≈ up. `r` memperbesar tebal saat disorot. */
@@ -732,7 +731,7 @@ class Scene3DView implements GuitarView {
     return this.vibrations.size > 0;
   }
 
-  /** Pita sinar ikut menyimpang bersama senar (satuan lokal: x = lebar pita, y = panjang bagian yang berbunyi). */
+  /** Pita sinar ikut menyimpang bersama senar (satuan lokal: x = lebar pita, y = panjang senar nut → saddle). */
   private stepGlow(i: StrIdx, v: Vibration, t: number): void {
     const { mesh, base } = this.glows[i];
     mesh.material.opacity = pluckGlow(t);
@@ -740,8 +739,7 @@ class Scene3DView implements GuitarView {
     const arr = pos.array as Float32Array;
     const width = GLOW_WIDTH_SPACING * this.spacing;
     for (let k = 0; k < pos.count; k++) {
-      const s = v.fretFrac + (base[k * 3 + 1] + 0.5) * (1 - v.fretFrac);
-      arr[k * 3] = base[k * 3] + stringDisplacement(C, i, v.fretFrac, s, t) / width;
+      arr[k * 3] = base[k * 3] + stringDisplacement(C, i, v.fretFrac, base[k * 3 + 1] + 0.5, t) / width;
     }
     pos.needsUpdate = true;
   }
