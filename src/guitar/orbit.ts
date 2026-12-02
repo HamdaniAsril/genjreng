@@ -1,3 +1,5 @@
+// Sejak 2026-12-03 gitar 3D tidak bisa diputar dengan jari (permintaan user); putaran selalu 0. applyDrag/isRotated
+// disimpan untuk kalau putaran dihidupkan lagi.
 /** Putaran kamera dalam derajat, relatif terhadap sudut awal preset. */
 export interface OrbitState {
   yaw: number;

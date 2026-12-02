@@ -183,7 +183,7 @@ Keputusan teknis Claude. Ringkasannya sudah ditanggapi user pada 2026-11-30. Bag
 - **Kamera:**
   - Berawal dari sudut tetap yang memandang leher gitar dari arah pemain.
   - Pemakai bisa memutar sedikit dengan satu jari untuk melihat dari samping, atas, atau bawah **[user]**.
-  - Putaran dibatasi sekitar ±35° ke samping dan ±25° ke atas-bawah, tanpa zoom. Tombol "kembali ke awal" muncul setelah gitar diputar **[keputusan builder]**.
+  - Putaran dibatasi sekitar ±35° ke samping dan ±25° ke atas-bawah, tanpa zoom. Tombol "kembali ke awal" muncul setelah gitar diputar **[keputusan builder]**. *Diubah 2026-12-03 atas permintaan user: semua tampilan gitar diam, tidak bisa diputar; tombol "kembali ke awal" dihapus.*
 - **Suara gitar memakai rekaman gitar klasik nilon asli** dari perekam quartertone di Freesound, dengan lisensi Creative Commons Attribution **[user]**. Rinciannya di bagian 11.2.
   - File dipangkas ke rentang nada yang terpakai (E2–A#5, ±27 file), dengan target ukuran ±1 MB.
   - Rekaman diputar dengan nada hasil ukur, supaya rekaman yang sedikit fals terkoreksi. Nada di antara dua rekaman dibuat dengan menggeser rekaman terdekat paling jauh 1 fret.

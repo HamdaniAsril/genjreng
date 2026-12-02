@@ -288,7 +288,7 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .screen [hidden] { display: none; }
 
 .guitar-view { position: relative; width: 100%; aspect-ratio: 2 / 1; }
-.guitar-canvas { display: block; width: 100%; height: 100%; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.guitar-canvas { display: block; width: 100%; height: 100%; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Belajar Genjreng: gitar tanpa bingkai, selebar layar, naik sampai tepi atas layar di belakang judul.
    Bagian di balik judul = jarak atas + tinggi kepala halaman (tombol 48 px) + jarak antarbagian ("area judul").
    Kanvas gitar lebih tinggi dari wadahnya sebesar area judul dan terpotong di bawah, jadi gitar terpusat di bawah
@@ -301,7 +301,6 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
   mask-image: linear-gradient(to bottom, transparent 0, transparent calc(0.3 * (var(--pad-top) + var(--size-tap) + var(--space-4))), black calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 40px), black 90%, transparent);
 }
 .strum-guitar .guitar-view { aspect-ratio: auto; height: calc(100% + (var(--pad-top) + var(--size-tap) + var(--space-4))); }
-.strum-guitar .guitar-reset { bottom: calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 14%); right: var(--space-4); }
 @media (min-width: 481px) {
   .strum-guitar {
     -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent calc(0.3 * (var(--pad-top) + var(--size-tap) + var(--space-4))), black calc((var(--pad-top) + var(--size-tap) + var(--space-4)) + 40px), black 90%, transparent), linear-gradient(to right, transparent, black 10%, black 90%, transparent);
@@ -310,7 +309,6 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
     mask-composite: intersect;
   }
 }
-.guitar-reset { bottom: 16%; right: var(--space-4); }
 @media (min-width: 481px) {
   .strum-guitar .guitar-view {
     -webkit-mask-image: linear-gradient(to bottom, transparent, black 14%, black 86%, transparent), linear-gradient(to right, transparent, black 10%, black 90%, transparent);
@@ -319,8 +317,6 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
     mask-composite: intersect;
   }
 }
-.guitar-reset { position: absolute; right: var(--space-2); bottom: var(--space-2); padding: var(--space-2) 14px; font-size: var(--font-size-sm); background: var(--color-glass); box-shadow: var(--shadow-md); }
-.guitar-reset[hidden] { display: none; }
 .dev-guitar .label { margin: 0; color: var(--color-ink-muted); font-size: var(--font-size-sm); }
 
 .diagram2d .d2-host, .diagram2d .d2 { display: block; width: 100%; height: 100%; }

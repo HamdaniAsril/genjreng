@@ -133,7 +133,6 @@ export function tunerHint(r: TunerReading, i: StrIdx): string {
 }
 
 export const GUITAR_VIEW = {
-  reset: 'Kembali ke awal',
   aria: (chord: ChordName | null) => (chord ? `Gitar, posisi jari kunci ${chord}` : 'Gitar'),
   labelAria: (i: StrIdx, letter: string, done: boolean) =>
     `${stringWithNote(i, letter)}${done ? ', sudah pas' : ''}. Ketuk untuk mendengar nadanya.`,

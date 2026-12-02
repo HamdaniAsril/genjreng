@@ -52,7 +52,7 @@ import {
   toDisplay,
   type CodeString,
 } from './layout3d';
-import { applyDrag, isRotated, type OrbitState } from './orbit';
+import type { OrbitState } from './orbit';
 import { StringLabelButtons } from './stringLabels';
 import type { CameraPreset, GuitarView, StringLabelOptions } from './view';
 
@@ -128,7 +128,6 @@ class Scene3DView implements GuitarView {
   private readonly guitar = new Group();
   private readonly overlay = new Group();
   private readonly wrap = document.createElement('div');
-  private readonly resetBtn = document.createElement('button');
   private readonly strings: {
     mesh: Mesh;
     mat: MeshStandardMaterial;
@@ -173,7 +172,6 @@ class Scene3DView implements GuitarView {
   private raf = 0;
   private dirty = false;
   private forceUntil = 0;
-  private drag: { id: number; x: number; y: number } | null = null;
 
   constructor(
     private readonly renderer: WebGLRenderer,
@@ -198,13 +196,8 @@ class Scene3DView implements GuitarView {
     canvas.className = 'guitar-canvas';
     canvas.setAttribute('role', 'img');
     this.wrap.className = 'guitar-view';
-    this.resetBtn.type = 'button';
-    this.resetBtn.className = 'btn guitar-reset';
-    this.resetBtn.textContent = GUITAR_VIEW.reset;
-    this.resetBtn.hidden = true;
-    this.resetBtn.addEventListener('click', () => this.resetOrbit());
-    this.wrap.append(canvas, this.labelBtns.el, this.resetBtn);
-    this.bindPointer(canvas);
+    // Gitar diam (keputusan user 2026-12-03): tidak bisa diputar dengan jari, jadi halaman tetap bisa digulir di atasnya.
+    this.wrap.append(canvas, this.labelBtns.el);
 
     this.cam = { ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } };
     this.applyOrientation();
@@ -219,10 +212,9 @@ class Scene3DView implements GuitarView {
     el.append(this.wrap);
     this.mounted = true;
     this.onResize();
-    // Setiap layar mulai dari sudut tetap preset, walau tampilan dipakai ulang dan pernah diputar.
+    // Setiap layar mulai dari sudut tetap preset, walau tampilan dipakai ulang.
     this.tween = null;
     this.cam = { ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } };
-    this.updateResetButton();
     this.invalidate();
   }
 
@@ -236,7 +228,6 @@ class Scene3DView implements GuitarView {
     this.mounted = false;
     if (this.raf) cancelAnimationFrame(this.raf);
     this.raf = 0;
-    this.drag = null;
     this.queue = new VisualQueue();
     this.pending = 0;
     this.arrowAnim = null;
@@ -255,14 +246,11 @@ class Scene3DView implements GuitarView {
     if (p === this.preset) return;
     const flipped = presetFlip(p, this.leftHanded) !== this.flip;
     this.preset = p;
-    // Kepala gitar tidak diputar: geser jari di atasnya menggulir halaman.
-    this.renderer.domElement.style.touchAction = p === 'head' ? 'pan-y' : '';
     if (flipped || p === 'head') {
       // Kepala gitar dilihat tanpa cermin dan dari arah lain: pindah langsung, tanpa animasi.
       this.applyOrientation();
       this.tween = null;
       this.cam = { ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } };
-      this.updateResetButton();
       this.layoutOverlay();
       this.invalidate();
       return;
@@ -583,9 +571,6 @@ class Scene3DView implements GuitarView {
     this.invalidate();
   }
 
-  private resetOrbit(): void {
-    this.startTween(() => ({ ...this.presetParams(this.preset), orbit: { yaw: 0, pitch: 0 } }));
-  }
 
   /** @returns masih berjalan */
   private stepTween(nowMs: number): boolean {
@@ -601,40 +586,8 @@ class Scene3DView implements GuitarView {
       orbit: { yaw: lerp(tw.from.orbit.yaw, to.orbit.yaw), pitch: lerp(tw.from.orbit.pitch, to.orbit.pitch) },
     };
     if (k >= 1) this.tween = null;
-    this.updateResetButton();
     this.dirty = true;
     return k < 1;
-  }
-
-  private updateResetButton(): void {
-    this.resetBtn.hidden = !isRotated(this.cam.orbit) || this.tween !== null;
-  }
-
-  private bindPointer(canvas: HTMLCanvasElement): void {
-    canvas.addEventListener('pointerdown', (e) => {
-      if (this.drag || !e.isPrimary || this.preset === 'head') return; // kepala gitar tidak diputar
-      this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
-      canvas.setPointerCapture(e.pointerId);
-      if (this.tween) {
-        this.cam = { ...this.cam, ...this.tween.to(), orbit: this.cam.orbit };
-        this.tween = null;
-      }
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      const d = this.drag;
-      if (!d || e.pointerId !== d.id) return;
-      const m = this.leftHanded ? -1 : 1;
-      this.cam = { ...this.cam, orbit: applyDrag(this.cam.orbit, (e.clientX - d.x) * m, e.clientY - d.y) };
-      d.x = e.clientX;
-      d.y = e.clientY;
-      this.updateResetButton();
-      this.invalidate();
-    });
-    const end = (e: PointerEvent) => {
-      if (this.drag?.id === e.pointerId) this.drag = null;
-    };
-    canvas.addEventListener('pointerup', end);
-    canvas.addEventListener('pointercancel', end);
   }
 
   /** Ukuran bulatan jari menurut bingkai leher sekarang (minimal DOT_MIN_PX di layar). */
