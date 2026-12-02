@@ -26,9 +26,12 @@ export const mount: ScreenMount = (root, ctx) => {
   const art = document.createElement('p');
   art.className = 'credit';
   art.textContent = ABOUT.creditArt;
+  const fontCredit = document.createElement('p');
+  fontCredit.className = 'credit';
+  fontCredit.append(ABOUT.creditFont, document.createElement('br'), link(ABOUT.fontLicenseLink, ABOUT.fontLicenseUrl));
   const privacy = document.createElement('p');
   privacy.textContent = ABOUT.privacy;
-  card.append(credit(ABOUT.creditSound, ABOUT.soundSourceUrl), art, privacy);
+  card.append(credit(ABOUT.creditSound, ABOUT.soundSourceUrl), art, fontCredit, privacy);
   main.append(pageHead({ title: ABOUT.title, onBack: () => ctx.navigate('#/pengaturan') }), card);
   root.replaceChildren(main);
   return () => {};

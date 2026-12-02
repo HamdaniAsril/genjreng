@@ -50,6 +50,10 @@ export const ABOUT = {
   title: 'Tentang',
   creditSound: 'Rekaman gitar nilon oleh quartertone (Freesound), lisensi Creative Commons Attribution.',
   creditArt: 'Gambar gitar, ikon, dan semua ilustrasi dibuat dengan kode oleh Genjreng.',
+  creditFont: 'Huruf logo Fraunces oleh Undercase Type (Google Fonts), lisensi SIL Open Font License.',
+  fontLicenseLink: 'Lisensi huruf',
+  /** Salinan lisensi yang ikut dipasang bersama aplikasi (public/fonts). */
+  fontLicenseUrl: './fonts/OFL-Fraunces.txt',
   sourceLink: 'Halaman sumber',
   licenseLink: 'Lisensi CC BY',
   soundSourceUrl: 'https://freesound.org/people/quartertone/packs/11573/',

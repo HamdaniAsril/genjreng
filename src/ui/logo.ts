@@ -1,4 +1,4 @@
-import { color, cute } from '../design/tokens';
+import { color, cute, font } from '../design/tokens';
 
 // Simbol logo Genjreng: pick gitar, digambar dengan gaya yang sama dengan gitar lucu (src/guitar/cuteGuitar.ts) —
 // tanah liat lembut: badan madu bergradasi (terang di kiri atas, lebih gelap di tepi), ketebalan di sisi bawah, tepi
@@ -59,13 +59,13 @@ function markInner(id: string, fineGrain: boolean): string {
 
 /**
  * Logo lengkap untuk berkas (docs/brand/genjreng-logo.svg): simbol + "Genjreng" + tagline, untuk latar gelap. Huruf
- * mengikuti aplikasi (huruf membulat bawaan iPhone/Mac).
+ * logo: Fraunces (berkasnya ada di src/app/fonts; di luar aplikasi tampil kalau huruf itu terpasang).
  */
 export function logoLockupSvg(): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" width="860" height="240" viewBox="0 0 430 120">
 <svg x="0" y="10" width="100" height="100" viewBox="0 0 100 100">${markInner('genjreng-logo', true)}</svg>
-<text x="114" y="66" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif" font-size="56" font-weight="700" letter-spacing="-1.7" fill="${color.ink}">Genjreng</text>
-<text x="116" y="98" font-family="ui-rounded, 'SF Pro Rounded', system-ui, sans-serif" font-size="22" font-weight="600" letter-spacing="0.4" fill="${color.goldInk}">Your First Strum</text>
+<text x="114" y="66" font-family="${font.logo.replace(/"/g, "'")}" font-size="54" font-weight="900" letter-spacing="-0.8" fill="${color.ink}">Genjreng</text>
+<text x="116" y="98" font-family="${font.logo.replace(/"/g, "'")}" font-size="23" font-weight="600" letter-spacing="0.2" fill="${color.goldInk}">Your First Strum</text>
 </svg>
 `;
 }

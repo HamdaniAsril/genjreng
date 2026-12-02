@@ -36,6 +36,7 @@
   --color-glass: rgba(38, 29, 45, 0.92);
   --font-sans: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-music: 'Times New Roman', serif;
+  --font-logo: Fraunces, 'American Typewriter', Georgia, serif;
   --font-size-xs: 0.75rem;
   --font-size-sm: 0.875rem;
   --font-size-base: 1rem;
@@ -50,6 +51,7 @@
   --font-weight-regular: 400;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
+  --font-weight-black: 900;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;

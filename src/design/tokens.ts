@@ -170,6 +170,12 @@ export const font = {
   sans: "ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif",
   /** Tanda musik ♭ ♯. */
   music: "'Times New Roman', serif",
+  /**
+   * Tulisan logo (nama aplikasi + tagline): Fraunces, serif retro yang sedikit bergelombang (Google Fonts, pilihan user
+   * 2026-12-03). Berkasnya disimpan di aplikasi (src/app/fonts, @font-face di styles.css) supaya sama di semua HP dan
+   * jalan tanpa internet; lisensi SIL OFL ikut dipasang (public/fonts/OFL-Fraunces.txt).
+   */
+  logo: "Fraunces, 'American Typewriter', Georgia, serif",
 } as const;
 
 /** Skala ukuran huruf. 1rem = 16 px. */
@@ -191,6 +197,8 @@ export const fontWeight = {
   regular: '400',
   semibold: '600',
   bold: '700',
+  /** Nama aplikasi di logo (Fraunces paling tebal). */
+  black: '900',
 } as const;
 
 /** Skala jarak (kelipatan 4 px). */
