@@ -234,6 +234,14 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .home-settings > svg:last-child { color: var(--color-ink-muted); }
 .home-settings:focus-visible { outline: 3px solid var(--color-violet); outline-offset: 2px; }
 @keyframes home-rise { from { opacity: 0; transform: translateY(14px); } }
+/* Pembukaan (src/ui/homeIntro.ts): gerak masuk gitar, nama, dan kartu diatur kode, bukan CSS. Pick terbang di atas
+   segalanya; tirai pembukaan pendek (halaman lain) menutup layar dengan warna latar. */
+.screen.home.intro .home-card, .screen.home.intro .home-settings { animation: none; }
+.screen.home.intro .hero-guitar .cute-view { transition: none; }
+.intro-pick { position: fixed; z-index: var(--z-overlay); pointer-events: none; }
+.intro-pick svg, .intro-veil svg { display: block; width: 100%; height: 100%; }
+.intro-veil { position: fixed; inset: 0; z-index: var(--z-overlay); display: flex; align-items: center; justify-content: center; background: var(--color-bg); pointer-events: none; }
+.intro-veil svg { width: 120px; height: 120px; }
 @media (max-height: 740px) {
   .home-brand .logo-mark { width: 52px; height: 52px; }
   .home-brand h1 { font-size: var(--font-size-2xl); }

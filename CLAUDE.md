@@ -30,6 +30,7 @@ Dokumen desain: [docs/superpowers/specs/2026-11-29-genjreng-design.md](docs/supe
 - Keputusan user 2026-12-03: gitar tidak bisa diputar (lalu 3D dihapus sama sekali: tidak butuh 3D, cukup gitar 2D buatan kode yang presisi; gambar hasil generate hanya untuk hiasan, bukan untuk posisi jari). Geser jari di atas gitar menggulir halaman. Gitar layar utama tetap bisa digenjreng. Senar yang dipetik menyala jingga sepanjang senar.
 - Definisi berhasil dan pengantar masih usulan. User menilainya setelah mencoba.
 - Rute uji (tidak ditautkan): `#/uji-suara` dan `#/uji-gitar`.
+- **Pembukaan** (permintaan user 2026-12-02, "lucu-lucuan"): ±2 detik saat aplikasi dibuka atau dimuat ulang saja, tidak saat kembali ke layar utama dari menu. Konsep "genjrengan pertama": pick logo menggenjreng gitar dari dekat lubang suara, lalu kamera mundur menjadi layar utama dan pick terbang ke tempat logo (`src/ui/homeIntro.ts`); di halaman lain versi pendek. Menunggu penilaian user.
 - Pengaturan punya **Mode terang** (permintaan user 2026-12-03): krem hangat + tinta ungu tua, bawaan tetap gelap; langsung berlaku, diingat.
 - Lisensi kode belum dipilih.
 

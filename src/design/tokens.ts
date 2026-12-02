@@ -269,6 +269,8 @@ export const duration = {
   stroke: '0.5s',
   /** Grid panggung setem bergeser turun satu kotak (26 px): pelan, seperti aliran jejak nada. */
   drift: '2.6s',
+  /** Pembukaan aplikasi: pick menggenjreng gitar dari dekat lubang suara, lalu mundur ke layar utama (src/ui/homeIntro.ts). */
+  intro: '1.9s',
 } as const;
 
 /** Durasi token dalam milidetik, untuk pewaktu di kode: ms(duration.vibrate) → 800. */

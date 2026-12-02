@@ -3,8 +3,10 @@ import { APP_NAME, HOME, TAGLINE } from '../copy';
 import { duration, ms } from '../design/tokens';
 import { cuteViewBox, uprightHolePct } from '../guitar/cuteGuitar';
 import type { GuitarView } from '../guitar/view';
+import { takeIntro } from '../app/intro';
 import { CHORDS } from '../music/chords';
 import { attachGuitarTouch } from '../ui/guitarTouch';
+import { playHomeIntro, reducedMotion } from '../ui/homeIntro';
 import { iconSvg } from '../ui/icons';
 import { logoMarkSvg } from '../ui/logo';
 import { menuArtSvg, type MenuArt } from '../ui/menuArt';
@@ -40,6 +42,9 @@ export const mount: ScreenMount = (root, ctx) => {
   const main = document.createElement('main');
   main.className = 'screen home';
   document.documentElement.classList.add('no-scroll');
+  // Pembukaan "genjrengan pertama" hanya saat aplikasi baru dibuka/dimuat ulang di sini (src/ui/homeIntro.ts).
+  const intro = takeIntro() && !reducedMotion();
+  if (intro) main.classList.add('intro');
 
   // Logo: simbol pick bergaya gitar lucu (src/ui/logo.ts) + nama aplikasi dan tagline.
   const brand = document.createElement('header');
@@ -118,6 +123,7 @@ export const mount: ScreenMount = (root, ctx) => {
   let alive = true;
   let view: GuitarView | null = null;
   let welcome = 0;
+  let stopIntro: (() => void) | null = null;
 
   // Genjreng dan petik manual di badan gitar tegak (senar tegak: usap ke kiri-kanan).
   const detachTouch = attachGuitarTouch({
@@ -139,6 +145,19 @@ export const mount: ScreenMount = (root, ctx) => {
     v.mount(guitar);
     guitar.append(ripples); // gelombang di atas gambar
     hero.classList.add('ready');
+    if (intro) {
+      stopIntro = playHomeIntro({
+        screen: main,
+        guitar,
+        hole: ripples,
+        logo: brand.querySelector<SVGElement>('.logo-mark')!,
+        words,
+        rise: [...steps.querySelectorAll<HTMLElement>('.home-card'), settings],
+        vibrate: (i) => v.vibrate(i, 0, 0),
+        ripple: () => ripple('strum'),
+      });
+      return;
+    }
     // Satu gelombang menyapa saat gitar muncul (tanpa bunyi).
     welcome = window.setTimeout(() => ripple('strum'), WELCOME_MS);
   });
@@ -146,6 +165,7 @@ export const mount: ScreenMount = (root, ctx) => {
   return () => {
     alive = false;
     clearTimeout(welcome);
+    stopIntro?.();
     document.documentElement.classList.remove('no-scroll');
     detachTouch();
     if (view) {

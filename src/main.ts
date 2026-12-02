@@ -10,6 +10,8 @@ import { VoiceProvider } from './audio/voiceProvider';
 import { COMMON, SILENT_HINT, UPDATE } from './copy';
 import { watchForUpdate } from './app/update';
 import { moveToNewHome, probeUrl } from './app/moved';
+import { armIntro } from './app/intro';
+import { playSplash, reducedMotion } from './ui/homeIntro';
 import { banner } from './ui/components';
 import { createCuteView } from './guitar/cuteView';
 import type { GuitarView } from './guitar/view';
@@ -99,6 +101,8 @@ const routes: Route[] = [
   { pattern: '#/genjreng/rangkaian', load: () => import('./screens/strumLesson').then((m) => ({ mount: m.redirectToStrum })) },
 ];
 
+// Pembukaan saat halaman dimuat: penuh di layar utama (src/screens/home.ts), pendek di halaman lain.
+if (!armIntro(location.hash) && !reducedMotion()) playSplash();
 startRouter(document.getElementById('app')!, ctx, routes);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
