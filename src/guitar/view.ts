@@ -3,8 +3,11 @@ import type { StrIdx } from '../music/theory';
 
 // Antarmuka tampilan gitar. Sejak revamp 2026-12-03 satu-satunya pelaksananya gitar lucu 2D (src/guitar/cuteView.ts).
 
-/** 'neck' = leher sampai fret 3½ (4½ untuk kunci sampai fret 4), 'body' = badan berwajah, 'head' = kepala gitar tegak. */
-export type CameraPreset = 'neck' | 'body' | 'head';
+/**
+ * 'neck' = leher sampai fret 3½ (4½ untuk kunci sampai fret 4), 'body' = badan (Belajar Genjreng), 'head' = kepala
+ * gitar tegak (setem), 'upright' = badan gitar tegak dilihat dari depan (layar utama).
+ */
+export type CameraPreset = 'neck' | 'body' | 'head' | 'upright';
 
 export interface StringLabelOptions {
   /** Dipanggil saat tombol nama nada senar i diketuk. */

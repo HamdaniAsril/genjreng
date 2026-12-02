@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs><radialGradient id="ikon-bg" cx="0.5" cy="0.45" r="0.7"><stop offset="0" stop-color="#33283c"/><stop offset="1" stop-color="#1c1521"/></radialGradient></defs>
+<rect width="512" height="512" fill="url(#ikon-bg)"/>
+<svg x="91" y="83" width="330" height="330" viewBox="0 0 100 100">
+<defs>
+<radialGradient id="ikon-body" cx="0.32" cy="0.22" r="0.9"><stop offset="0" stop-color="#fde0b4"/><stop offset="0.55" stop-color="#f4a964"/><stop offset="1" stop-color="#e0824a"/></radialGradient>
+<radialGradient id="ikon-hole" cx="0.5" cy="0.62" r="0.6"><stop offset="0" stop-color="#6a4560"/><stop offset="1" stop-color="#3a2a40"/></radialGradient>
+<filter id="ikon-grain" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="4" numOctaves="2" seed="3" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 0.23  0 0 0 0 0.16  0 0 0 0 0.25  0.35 0 0 0 -0.17" result="speck"/><feComposite in="speck" in2="SourceAlpha" operator="in" result="grain"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="grain"/></feMerge></filter>
+<filter id="ikon-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="2.2"/></filter>
+<clipPath id="ikon-clip"><path d="M50 7C76 7 90 21 90 38C90 58 72 80 58 93C53 97.5 47 97.5 42 93C28 80 10 58 10 38C10 21 24 7 50 7Z"/></clipPath>
+</defs>
+<g transform="rotate(-10 50 50)">
+<path d="M50 7C76 7 90 21 90 38C90 58 72 80 58 93C53 97.5 47 97.5 42 93C28 80 10 58 10 38C10 21 24 7 50 7Z" fill="#c4673d" transform="translate(0 5)"/>
+<path d="M50 7C76 7 90 21 90 38C90 58 72 80 58 93C53 97.5 47 97.5 42 93C28 80 10 58 10 38C10 21 24 7 50 7Z" fill="url(#ikon-body)" filter="url(#ikon-grain)"/>
+<g clip-path="url(#ikon-clip)"><path d="M50 7C76 7 90 21 90 38C90 58 72 80 58 93C53 97.5 47 97.5 42 93C28 80 10 58 10 38C10 21 24 7 50 7Z" fill="none" stroke="#e0824a" stroke-width="10" opacity="0.5" filter="url(#ikon-soft)"/><ellipse cx="33" cy="19" rx="13" ry="5" fill="#fde0b4" opacity="0.9" filter="url(#ikon-soft)"/></g>
+<path d="M50 7C76 7 90 21 90 38C90 58 72 80 58 93C53 97.5 47 97.5 42 93C28 80 10 58 10 38C10 21 24 7 50 7Z" fill="none" stroke="#fff4e2" stroke-width="2.6"/>
+<circle cx="50" cy="41" r="17" fill="#9d8ae0"/>
+<circle cx="64.4" cy="41.0" r="1.25" fill="#f6c95f"/><circle cx="63.0" cy="47.2" r="1.25" fill="#f6c95f"/><circle cx="59.0" cy="52.3" r="1.25" fill="#f6c95f"/><circle cx="53.2" cy="55.0" r="1.25" fill="#f6c95f"/><circle cx="46.8" cy="55.0" r="1.25" fill="#f6c95f"/><circle cx="41.0" cy="52.3" r="1.25" fill="#f6c95f"/><circle cx="37.0" cy="47.2" r="1.25" fill="#f6c95f"/><circle cx="35.6" cy="41.0" r="1.25" fill="#f6c95f"/><circle cx="37.0" cy="34.8" r="1.25" fill="#f6c95f"/><circle cx="41.0" cy="29.7" r="1.25" fill="#f6c95f"/><circle cx="46.8" cy="27.0" r="1.25" fill="#f6c95f"/><circle cx="53.2" cy="27.0" r="1.25" fill="#f6c95f"/><circle cx="59.0" cy="29.7" r="1.25" fill="#f6c95f"/><circle cx="63.0" cy="34.8" r="1.25" fill="#f6c95f"/>
+<circle cx="50" cy="41" r="11.5" fill="#fff4e2"/>
+<circle cx="50" cy="41" r="10" fill="url(#ikon-hole)"/>
+<path d="M50 34.5Q51.95 39.05 56.5 41Q51.95 42.95 50 47.5Q48.05 42.95 43.5 41Q48.05 39.05 50 34.5Z" fill="#f6c95f"/>
+<ellipse cx="29" cy="20" rx="5" ry="2.2" fill="#ffffff" opacity="0.7" transform="rotate(-20 29 20)"/>
+</g>
+</svg>
+</svg>

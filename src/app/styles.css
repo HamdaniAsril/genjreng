@@ -143,50 +143,104 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 
 /* ---------- layar utama ---------- */
 
-/* Nama aplikasi + tombol pengaturan, gitar berwajah yang bisa digenjreng (src/ui/strumHero.ts) di atas gumpalan warna
-   bertekstur, ajakan, lalu tiga kartu menu berwarna. Satu layar penuh di HP; menu di bawah, dekat jempol. */
-.screen.home { min-height: calc(100dvh - var(--pad-top) - var(--pad-bottom)); gap: 0; }
-.home-header { position: relative; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); padding-top: var(--space-2); }
-.home-header h1 { font: var(--font-weight-bold) var(--font-size-4xl)/1 var(--font-sans); letter-spacing: -0.035em; }
-.home-tagline {
-  display: inline-block; margin: var(--space-2) 0 0; padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill);
-  background: var(--color-raised); box-shadow: var(--shadow-md); color: var(--color-violet-ink);
-  font: var(--font-weight-semibold) var(--font-size-sm)/1.3 var(--font-sans);
+/* "Your First Strum" (src/screens/home.ts): nama aplikasi di kiri atas, panggung berisi badan gitar tegak sebesar
+   mungkin yang bisa langsung digenjreng (gelombang bunyi keluar dari lubang suara), tiga kartu pelajaran bernomor
+   1-2-3 sesuai urutan belajar, lalu baris Pengaturan yang ringkas. Satu layar, tanpa gulir. */
+.screen.home { height: calc(100vh - var(--pad-top)); height: calc(100dvh - var(--pad-top)); padding-bottom: var(--pad-bottom); gap: var(--space-3); overflow: hidden; overflow: clip; }
+.screen.home > * { flex: none; }
+/* Logo: simbol pick (src/ui/logo.ts) di kiri, nama dan tagline di kanannya. */
+.home-brand { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-1); }
+.home-brand .logo-mark { flex: none; display: block; width: 64px; height: 64px; margin-left: calc(-1 * var(--space-1)); }
+.home-brand h1 { margin: 0; font: var(--font-weight-bold) var(--font-size-3xl)/1 var(--font-sans); letter-spacing: -0.03em; }
+.home-tagline { margin: var(--space-1) 0 0; color: var(--color-gold-ink); font: var(--font-weight-semibold) var(--font-size-sm)/1.2 var(--font-sans); letter-spacing: 0.02em; }
+
+/* Panggung selebar layar. Gitar besar: lebar = layar (dibatasi tinggi panggung supaya lengkung atas badan tidak naik
+   ke judul), lubang suara tepat di tengah panggung (--hole-y = letak lubang dalam tinggi gambar), bagian bawah badan
+   turun ke belakang kartu. */
+.screen.home > .home-hero { flex: 1 1 0; min-height: 0; }
+.home-hero { --gw: min(104cqw, 113cqh); --hole-at: 50%; position: relative; container-type: size; margin: 0 calc(-1 * var(--size-gutter)); }
+.hero-guitar {
+  position: absolute; left: 50%; top: calc(var(--hole-at) - var(--gw) / var(--vb-aspect) * var(--hole-y)); width: var(--gw); translate: -50% 0;
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-/* Gitar selebar layar; gumpalan warna ungu–jingga–emas di belakangnya. */
-.home-hero {
-  position: relative; flex: 1 1 260px; min-height: 200px; max-height: 460px; margin: var(--space-2) calc(-1 * var(--size-gutter)) 0;
-  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: grab;
-}
-.home-hero:active { cursor: grabbing; }
-.home-hero:focus-visible { outline: 3px solid var(--color-accent); outline-offset: -3px; border-radius: var(--radius-lg); }
-.home-hero canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.home-menu { display: flex; flex-direction: column; gap: var(--space-3); margin-top: auto; padding-top: var(--space-2); }
-.home-item {
+/* Leher memudar ke atas: seolah gitar berlanjut ke luar panggung, tidak terpotong lurus. */
+.hero-guitar .cute-view { -webkit-mask-image: linear-gradient(to bottom, transparent 4%, black 20%); mask-image: linear-gradient(to bottom, transparent 4%, black 20%); }
+.hero-guitar:active { cursor: grabbing; }
+.home-hero .cute-view { width: 100%; }
+.hero-guitar .cute-view { opacity: 0; transform: translateY(var(--space-5)) scale(0.97); transition: opacity var(--duration-stroke), transform calc(var(--duration-stroke) * 1.4) cubic-bezier(0.16, 1, 0.3, 1); }
+.home-hero.ready .hero-guitar .cute-view { opacity: 1; transform: none; }
+/* Gelombang bunyi: lingkaran emas tipis yang membesar dan memudar dari lubang suara, bergiliran. */
+.hero-ripples { position: absolute; z-index: var(--z-labels); aspect-ratio: 1; translate: -50% -50%; pointer-events: none; }
+.hero-ripples span { position: absolute; inset: 0; border: 2px solid var(--color-gold-ink); border-radius: var(--radius-round); opacity: 0; }
+.hero-ripples span.go { animation: hero-ripple calc(var(--duration-stroke) * 2.6) cubic-bezier(0.2, 0.7, 0.3, 1) backwards; }
+.hero-ripples span:nth-child(2).go { animation-delay: calc(var(--duration-slow) * 0.9); }
+.hero-ripples span:nth-child(3).go { animation-delay: calc(var(--duration-slow) * 1.8); }
+@keyframes hero-ripple { 0% { opacity: 0.85; scale: 0.75; } 100% { opacity: 0; scale: 2.5; } }
+
+/* Tiga kartu pelajaran sama besar: latar gelap berwarna lembut menu, nomor langkah di pojok, ilustrasi bergaya gitar
+   lucu di tengah (src/ui/menuArt.ts), nama rata tengah (selalu dua baris supaya tersusun rata). */
+/* Kartu di atas bagian bawah gitar: agak tembus pandang dan memburamkan gitar di belakangnya. */
+.home-brand, .home-menu { position: relative; z-index: var(--z-labels); }
+.home-menu { display: flex; flex-direction: column; gap: var(--space-2); }
+.home-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.home-card {
   --sec: var(--color-accent); --sec-soft: var(--color-accent-soft); --on-sec: var(--color-on-accent);
-  position: relative; isolation: isolate; display: flex; align-items: center; gap: var(--space-4); min-height: 76px; padding: var(--space-3);
-  border: 0; border-radius: var(--radius-lg); background: var(--color-raised); box-shadow: var(--shadow-card); color: var(--color-ink);
-  font: var(--font-weight-bold) var(--font-size-md)/1.2 var(--font-sans); text-align: left; cursor: pointer; overflow: hidden;
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: var(--space-2); min-width: 0;
+  height: 152px; padding: var(--space-3) var(--space-1); border: 1px solid var(--color-line); border-radius: var(--radius-lg);
+  background: var(--sec-soft); background: color-mix(in srgb, var(--sec-soft) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow-card); color: var(--color-ink);
+  font: var(--font-weight-bold) var(--font-size-base)/1.15 var(--font-sans); text-align: center; cursor: pointer;
   transition: scale var(--duration-press);
-  animation: home-in var(--duration-stroke) cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation: home-rise var(--duration-stroke) cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--duration-slow) * 1.5);
 }
-.home-item:nth-child(1) { --sec: var(--color-violet); --sec-soft: var(--color-violet-soft); --on-sec: var(--color-on-violet); }
-.home-item:nth-child(2) { animation-delay: var(--duration-press); }
-.home-item:nth-child(3) { --sec: var(--color-gold); --sec-soft: var(--color-gold-soft); --on-sec: var(--color-on-gold); animation-delay: var(--duration-base); }
-.home-item:active { scale: 0.98; }
-.home-item:focus-visible { outline: 3px solid var(--sec); outline-offset: 2px; }
-.home-item-icon { display: flex; align-items: center; justify-content: center; flex: none; width: 52px; height: 52px; border-radius: var(--radius-md); background: var(--sec); color: var(--on-sec); box-shadow: var(--shadow-md); rotate: -4deg; }
-.home-item-text { flex: 1; min-width: 0; }
-.home-item-go { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: var(--radius-pill); background: var(--color-raised); color: var(--color-ink); box-shadow: var(--shadow-md); }
-@keyframes home-in { from { opacity: 0; transform: translateY(14px); } }
-@media (max-height: 680px) {
-  .home-header h1 { font-size: var(--font-size-3xl); }
-  .home-hero { flex-basis: 170px; min-height: 160px; }
-  .home-item { min-height: 62px; padding-block: var(--space-2); }
-  .home-item-icon { width: 44px; height: 44px; }
-  .home-menu { gap: var(--space-2); }
+.home-card:nth-child(2) { animation-delay: calc(var(--duration-slow) * 2); }
+.home-card:nth-child(3) { animation-delay: calc(var(--duration-slow) * 2.5); }
+.card-violet { --sec: var(--color-violet); --sec-soft: var(--color-violet-soft); --on-sec: var(--color-on-violet); }
+.card-gold { --sec: var(--color-gold); --sec-soft: var(--color-gold-soft); --on-sec: var(--color-on-gold); }
+.card-step {
+  position: absolute; top: var(--space-2); left: var(--space-2); display: flex; align-items: center; justify-content: center; width: 22px; height: 22px;
+  border-radius: var(--radius-round); background: var(--sec); color: var(--on-sec); font: var(--font-weight-bold) var(--font-size-xs)/1 var(--font-sans);
 }
-@media (prefers-reduced-motion: reduce) { .home-item { transition: none; animation: none; } .home-item:active { scale: none; } }
+.home-card .menu-art { flex: none; display: block; width: 68px; height: 68px; margin-bottom: auto; margin-top: var(--space-4); }
+.card-text { display: flex; align-items: center; justify-content: center; min-height: 2.3em; }
+.home-card:active, .home-settings:active { scale: 0.97; }
+.home-card:focus-visible { outline: 3px solid var(--sec); outline-offset: 2px; }
+/* Pengaturan: baris ringkas di paling bawah. */
+.home-settings {
+  display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2);
+  border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-raised); background: color-mix(in srgb, var(--color-raised) 84%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: var(--shadow-card); color: var(--color-ink);
+  font: var(--font-weight-bold) var(--font-size-base)/1.2 var(--font-sans); cursor: pointer; transition: scale var(--duration-press);
+  animation: home-rise var(--duration-stroke) cubic-bezier(0.16, 1, 0.3, 1) backwards; animation-delay: calc(var(--duration-slow) * 3);
+}
+.home-settings .menu-art { flex: none; display: block; width: 40px; height: 40px; }
+.settings-text { flex: 1; text-align: left; }
+.home-settings > svg:last-child { color: var(--color-ink-muted); }
+.home-settings:focus-visible { outline: 3px solid var(--color-violet); outline-offset: 2px; }
+@keyframes home-rise { from { opacity: 0; transform: translateY(14px); } }
+@media (max-height: 740px) {
+  .home-brand .logo-mark { width: 52px; height: 52px; }
+  .home-brand h1 { font-size: var(--font-size-2xl); }
+  /* HP pendek: gitar sedikit lebih kecil dan lubang suara sedikit di bawah tengah, supaya leher tidak naik ke judul. */
+  .home-hero { --gw: min(104cqw, 104cqh); --hole-at: 56%; }
+  .home-card { height: 128px; }
+  .home-card .menu-art { width: 56px; height: 56px; margin-top: var(--space-3); }
+  .home-settings { min-height: 50px; }
+  .home-settings .menu-art { width: 34px; height: 34px; }
+}
+@media (max-height: 620px) {
+  .home-hero { --gw: min(104cqw, 100cqh); --hole-at: 58%; }
+  .home-card { height: 108px; gap: var(--space-1); padding-bottom: var(--space-2); font-size: var(--font-size-sm); }
+  .home-card .menu-art { width: 44px; height: 44px; margin-top: var(--space-3); }
+  .home-settings { min-height: 44px; font-size: var(--font-size-sm); }
+  .home-settings .menu-art { width: 30px; height: 30px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-guitar .cute-view { transition: none; transform: none; }
+  .hero-ripples span.go, .home-card, .home-settings { animation: none; }
+  .home-card, .home-settings { transition: none; }
+  .home-card:active, .home-settings:active { scale: none; }
+}
 
 /* ---------- daftar umum, spanduk, popup ---------- */
 
@@ -260,6 +314,10 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .cute-view[data-view="neck"] .cv-arrow { top: 12%; left: 93%; height: 76%; width: 4%; }
 .cute-view.lh .cv-arrow { left: auto; right: 74%; }
 .cute-view.lh[data-view="neck"] .cv-arrow { right: 93%; }
+/* Badan gitar tegak (layar utama): senar tegak, jadi panah genjreng mendatar di antara lubang suara dan jembatan
+   (turun = ke kanan, dari senar 6 ke senar 1; kidal = ke kiri). */
+.cute-view[data-view="upright"] .cv-arrow { top: 48%; left: 47.5%; width: 5%; height: 17.5%; rotate: -90deg; }
+.cute-view.lh[data-view="upright"] .cv-arrow { left: auto; right: 47.5%; rotate: 90deg; }
 .cv-arrow svg { display: block; width: 100%; height: 100%; }
 @keyframes cv-arrow-D { from { transform: translateY(-14%); opacity: 1; } to { transform: translateY(14%); opacity: 0; } }
 @keyframes cv-arrow-U { from { transform: translateY(14%); opacity: 1; } to { transform: translateY(-14%); opacity: 0; } }

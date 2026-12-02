@@ -61,3 +61,14 @@ test('strum view (body): the sound hole sits in the middle, the saddle is still 
   expect(vb.x + vb.w / 2).toBeCloseTo(HOLE.x, 6);
   expect(SADDLE_X).toBeLessThan(vb.x + vb.w);
 });
+
+test('upright body (home): body upright and whole, the sound hole in the upper half, centred', async () => {
+  const { cuteViewBox: vbOf, uprightHolePct } = await import('../../src/guitar/cuteGuitar');
+  const vb = vbOf('upright');
+  expect(vb.h).toBeGreaterThan(vb.w); // tegak
+  expect(renderCuteGuitar({ view: 'upright', id: 't' })).toContain('matrix(0 1 1 0 0 0)');
+  const hole = uprightHolePct();
+  expect(hole.x).toBeCloseTo(50, 0);
+  expect(hole.y).toBeGreaterThan(25);
+  expect(hole.y).toBeLessThan(55);
+});

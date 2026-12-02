@@ -10,7 +10,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "test:build": "vite build && vitest run --config vitest.build.config.ts",
-    "tokens": "UPDATE_TOKENS=1 vitest run tests/design/tokens.test.ts"
+    "tokens": "UPDATE_TOKENS=1 vitest run tests/design/tokens.test.ts",
+    "icons": "sh scripts/make-icons.sh"
   },
   "keywords": [],
   "author": "",

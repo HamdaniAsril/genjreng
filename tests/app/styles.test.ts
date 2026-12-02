@@ -7,7 +7,7 @@ const styles = readFileSync('src/app/styles.css', 'utf8');
 const defined = new Set([...tokensCss.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
 /** Properti khusus komponen yang diisi kode (bukan token). */
 /** Warna menu yang sedang dibuka (--sec*, diisi per layar dari token warna menu). */
-const COMPONENT_VARS = new Set(['--bubble-shift', '--lbl-size', '--sec', '--sec-ink', '--sec-soft', '--on-sec', '--sec-shadow', '--pk', '--vb-aspect']);
+const COMPONENT_VARS = new Set(['--bubble-shift', '--lbl-size', '--sec', '--sec-ink', '--sec-soft', '--on-sec', '--sec-shadow', '--pk', '--vb-aspect', '--gw', '--hole-y', '--hole-at']);
 /** Isi deklarasi CSS, tanpa komentar dan tanpa data: URL. */
 const decls = styles
   .replace(/\/\*[\s\S]*?\*\//g, '')
@@ -21,7 +21,8 @@ test('every var() in styles.css names a token from tokens.css (or a known compon
 test('no raw colours in styles.css: hex, rgb(), hsl() or white live only in tokens', () => {
   expect(decls.match(/#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?)\(|\bwhite\b(?!-)/g)).toBeNull();
   // "black" hanya sebagai alfa di mask-image.
-  for (const line of decls.split('\n').filter((l) => /\bblack\b/.test(l))) expect(line).toMatch(/mask-image/);
+  // (Nama token seperti --font-weight-black bukan warna.)
+  for (const line of decls.split('\n').filter((l) => /(?<![-\w])black\b/.test(l))) expect(line).toMatch(/mask-image/);
 });
 
 test('font sizes, radii, shadows and durations come from tokens', () => {

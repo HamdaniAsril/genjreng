@@ -39,7 +39,7 @@ const MARKER_FRETS = [3, 5, 7, 9, 15, 17];
 const BODY_DEPTH = 14;
 const NECK_DEPTH = 8;
 
-export type CuteView = 'full' | 'neck' | 'body' | 'head';
+export type CuteView = 'full' | 'neck' | 'body' | 'head' | 'upright';
 
 export interface CuteGuitarOptions {
   view: CuteView;
@@ -99,8 +99,25 @@ export function cuteViewBox(view: CuteView, lastFret = 4): { x: number; y: numbe
       return { x: HOLE.x - 230, y: 24, w: 460, h: 462 };
     case 'head':
       return { x: CY - 150, y: 14, w: 300, h: 336 };
+    case 'upright':
+      // Badan gitar tegak dilihat dari depan (layar utama): ujung papan fret di atas, badan utuh, jembatan dan
+      // bayangan lantai di bawah. Koordinat tertukar (x jendela = y gambar, y jendela = x gambar), sama seperti kepala
+      // tegak.
+      return { x: CY - 226, y: UPRIGHT_TOP, w: 452, h: STAND_FLOOR + 22 - UPRIGHT_TOP };
   }
 }
+
+/** Ujung bawah badan pada gitar tegak, tempat bayangan lantai (x gambar). */
+const STAND_FLOOR = 1340;
+/** Badan tegak: mulai sedikit di atas badan, supaya ujung papan fret terlihat masuk dari atas (x gambar). */
+const UPRIGHT_TOP = 640;
+
+/** Pusat lubang suara pada badan tegak, dalam persen lebar/tinggi gambar (untuk gelombang bunyi di layar utama). */
+export function uprightHolePct(): { x: number; y: number; r: number } {
+  const vb = cuteViewBox('upright');
+  return { x: ((CY - vb.x) / vb.w) * 100, y: ((HOLE.x - vb.y) / vb.h) * 100, r: (HOLE.rosette / vb.w) * 100 };
+}
+
 
 /**
  * Pusat kenop penyetem tiap senar pada tampilan kepala tegak, dalam persen lebar/tinggi gambar. Tombol nama nada di
@@ -183,7 +200,8 @@ export function renderCuteGuitar(o: CuteGuitarOptions): string {
   const ref = (name: string) => `url(#${u(name)})`;
   const vb = cuteViewBox(o.view, o.lastFret);
   const glow = new Set(o.glow ?? []);
-  const showBody = o.view === 'full' || o.view === 'body';
+  const showBody = o.view === 'full' || o.view === 'body' || o.view === 'upright';
+  const transposed = o.view === 'head' || o.view === 'upright';
   const live = !!o.live;
   const flip = !!o.leftHanded;
 
@@ -225,8 +243,13 @@ ${[1, 2, 3, 4].map((n) => `<radialGradient id="${u(`f${n}`)}" cx="0.35" cy="0.3"
 
   // ---- badan ----
   if (showBody) {
-    parts.push(`<ellipse cx="1040" cy="${CY + 228}" rx="320" ry="16" fill="${cute.ground}" filter="${ref('soft')}"/>`);
-    parts.push(`<ellipse cx="330" cy="${CY + 120}" rx="300" ry="10" fill="${cute.ground}" filter="${ref('soft')}"/>`);
+    if (o.view === 'upright') {
+      // Bayangan lantai di bawah gitar yang berdiri (setelah ditukar: elips pipih mendatar di bawah badan).
+      parts.push(`<ellipse cx="${STAND_FLOOR}" cy="${CY}" rx="9" ry="190" fill="${cute.ground}" filter="${ref('soft')}"/>`);
+    } else {
+      parts.push(`<ellipse cx="1040" cy="${CY + 228}" rx="320" ry="16" fill="${cute.ground}" filter="${ref('soft')}"/>`);
+      parts.push(`<ellipse cx="330" cy="${CY + 120}" rx="300" ry="10" fill="${cute.ground}" filter="${ref('soft')}"/>`);
+    }
     parts.push(`<path d="${bodyPath(0, BODY_DEPTH)}" fill="${cute.bodySide}"/>`);
     parts.push(`<path d="${bodyPath()}" fill="${ref('body')}" filter="${ref('grain')}"/>`);
     // Tepi dalam yang lebih gelap dan kilau lembut di kiri atas: kesan tanah liat yang membulat.
@@ -339,8 +362,9 @@ ${[1, 2, 3, 4].map((n) => `<radialGradient id="${u(`f${n}`)}" cx="0.35" cy="0.3"
       ? `${under.join('')}<clipPath id="${u('win')}"><rect x="${f(vb.x)}" y="${f(vb.y)}" width="${f(vb.w)}" height="${f(vb.h)}"/></clipPath><g clip-path="${ref('win')}">${parts.join('')}</g>`
       : parts.join('');
   const viewBox = `${f(vb.x)} ${f(vb.y)} ${f(vb.w)} ${f(vb.h)}`;
-  if (o.view === 'head') {
-    // Kepala tegak (ujung di atas, senar 6 di kiri, seperti gitar dilihat dari depan) untuk layar setem.
+  if (transposed) {
+    // Tegak (ujung kepala di atas, senar 6 di kiri, seperti gitar dilihat dari depan): kepala di layar setem, badan
+    // di layar utama.
     body = `<g transform="matrix(0 1 1 0 0 0)">${body}</g>`;
   }
   if (flip) body = `<g transform="matrix(-1 0 0 1 ${f(2 * vb.x + vb.w)} 0)">${body}</g>`;

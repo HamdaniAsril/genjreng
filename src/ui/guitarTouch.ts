@@ -33,6 +33,10 @@ export interface GuitarTouchOptions {
   view(): GuitarView | null;
   /** Sentuhan yang mulai di elemen ini diabaikan (mis. tombol putar di atas gitar). */
   ignore?(target: Element): boolean;
+  /** Gambar tegak (koordinat tertukar, badan gitar di layar utama): senar tegak, diusap ke kiri-kanan. */
+  transposed?: boolean;
+  /** Dipanggil saat ada bunyi: 'strum' = usapan melewati ≥ 3 senar searah, 'pluck' = ketukan satu senar. */
+  onSound?(kind: 'strum' | 'pluck'): void;
 }
 
 /** Pasang genjreng/petik manual; mengembalikan fungsi pelepas. */
@@ -47,15 +51,18 @@ export function attachGuitarTouch(o: GuitarTouchOptions): () => void {
     run: { dir: 'D' | 'U' | null; n: number; shown: boolean };
   } | null = null;
 
-  /** Posisi pointer → koordinat gambar gitar (kidal: dicerminkan balik). */
+  /** Posisi pointer → koordinat gambar gitar (kidal: dicerminkan balik; tegak: ditukar balik). */
   const toSvg = (e: PointerEvent): { x: number; y: number } | null => {
     const svg = o.el.querySelector('svg.cute-guitar') as SVGSVGElement | null;
     const m = svg?.getScreenCTM();
     if (!svg || !m) return null;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
-    if (!o.leftHanded()) return { x: p.x, y: p.y };
-    const [vx, , vw] = (svg.getAttribute('viewBox') ?? '0 0 0 0').split(' ').map(Number);
-    return { x: 2 * vx + vw - p.x, y: p.y };
+    let q = { x: p.x, y: p.y };
+    if (o.leftHanded()) {
+      const [vx, , vw] = (svg.getAttribute('viewBox') ?? '0 0 0 0').split(' ').map(Number);
+      q = { x: 2 * vx + vw - p.x, y: p.y };
+    }
+    return o.transposed ? { x: q.y, y: q.x } : q;
   };
   const stringYs = (x: number) => [0, 1, 2, 3, 4, 5].map((i) => stringY(i, x));
 
@@ -106,6 +113,7 @@ export function attachGuitarTouch(o: GuitarTouchOptions): () => void {
       if (g.run.n >= STRUM_MIN_STRINGS && !g.run.shown) {
         g.run.shown = true;
         o.view()?.strumArrow(dir, o.engine.ctx.currentTime);
+        o.onSound?.('strum');
       }
     }
     g.lastY = p.y;
@@ -118,7 +126,10 @@ export function attachGuitarTouch(o: GuitarTouchOptions): () => void {
     if (!tap || g.plucks > 0 || Math.hypot(e.clientX - g.x0, e.clientY - g.y0) > TAP_SLOP_PX) return;
     const p = toSvg(e);
     const i = p ? nearestString(p.y, stringYs(p.x)) : null;
-    if (i !== null) pluck(i, TAP_VELOCITY, true);
+    if (i !== null) {
+      pluck(i, TAP_VELOCITY, true);
+      o.onSound?.('pluck');
+    }
   };
   const onUp = (e: PointerEvent) => end(e, true);
   const onCancel = (e: PointerEvent) => end(e, false);

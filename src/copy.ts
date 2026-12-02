@@ -10,9 +10,11 @@ export const HOME = {
   chord: 'Belajar Chord',
   genjreng: 'Belajar Genjreng',
   settingsLabel: 'Pengaturan',
-  /** Gitar di layar utama: label untuk pembaca layar (Enter/Spasi = genjreng turun, panah = turun/naik). */
-  heroAria: 'Gitar dengan kunci Em. Usap senarnya untuk menggenjreng.',
-  /** Ajakan di bawah gitar, berganti setelah genjrengan turun dan naik. */
+  menuLabel: 'Menu',
+  /** Kartu pelajaran ke-n, urut belajar: "Langkah 1: Setem Gitar". */
+  stepAria: (n: number, label: string) => `Langkah ${n}: ${label}`,
+  /** Badan gitar di layar utama, untuk pembaca layar. */
+  guitarAria: 'Badan gitar, kunci Em. Usap senarnya ke kiri atau kanan untuk menggenjreng.',
 } as const;
 
 

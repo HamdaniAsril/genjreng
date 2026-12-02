@@ -34,8 +34,3 @@ test('tuned (ok) colour is leaf green; text colours on the page reach 4.5:1', ()
   expect(contrast(color.onOk, color.ok)).toBeGreaterThanOrEqual(3);
 });
 
-test('app icon generator uses the accent token', () => {
-  const py = readFileSync('scripts/make-icons.py', 'utf8');
-  const m = /ACCENT = \(0x([0-9A-Fa-f]{2}), 0x([0-9A-Fa-f]{2}), 0x([0-9A-Fa-f]{2})\)/.exec(py)!;
-  expect(`#${m[1]}${m[2]}${m[3]}`.toLowerCase()).toBe(color.accent);
-});
