@@ -9,6 +9,7 @@ import { MicInput } from './mic/input';
 import { VoiceProvider } from './audio/voiceProvider';
 import { COMMON, SILENT_HINT, UPDATE } from './copy';
 import { watchForUpdate } from './app/update';
+import { moveToNewHome, probeUrl } from './app/moved';
 import { banner } from './ui/components';
 import { createCuteView } from './guitar/cuteView';
 import type { GuitarView } from './guitar/view';
@@ -59,6 +60,9 @@ const ctx: AppContext = {
     return Promise.resolve(guitarView);
   },
 };
+
+// Alamat lama (hamdaniasril.github.io) → domain sendiri, begitu domain itu bisa dibuka (src/app/moved.ts).
+void moveToNewHome(location, probeUrl);
 
 // Tema tampilan (gelap/terang) dari Pengaturan, sekarang dan setiap kali berubah.
 applyTheme(ctx.settings.get().theme);
