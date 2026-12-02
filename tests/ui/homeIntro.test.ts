@@ -1,4 +1,4 @@
-import { INTRO_MS, PHASE, crossTimes, introZoom, zoomedPoint } from '../../src/ui/homeIntro';
+import { INTRO_MS, PHASE, SMOOTH, crossTimes, introZoom, smoothCount, zoomedPoint } from '../../src/ui/homeIntro';
 
 describe('pembukaan layar utama', () => {
   it('lamanya 1–2 detik', () => {
@@ -38,5 +38,18 @@ describe('pembukaan layar utama', () => {
     expect(crossTimes([10, 20, 30], 0, 40, 100, 400)).toEqual([200, 300, 400]);
     expect(crossTimes([30, 20, 10], 40, 0, 100, 400)).toEqual([200, 300, 400]);
     expect(crossTimes([-10, 50], 0, 40, 100, 400)).toEqual([100, 500]);
+  });
+});
+
+describe('pembukaan menunggu layar tergambar lancar', () => {
+  it('menghitung gambar lancar berturut-turut, mulai ulang saat ada gambar lambat', () => {
+    let c = 0;
+    for (const dt of [16, 17, 400, 16, 16]) c = smoothCount(c, dt);
+    expect(c).toBe(2);
+    expect(smoothCount(c, 16)).toBe(SMOOTH.frames);
+  });
+
+  it('tidak menunggu selamanya', () => {
+    expect(SMOOTH.maxWaitMs).toBeLessThanOrEqual(3000);
   });
 });

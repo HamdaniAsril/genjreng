@@ -153,7 +153,6 @@ export const mount: ScreenMount = (root, ctx) => {
         logo: brand.querySelector<SVGElement>('.logo-mark')!,
         words,
         rise: [...steps.querySelectorAll<HTMLElement>('.home-card'), settings],
-        vibrate: (i) => v.vibrate(i, 0, 0),
         ripple: () => ripple('strum'),
       });
       return;
