@@ -54,12 +54,15 @@ export class MicInput {
     if (!this.gum) return { ok: false, error: 'tidakDidukung' };
     let stream: MediaStream | null = null;
     try {
+      // Sesi audio iPhone harus bisa merekam dulu, kalau tidak getUserMedia ditolak (InvalidStateError).
+      this.engine.prepareCapture(true);
       // getUserMedia dipanggil sebelum await apa pun supaya iOS menganggapnya dari ketukan pemakai.
       const asked = this.gum({ audio: RAW_AUDIO });
       const ctx = this.engine.ctx;
       stream = await asked;
       if (gen !== this.gen) {
         stream.getTracks().forEach((t) => t.stop());
+        this.engine.prepareCapture(false);
         return { ok: false, error: 'dibatalkan' };
       }
       const source = ctx.createMediaStreamSource(stream);
@@ -80,6 +83,7 @@ export class MicInput {
       return { ok: true };
     } catch (e) {
       stream?.getTracks().forEach((t) => t.stop());
+      this.engine.prepareCapture(false);
       const error = mapError(e);
       const code = (e as { name?: string } | null)?.name;
       return error === 'lainnya' && code ? { ok: false, error, code } : { ok: false, error };

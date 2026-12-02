@@ -1,3 +1,4 @@
+import { AudioEngine } from '../../src/audio/engine';
 import { MicInput } from '../../src/mic/input';
 import { FakeAnalyser, FakeAudioContext, FakeNode, unlockedEngine } from '../helpers/fakeAudio';
 
@@ -106,4 +107,19 @@ test('two quick start() calls share one open', async () => {
 test('other failures keep the browser error name so the message can show it', async () => {
   const mic = new MicInput(await unlockedEngine(), () => Promise.reject(Object.assign(new Error(), { name: 'NotReadableError' })));
   expect(await mic.start()).toEqual({ ok: false, error: 'lainnya', code: 'NotReadableError' });
+});
+
+test('iPhone audio session: switched to play-and-record before getUserMedia, back to playback if it fails', async () => {
+  const nav = { audioSession: { type: 'auto' } };
+  const e = new AudioEngine({ createContext: () => new FakeAudioContext() as unknown as AudioContext, nav });
+  await e.unlock();
+  expect(nav.audioSession.type).toBe('playback');
+  let typeAtCall = '';
+  const mic = new MicInput(e, () => {
+    typeAtCall = nav.audioSession.type;
+    return Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' }));
+  });
+  await mic.start();
+  expect(typeAtCall).toBe('play-and-record');
+  expect(nav.audioSession.type).toBe('playback');
 });
