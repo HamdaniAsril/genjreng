@@ -124,6 +124,9 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 .chord-legend li { display: flex; align-items: center; gap: var(--space-1); }
 .chord-legend .legend-mark { flex: none; }
 @media (prefers-reduced-motion: reduce) { .chord-card { transition: none; } .chord-card:active { transform: none; } }
+/* Petunjuk di bawah Dengarkan (halaman kunci); kosong = tidak memakan tempat. */
+.listen-note { margin: 0; color: var(--color-ink-muted); font-size: var(--font-size-sm); }
+.listen-note:empty { display: none; }
 .link-btn { align-self: flex-start; min-height: var(--size-tap); padding: 0 var(--space-1); border: 0; background: none; color: var(--color-accent-ink); font: inherit; text-decoration: underline; cursor: pointer; }
 .toggle.on, .seg.on { background: var(--color-accent-ink); color: var(--color-on-accent); font-weight: var(--font-weight-bold); }
 .segmented { display: flex; gap: var(--space-2); }
@@ -202,6 +205,12 @@ h2 { font-size: var(--font-size-md); margin: 0 0 var(--space-2); }
 }
 .intro-pop-next:focus-visible { outline: 2px solid var(--color-on-dark); outline-offset: 2px; }
 .toast-text { flex: 1; }
+.toast-action {
+  flex: none; min-height: 36px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill);
+  background: var(--color-accent-ink); color: var(--color-on-accent); font: var(--font-weight-semibold) var(--font-size-sm)/1 var(--font-sans); cursor: pointer;
+}
+.toast-action[hidden] { display: none; }
+.toast-action:focus-visible { outline: 2px solid var(--color-on-dark); outline-offset: 2px; }
 .toast-close { flex: none; width: 40px; height: 40px; border: 0; border-radius: var(--radius-sm); background: none; color: var(--color-on-dark); font-size: var(--font-size-xl); cursor: pointer; }
 .toast-close:focus-visible { outline: 2px solid var(--color-on-dark); outline-offset: -4px; }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, calc(-1 * var(--space-2))); } to { opacity: 1; transform: translate(-50%, 0); } }

@@ -25,6 +25,8 @@ const RESUME_MS = 2500;
 const AUTO_UNSURE_FRAMES = 12;
 /** Lama popup masalah mikrofon terlihat. */
 const TOAST_MS = 8000;
+/** Mikrofon diminta tapi belum ada jawaban selama ini (ms): tampilkan "Menunggu izin mikrofon…" + Izinkan. */
+const WAIT_MIC_MS = 1200;
 
 function el<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text?: string): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
@@ -52,6 +54,7 @@ export const mount: ScreenMount = (root, ctx) => {
   let lastFrameMs = 0;
   let advanceTimer = 0;
   let resumeTimer = 0;
+  let waitTimer = 0;
   let session = 0; // naik setiap mikrofon dihentikan: start yang selesai belakangan diabaikan
   let voiceUsed = false;
   let tapSeq = 0; // ketukan huruf terakhir: ketukan lama yang selesai belakangan diabaikan
@@ -99,15 +102,22 @@ export const mount: ScreenMount = (root, ctx) => {
   const toastClose = el('button', 'toast-close', '×');
   toastClose.type = 'button';
   toastClose.setAttribute('aria-label', COMMON.close);
+  // Tombol di popup (Izinkan / Coba lagi): meminta mikrofon lagi dari ketukan, supaya HP memunculkan pertanyaan izin.
+  const toastAction = el('button', 'toast-action');
+  toastAction.type = 'button';
+  toastAction.hidden = true;
+  toastAction.addEventListener('click', () => retryMic());
   const hideToast = () => {
     window.clearTimeout(toastTimer);
     toast.hidden = true;
   };
   toastClose.addEventListener('click', hideToast);
-  toast.append(toastText, toastClose);
-  /** `sticky`: tetap tampil sampai ditutup atau keadaannya selesai (dipakai untuk "Ketuk layar…"). */
-  const showToast = (text: string, sticky = false) => {
+  toast.append(toastText, toastAction, toastClose);
+  /** `sticky`: tetap tampil sampai ditutup atau keadaannya selesai. `action`: teks tombol minta mikrofon lagi. */
+  const showToast = (text: string, sticky = false, action?: string) => {
     toastText.textContent = text;
+    toastAction.hidden = !action;
+    toastAction.textContent = action ?? '';
     toast.hidden = false;
     window.clearTimeout(toastTimer);
     if (!sticky) toastTimer = window.setTimeout(hideToast, TOAST_MS);
@@ -231,9 +241,17 @@ export const mount: ScreenMount = (root, ctx) => {
     const opening = mic.start();
     const mine = session;
     starting = true;
+    // Belum ada jawaban sebentar kemudian: pertanyaan izin mungkin tidak muncul (iPhone kadang hanya bertanya
+    // kalau diminta dari ketukan). Tampilkan status + tombol Izinkan yang meminta ulang dari ketukan.
+    window.clearTimeout(waitTimer);
+    waitTimer = window.setTimeout(() => {
+      if (!disposed && starting && mine === session) showToast(TUNER.waitingMic, true, TUNER.allowMic);
+    }, WAIT_MIC_MS);
     void (async () => {
       const result = await opening;
       starting = false;
+      window.clearTimeout(waitTimer);
+      if (!toast.hidden && toastText.textContent === TUNER.waitingMic) hideToast();
       const cancelled = !result.ok && result.error === 'dibatalkan';
       if (disposed || cancelled || mine !== session) {
         if (!disposed && !cancelled && result.ok) mic.stop();
@@ -244,7 +262,8 @@ export const mount: ScreenMount = (root, ctx) => {
         // aplikasi lain) dicoba lagi saat halaman kembali terlihat atau setelah huruf diketuk.
         if (result.error !== 'lainnya') canListen = false;
         const problem = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
-        if (problem !== micProblem) showToast(problem); // sekali saja, tidak tiap kali dicoba lagi
+        // Sekali saja, tidak tiap kali dicoba lagi. Tetap tampil dengan tombol Coba lagi (mis. setelah izin diubah).
+        if (problem !== micProblem) showToast(problem, true, TUNER.retryMic);
         micProblem = problem;
         return;
       }
@@ -256,6 +275,19 @@ export const mount: ScreenMount = (root, ctx) => {
       watchAudio();
       syncAudioNote();
     })();
+  }
+
+  /** Dari ketukan tombol Izinkan / Coba lagi: minta mikrofon dari awal, di dalam ketukan. */
+  function retryMic() {
+    hideToast();
+    stopListening();
+    canListen = true;
+    micProblem = '';
+    finished = false;
+    toneUntil = 0;
+    window.clearTimeout(resumeTimer);
+    resumeTimer = 0;
+    startListening();
   }
 
   function stopListening() {
@@ -354,6 +386,7 @@ export const mount: ScreenMount = (root, ctx) => {
     stage.dispose();
     window.clearTimeout(resumeTimer);
     window.clearTimeout(toastTimer);
+    window.clearTimeout(waitTimer);
     main.removeEventListener('click', onTap);
     watchedCtx?.removeEventListener('statechange', syncAudioNote);
     document.documentElement.classList.remove('no-scroll');

@@ -78,6 +78,10 @@ export const TUNER = {
   autoAria: 'Auto: kenali senar yang dipetik',
   autoUnsure: 'Ketuk huruf senar yang kamu petik',
   tapToStart: 'Ketuk layar untuk mulai mendengarkan.',
+  /** Mikrofon diminta tapi belum ada jawaban (pertanyaan izin belum muncul atau belum dijawab). */
+  waitingMic: 'Menunggu izin mikrofon…',
+  allowMic: 'Izinkan',
+  retryMic: 'Coba lagi',
   denied: 'Izin mikrofon ditolak. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
   allDone: 'Gitarmu sudah pas!',
@@ -182,6 +186,8 @@ export const CHORD_LESSON = {
   next: 'Kunci berikutnya',
   legend: 'Angka = jari: 1 telunjuk, 2 tengah, 3 manis, 4 kelingking. ✕ jangan dipetik, ○ dipetik tanpa ditekan.',
   listen: 'Dengarkan',
+  /** Muncul kalau setelah Dengarkan diketuk, suara HP belum bisa dinyalakan. */
+  noSound: 'Suara belum keluar? Matikan mode senyap, naikkan volume, lalu ketuk Dengarkan sekali lagi.',
   canDo: 'Saya sudah bisa',
 } as const;
 

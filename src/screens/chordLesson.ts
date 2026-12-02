@@ -84,6 +84,10 @@ export const mount: ScreenMount = (root, ctx, params) => {
     },
     'utama',
   );
+  // Petunjuk kalau suara HP belum menyala setelah Dengarkan diketuk (mis. iPhone sesudah mikrofon dipakai).
+  const soundNote = document.createElement('p');
+  soundNote.className = 'listen-note';
+  soundNote.setAttribute('role', 'status');
 
   const label = document.createElement('label');
   label.className = 'check-row';
@@ -122,7 +126,7 @@ export const mount: ScreenMount = (root, ctx, params) => {
   });
   slot.append(checkTitle, status, message, checkRow, skipBtn, stopBtn);
 
-  main.append(header, holder, legend, listen, label, slot);
+  main.append(header, holder, legend, listen, soundNote, label, slot);
   root.replaceChildren(main);
 
   const micBusy = () => starting || mode !== 'diam';
@@ -136,6 +140,16 @@ export const mount: ScreenMount = (root, ctx, params) => {
     if (!alive) return;
     // Aplikasi tidak bersuara saat mikrofon mendengarkan (atau sedang dibuka).
     if (ctx.engine.micActive || micBusy()) return;
+    soundNote.textContent = ctx.engine.running ? '' : CHORD_LESSON.noSound;
+    if (!ctx.engine.running) {
+      const c = ctx.engine.ctx;
+      const clear = () => {
+        if (c.state !== 'running') return;
+        soundNote.textContent = '';
+        c.removeEventListener('statechange', clear);
+      };
+      c.addEventListener('statechange', clear);
+    }
     const v = (voice = ctx.getVoice());
     const t = ctx.engine.ctx.currentTime;
     const strumAt = t + STRUM_AT_S;

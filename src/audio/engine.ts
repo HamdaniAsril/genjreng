@@ -10,6 +10,9 @@ export interface EngineDeps {
  * `unlock()` wajib dipanggil di dalam ketukan (aturan iOS); `ensureRunning()` dipanggil tiap pemutaran
  * supaya suara kembali sesudah telepon, Siri, atau pindah aplikasi (status 'interrupted').
  */
+/** Batas tunggu resume() AudioContext (ms). */
+export const RESUME_WAIT_MS = 400;
+
 export class AudioEngine {
   private context: AudioContext | null = null;
   private out: AudioNode | null = null;
@@ -56,14 +59,21 @@ export class AudioEngine {
     await this.ensureRunning();
   }
 
-  /** Tidak pernah menolak: kegagalan resume cukup membuat pemutaran berikutnya mencoba lagi. */
+  /**
+   * Tidak pernah menolak dan tidak menunggu lebih dari RESUME_WAIT_MS: di iPhone resume() bisa menggantung
+   * (mis. status 'interrupted' setelah mikrofon dipakai), dan tombol yang menunggunya akan tampak tidak berbuat
+   * apa-apa. Bunyi yang dijadwalkan saat konteks belum berjalan tetap keluar begitu konteks berjalan.
+   */
   async ensureRunning(): Promise<void> {
     const c = this.context;
     if (!c || c.state === 'running') return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
-      await c.resume();
+      await Promise.race([c.resume(), new Promise<void>((r) => (timer = setTimeout(r, RESUME_WAIT_MS)))]);
     } catch {
       // diulang pada pemutaran berikutnya
+    } finally {
+      clearTimeout(timer);
     }
   }
 

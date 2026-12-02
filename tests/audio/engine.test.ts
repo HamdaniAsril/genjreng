@@ -1,4 +1,4 @@
-import { AudioEngine } from '../../src/audio/engine';
+import { AudioEngine, RESUME_WAIT_MS } from '../../src/audio/engine';
 import { GuitarVoice } from '../../src/audio/guitarVoice';
 import { SynthBank } from '../../src/audio/synth';
 import { FakeAudioContext } from '../helpers/fakeAudio';
@@ -87,4 +87,23 @@ test('master path is connected to destination', async () => {
   await e.unlock();
   expect(e.output).toBeTruthy();
   expect(e.reverbSend).toBeTruthy();
+});
+
+test('ensureRunning gives up waiting when resume() hangs (iPhone after the mic), so taps still act', async () => {
+  vi.useFakeTimers();
+  try {
+    const c = new FakeAudioContext();
+    const e = make(c);
+    await e.unlock();
+    c.state = 'interrupted' as AudioContextState;
+    c.resume = () => new Promise<void>(() => {});
+    let done = false;
+    void e.unlock().then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(RESUME_WAIT_MS - 1);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(2);
+    expect(done).toBe(true);
+  } finally {
+    vi.useRealTimers();
+  }
 });
