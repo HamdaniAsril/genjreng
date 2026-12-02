@@ -52,3 +52,9 @@ test('sw.js is stamped with the precache version', () => {
   expect(sw).toContain(`'${p.version}'`);
   expect(sw).not.toContain('__VERSION__');
 });
+
+test('sw.js lets the page activate a waiting version (Muat ulang)', () => {
+  const sw = readFileSync('dist/sw.js', 'utf8');
+  expect(sw).toContain("event.data.type === 'SKIP_WAITING'");
+  expect(sw).toContain('self.skipWaiting()');
+});

@@ -29,6 +29,11 @@ export const COMMON = {
   notDone: '○',
 } as const;
 
+export const UPDATE = {
+  available: 'Versi baru Genjreng tersedia.',
+  reload: 'Muat ulang',
+} as const;
+
 export const LOAD_ERROR = {
   message: 'Gagal memuat halaman.',
   retry: 'Coba lagi',
@@ -224,6 +229,9 @@ export const STRUM_LESSON = {
   patternOption: (name: string, notation: string) => `${name} · ${notation}`,
   chordLabel: 'Satu kunci',
   sequenceLabel: 'Pindah kunci',
+  /** Penjelasan tab Pindah kunci. */
+  sequenceHint: 'Kunci berganti tiap birama. Latih jarimu pindah tepat waktu, tanpa berhenti menggenjreng.',
+  tempoUnit: 'ketukan/menit',
   /** Angka ketukan kecil di pojok kiri atas sel ketukan (0 → "1"). */
   beatNumber: (beat: number) => String(beat + 1),
   /** Sel tanpa pukulan (ketukan atau "dan"): tanda di tengah sel. */
@@ -232,8 +240,6 @@ export const STRUM_LESSON = {
   tempo: (bpm: number) => `${bpm} ketukan per menit`,
   slower: 'Lebih pelan',
   faster: 'Lebih cepat',
-  exampleOn: 'Bunyi contoh: nyala',
-  exampleOff: 'Bunyi contoh: mati',
   start: 'Mulai',
   stop: 'Berhenti',
   next: (name: ChordName) => `Berikutnya: ${name}`,

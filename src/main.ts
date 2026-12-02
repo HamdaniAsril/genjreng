@@ -6,7 +6,8 @@ import { AudioEngine } from './audio/engine';
 import { shouldShowSilentHint } from './audio/silentHint';
 import { MicInput } from './mic/input';
 import { VoiceProvider } from './audio/voiceProvider';
-import { SILENT_HINT } from './copy';
+import { COMMON, SILENT_HINT, UPDATE } from './copy';
+import { watchForUpdate } from './app/update';
 import { banner } from './ui/components';
 import { createDiagram2D } from './guitar/diagram2d';
 import { detectWebGL } from './guitar/view';
@@ -101,5 +102,40 @@ const routes: Route[] = [
 startRouter(document.getElementById('app')!, ctx, routes);
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(() => {});
+  const sw = navigator.serviceWorker;
+  sw.register('./sw.js')
+    .then((reg) => {
+      // Versi baru siap: popup kecil di atas dengan tombol Muat ulang (tidak memuat ulang sendiri).
+      watchForUpdate(reg, sw, (apply) => showUpdatePopup(apply), () => location.reload());
+      // Cek versi baru setiap kali aplikasi kembali dibuka dari latar belakang.
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void reg.update().catch(() => {});
+      });
+    })
+    .catch(() => {});
+}
+
+function showUpdatePopup(apply: () => void): void {
+  const pop = document.createElement('div');
+  pop.className = 'toast update-pop';
+  pop.setAttribute('role', 'status');
+  const text = document.createElement('span');
+  text.className = 'toast-text';
+  text.textContent = UPDATE.available;
+  const go = document.createElement('button');
+  go.type = 'button';
+  go.className = 'toast-action';
+  go.textContent = UPDATE.reload;
+  go.addEventListener('click', () => {
+    go.disabled = true;
+    apply();
+  });
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'toast-close';
+  close.textContent = '×';
+  close.setAttribute('aria-label', COMMON.close);
+  close.addEventListener('click', () => pop.remove());
+  pop.append(text, go, close);
+  document.body.append(pop);
 }

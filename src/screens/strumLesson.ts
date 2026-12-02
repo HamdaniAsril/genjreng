@@ -10,7 +10,9 @@ import { MAX_BPM, MIN_BPM, PracticeController } from '../lesson/practice';
 import { CHORDS, CHORD_ORDER, soundingNotes, type ChordName } from '../music/chords';
 import { PAIRS, PATTERNS, PATTERN_ORDER, RANGKAIAN, type PatternId } from '../music/patterns';
 import { beatFlash, bigButton, countInOverlay } from '../ui/components';
+import { iconSvg } from '../ui/icons';
 import { pageHead, titlePicker } from '../ui/pageHead';
+import { StrumLane } from '../ui/strumLane';
 
 const TEMPO_STEP = 5;
 const DONE_AFTER_BARS = 8;
@@ -51,7 +53,6 @@ export const mount: ScreenMount = (root, ctx) => {
   const presetNow = () => (pick.kind === 'chord' ? 'body' : 'neck');
   let shown: ChordName = chordsNow()[0];
   let bpm = ctx.settings.get().tempo;
-  let exampleSound = ctx.settings.get().exampleSound;
   let session = 0;
   let raf = 0;
   let lock: WakeLockSentinel | null = null;
@@ -75,48 +76,27 @@ export const mount: ScreenMount = (root, ctx) => {
   const holder = document.createElement('div');
   holder.className = 'strum-guitar';
 
-  const groupLabel = (text: string, id: string) => {
-    const p = document.createElement('p');
-    p.className = 'strum-group-label';
-    p.id = id;
-    p.textContent = text;
-    return p;
-  };
 
-  const grid = document.createElement('ol');
-  grid.className = 'strum-grid';
-  let cellEls: HTMLLIElement[] = [];
-  /** Baris panah: satu sel per setengah ketukan (8 untuk 4 ketukan, 6 untuk Waltz). */
+  // Jalur tangan: gelombang naik-turun yang memotong senar di tiap setengah ketukan, bola oranye = tangan.
+  const lane = new StrumLane();
+  const laneWrap = document.createElement('div');
+  laneWrap.className = 'strum-lane-wrap';
+  laneWrap.setAttribute('role', 'img');
+  laneWrap.append(lane.el);
+  /** Sel yang sedang berbunyi (-1 = tidak berjalan / hitung mundur) dan kapan sel itu mulai (performance.now). */
+  let headCell = -1;
+  let headStart = 0;
   function buildGrid() {
-    grid.setAttribute('aria-label', STRUM_LESSON.gridAria(pattern.cells.length));
-    grid.style.gridTemplateColumns = `repeat(${pattern.cells.length}, minmax(0, 1fr))`;
-    cellEls = pattern.cells.map((stroke, i) => {
-      const li = document.createElement('li');
-      li.className = 'strum-cell';
-      const arrow = document.createElement('span');
-      arrow.textContent = stroke === 'D' ? '↓' : stroke === 'U' ? '↑' : '';
-      li.append(arrow);
-      if (i % 2 === 0) {
-        // Ketukan: angka kecil di pojok kiri atas.
-        const small = document.createElement('small');
-        small.textContent = STRUM_LESSON.beatNumber(i / 2);
-        li.append(small);
-      }
-      if (!stroke) {
-        // Tanpa pukulan (ketukan atau "dan"): tanda – di tengah sel.
-        arrow.textContent = STRUM_LESSON.rest;
-        arrow.className = 'strum-rest';
-      }
-      return li;
-    });
-    grid.replaceChildren(...cellEls);
+    const { name, notation } = STRUM_LESSON.patterns[patternId];
+    laneWrap.setAttribute('aria-label', `${name}, ${notation}. ${STRUM_LESSON.gridAria(pattern.cells.length)}`);
+    lane.setPattern(pattern.cells, pattern.cells.map((_, i) => (i % 2 === 0 ? STRUM_LESSON.beatNumber(i / 2) : STRUM_LESSON.rest)));
   }
   buildGrid();
 
   const chordRow = document.createElement('div');
   chordRow.className = 'checker-buttons chord-picks';
   chordRow.setAttribute('role', 'group');
-  chordRow.setAttribute('aria-labelledby', 'strum-chord-label');
+  chordRow.setAttribute('aria-label', STRUM_LESSON.chordLabel);
   const chordBtns = CHORD_ORDER.map((n) => {
     const b = bigButton(n, () => selectPick({ kind: 'chord', name: n }));
     b.classList.add('toggle');
@@ -127,7 +107,7 @@ export const mount: ScreenMount = (root, ctx) => {
   const seqRow = document.createElement('div');
   seqRow.className = 'checker-buttons seq-picks';
   seqRow.setAttribute('role', 'group');
-  seqRow.setAttribute('aria-labelledby', 'strum-seq-label');
+  seqRow.setAttribute('aria-label', STRUM_LESSON.sequenceLabel);
   const seqBtns = SEQUENCES.map((cs, i) => {
     const b = bigButton(cs.join('–'), () => selectPick({ kind: 'seq', idx: i }));
     b.classList.add('toggle');
@@ -135,39 +115,71 @@ export const mount: ScreenMount = (root, ctx) => {
   });
   seqRow.append(...seqBtns);
 
-  const tempoText = document.createElement('span');
-  tempoText.className = 'tempo-text';
-  tempoText.setAttribute('role', 'status');
-  const slower = bigButton('−', () => setTempo(bpm - TEMPO_STEP));
-  slower.classList.add('icon-btn');
-  slower.setAttribute('aria-label', STRUM_LESSON.slower);
-  const faster = bigButton('+', () => setTempo(bpm + TEMPO_STEP));
-  faster.classList.add('icon-btn');
-  faster.setAttribute('aria-label', STRUM_LESSON.faster);
-  const tempoRow = document.createElement('div');
-  tempoRow.className = 'tempo-row';
-  tempoRow.append(slower, tempoText, faster);
+  // Panel kendali tepat di bawah jalur tangan: tempo (− angka +) di kiri, tombol Mulai bundar besar di kanan.
+  const tempoNum = document.createElement('span');
+  tempoNum.className = 'tempo-num';
+  const tempoUnit = document.createElement('span');
+  tempoUnit.className = 'tempo-unit';
+  tempoUnit.textContent = STRUM_LESSON.tempoUnit;
+  const tempoValue = document.createElement('span');
+  tempoValue.className = 'tempo-value';
+  tempoValue.setAttribute('role', 'status');
+  tempoValue.append(tempoNum, tempoUnit);
+  const stepBtn = (text: string, aria: string, delta: number) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tempo-step';
+    b.textContent = text;
+    b.setAttribute('aria-label', aria);
+    b.addEventListener('click', () => setTempo(bpm + delta));
+    return b;
+  };
+  const slower = stepBtn('−', STRUM_LESSON.slower, -TEMPO_STEP);
+  const faster = stepBtn('+', STRUM_LESSON.faster, TEMPO_STEP);
+  const tempoCtl = document.createElement('div');
+  tempoCtl.className = 'tempo-ctl';
+  tempoCtl.append(slower, tempoValue, faster);
 
-  const exampleBtn = bigButton('', () => {
-    exampleSound = !exampleSound;
-    ctx.settings.set({ exampleSound });
-    controller?.setExampleSound(exampleSound);
-    renderControls();
-  });
-  exampleBtn.classList.add('toggle');
+  const playBtn = document.createElement('button');
+  playBtn.type = 'button';
+  playBtn.className = 'play-btn';
+  playBtn.addEventListener('click', () => (controller?.running ? stopPractice() : begin()));
 
-  const startBtn = bigButton(STRUM_LESSON.start, () => (controller?.running ? stopPractice() : begin()), 'utama');
-  startBtn.classList.add('btn-start');
+  const transport = document.createElement('div');
+  transport.className = 'strum-transport';
+  transport.append(tempoCtl, playBtn);
+
+  // Pilihan kunci: tab Satu kunci | Pindah kunci. Pindah kunci = kunci berganti tiap birama (latihan memindah jari).
+  let lastChord: ChordName = 'Em';
+  const tab = (text: string, kind: Pick['kind']) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chord-tab';
+    b.setAttribute('role', 'tab');
+    b.textContent = text;
+    b.addEventListener('click', () => {
+      if (pick.kind === kind) return;
+      selectPick(kind === 'chord' ? { kind: 'chord', name: lastChord } : { kind: 'seq', idx: 0 });
+    });
+    return b;
+  };
+  const tabSingle = tab(STRUM_LESSON.chordLabel, 'chord');
+  const tabSeq = tab(STRUM_LESSON.sequenceLabel, 'seq');
+  const tabs = document.createElement('div');
+  tabs.className = 'chord-tabs';
+  tabs.setAttribute('role', 'tablist');
+  tabs.append(tabSingle, tabSeq);
+  const seqHint = document.createElement('p');
+  seqHint.className = 'seq-hint';
+  seqHint.textContent = STRUM_LESSON.sequenceHint;
+  const seqPanel = document.createElement('div');
+  seqPanel.className = 'seq-panel';
+  seqPanel.append(seqRow, seqHint);
 
   const flash = beatFlash();
   const countIn = countInOverlay();
 
-  main.append(
-    head, holder, nextLabel, grid,
-    groupLabel(STRUM_LESSON.chordLabel, 'strum-chord-label'), chordRow,
-    groupLabel(STRUM_LESSON.sequenceLabel, 'strum-seq-label'), seqRow,
-    tempoRow, exampleBtn, startBtn,
-  );
+  main.append(head, holder, nextLabel, laneWrap, transport, tabs, chordRow, seqPanel);
   document.body.append(flash.el, countIn.el);
   root.replaceChildren(main);
 
@@ -184,13 +196,20 @@ export const mount: ScreenMount = (root, ctx) => {
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', String(on));
     });
-    tempoText.textContent = STRUM_LESSON.tempo(bpm);
+    tempoNum.textContent = String(bpm);
+    tempoValue.setAttribute('aria-label', STRUM_LESSON.tempo(bpm));
     slower.disabled = bpm <= MIN_BPM;
     faster.disabled = bpm >= MAX_BPM;
-    exampleBtn.textContent = exampleSound ? STRUM_LESSON.exampleOn : STRUM_LESSON.exampleOff;
-    exampleBtn.setAttribute('aria-pressed', String(exampleSound));
-    exampleBtn.classList.toggle('on', exampleSound);
-    startBtn.textContent = running ? STRUM_LESSON.stop : STRUM_LESSON.start;
+    playBtn.innerHTML = iconSvg(running ? 'stop' : 'play', 30, 2);
+    playBtn.setAttribute('aria-label', running ? STRUM_LESSON.stop : STRUM_LESSON.start);
+    playBtn.classList.toggle('on', running);
+    const single = pick.kind === 'chord';
+    tabSingle.classList.toggle('on', single);
+    tabSeq.classList.toggle('on', !single);
+    tabSingle.setAttribute('aria-selected', String(single));
+    tabSeq.setAttribute('aria-selected', String(!single));
+    chordRow.hidden = !single;
+    seqPanel.hidden = single;
   }
 
   function renderNext(pulse: boolean, next?: ChordName) {
@@ -202,7 +221,17 @@ export const mount: ScreenMount = (root, ctx) => {
   }
 
   function setActiveCell(i: number | null) {
-    cellEls.forEach((el, k) => el.classList.toggle('on', k === i));
+    lane.setActive(i);
+    headCell = i ?? -1;
+    headStart = performance.now();
+    if (i === null) lane.setBall(null);
+  }
+
+  /** Bola (tangan) maju mulus sepanjang sel yang sedang berbunyi (setengah ketukan). */
+  function movePlayhead() {
+    if (headCell < 0) return;
+    const within = Math.min(1, (performance.now() - headStart) / (30000 / bpm));
+    lane.setBall(headCell + within);
   }
 
   function setTempo(v: number) {
@@ -215,6 +244,7 @@ export const mount: ScreenMount = (root, ctx) => {
   function selectPick(p: Pick) {
     if (JSON.stringify(p) === JSON.stringify(pick)) return;
     pick = p;
+    if (p.kind === 'chord') lastChord = p.name;
     view?.setPreset(presetNow());
     restartWithNewSequence();
   }
@@ -255,6 +285,7 @@ export const mount: ScreenMount = (root, ctx) => {
     raf = requestAnimationFrame(frame);
     const e = ctx.engine;
     queue.flush(e.ctx.currentTime - e.outputLatency());
+    movePlayhead();
   };
 
   async function acquireLock(): Promise<void> {
@@ -324,6 +355,7 @@ export const mount: ScreenMount = (root, ctx) => {
         onCountIn: (n) => {
           countIn.show(n);
           flash.flash(false);
+          setActiveCell(null);
         },
         onCell: (info) => {
           countIn.show(null);
@@ -348,7 +380,7 @@ export const mount: ScreenMount = (root, ctx) => {
         // pemutaran berikutnya mencoba lagi
       }
       if (!alive || mine !== session) return;
-      c.start(bpm, exampleSound);
+      c.start(bpm, true); // bunyi contoh selalu menyala
       if (!raf) raf = requestAnimationFrame(frame);
       renderControls();
     })();

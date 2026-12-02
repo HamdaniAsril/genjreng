@@ -1,5 +1,6 @@
-// Service worker Genjreng: cache dulu, jaringan kemudian. Tanpa skipWaiting:
-// versi baru aktif setelah semua tab versi lama ditutup.
+// Service worker Genjreng: cache dulu, jaringan kemudian. Tanpa skipWaiting otomatis:
+// versi baru aktif setelah semua tab versi lama ditutup, atau saat pemakai mengetuk "Muat ulang"
+// (halaman mengirim pesan SKIP_WAITING, lihat src/app/update.ts).
 const PREFIX = 'genjreng-';
 // Diisi plugin build (vite.config.ts) dengan versi isi aplikasi. Karena sw.js ikut berubah
 // tiap kali isi berubah, browser menjalankan install ulang untuk versi baru.
@@ -60,4 +61,8 @@ self.addEventListener('fetch', (event) => {
       return fetch(req);
     })(),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

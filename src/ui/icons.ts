@@ -7,6 +7,10 @@ export const ICONS = {
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   chevron: '<path d="M9 5l7 7-7 7"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  /** Mulai (segitiga) dan berhenti (kotak), diisi warna teks. */
+  // Segitiga dari x 7,6 sampai 18,6: titik beratnya sedikit kanan tengah, jadi terlihat pas di tengah lingkaran.
+  play: '<path d="M7.6 6.1v11.8a1.1 1.1 0 0 0 1.66.95l9.1-5.9a1.1 1.1 0 0 0 0-1.9l-9.1-5.9a1.1 1.1 0 0 0-1.66.95z" fill="currentColor" stroke="none"/>',
+  stop: '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" stroke="none"/>',
   /** Bantuan / pengantar: tanda tanya dalam lingkaran. */
   help: '<circle cx="12" cy="12" r="9.5"/><path d="M9.5 9.4a2.6 2.6 0 0 1 5 .9c0 1.8-2.5 2.2-2.5 4"/><circle cx="12" cy="17.4" r="0.4" fill="currentColor"/>',
   /** Pengaturan: dua penggeser. */
