@@ -1,7 +1,8 @@
 import type { AudioEngine } from '../audio/engine';
 
 export type MicError = 'ditolak' | 'tidakAda' | 'tidakDidukung' | 'lainnya';
-export type MicResult = { ok: true } | { ok: false; error: MicError | 'dibatalkan' };
+/** `code`: nama galat asli dari browser (mis. NotReadableError), untuk ditampilkan kecil sebagai bantuan diagnosis. */
+export type MicResult = { ok: true } | { ok: false; error: MicError | 'dibatalkan'; code?: string };
 type Gum = (c: MediaStreamConstraints) => Promise<MediaStream>;
 
 const RAW_AUDIO = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -79,7 +80,9 @@ export class MicInput {
       return { ok: true };
     } catch (e) {
       stream?.getTracks().forEach((t) => t.stop());
-      return { ok: false, error: mapError(e) };
+      const error = mapError(e);
+      const code = (e as { name?: string } | null)?.name;
+      return error === 'lainnya' && code ? { ok: false, error, code } : { ok: false, error };
     }
   }
 

@@ -4,7 +4,7 @@ import { FakeAnalyser, FakeAudioContext, FakeNode, unlockedEngine } from '../hel
 test.each([['NotAllowedError', 'ditolak'], ['SecurityError', 'ditolak'], ['NotFoundError', 'tidakAda'], ['OverconstrainedError', 'tidakAda'], ['TypeError', 'lainnya']])('maps %s', async (name, err) => {
   const e = await unlockedEngine();
   const mic = new MicInput(e, () => Promise.reject(Object.assign(new Error(), { name })));
-  expect(await mic.start()).toEqual({ ok: false, error: err });
+  expect(await mic.start()).toMatchObject({ ok: false, error: err });
   expect(e.micActive).toBe(false);
   expect(mic.active).toBe(false);
 });
@@ -101,4 +101,9 @@ test('two quick start() calls share one open', async () => {
   expect(a).toEqual({ ok: true });
   expect(b).toEqual({ ok: true });
   expect(calls).toBe(1);
+});
+
+test('other failures keep the browser error name so the message can show it', async () => {
+  const mic = new MicInput(await unlockedEngine(), () => Promise.reject(Object.assign(new Error(), { name: 'NotReadableError' })));
+  expect(await mic.start()).toEqual({ ok: false, error: 'lainnya', code: 'NotReadableError' });
 });

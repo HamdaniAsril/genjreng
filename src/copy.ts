@@ -84,6 +84,13 @@ export const TUNER = {
   retryMic: 'Coba lagi',
   denied: 'Izin mikrofon ditolak. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
   unavailable: 'Mikrofon tidak bisa dipakai di HP ini. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
+  /** Browser tidak menyediakan mikrofon sama sekali: biasanya link dibuka dari dalam aplikasi chat/media sosial. */
+  noMicApi: 'Browser ini tidak bisa memakai mikrofon. Buka situs ini di Safari (ketuk ••• atau ikon kompas → Buka di Safari).',
+  /** Mikrofon tidak ditemukan. */
+  noMic: 'Mikrofon tidak ditemukan di HP ini. Ketuk huruf untuk mendengar nadanya, lalu samakan bunyi senarmu.',
+  /** Gagal dibuka karena hal lain (mis. sedang dipakai aplikasi lain). `code` = nama galat dari browser. */
+  micFailed: (code?: string) =>
+    `Mikrofon gagal dibuka. Tutup aplikasi lain yang memakai mikrofon (telepon, rekaman), lalu ketuk Coba lagi.${code ? ` (${code})` : ''}`,
   allDone: 'Gitarmu sudah pas!',
   needleAria: 'Jarum setem',
   /** Selisih dalam sen untuk gelembung bar setem: +12, −3, 0. */

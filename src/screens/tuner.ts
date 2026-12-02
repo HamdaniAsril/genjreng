@@ -261,7 +261,14 @@ export const mount: ScreenMount = (root, ctx) => {
         // Ditolak, tidak ada mikrofon, atau tidak didukung: tetap. Galat lain (mis. mikrofon sedang dipakai
         // aplikasi lain) dicoba lagi saat halaman kembali terlihat atau setelah huruf diketuk.
         if (result.error !== 'lainnya') canListen = false;
-        const problem = result.error === 'ditolak' ? TUNER.denied : TUNER.unavailable;
+        const problem =
+          result.error === 'ditolak'
+            ? TUNER.denied
+            : result.error === 'tidakDidukung'
+              ? TUNER.noMicApi
+              : result.error === 'tidakAda'
+                ? TUNER.noMic
+                : TUNER.micFailed(result.code);
         // Sekali saja, tidak tiap kali dicoba lagi. Tetap tampil dengan tombol Coba lagi (mis. setelah izin diubah).
         if (problem !== micProblem) showToast(problem, true, TUNER.retryMic);
         micProblem = problem;
